@@ -1,0 +1,19 @@
+{
+  "apps\\desktop\\agent\\bridge.py": "5388c96d73cc3ef851e6bc51519ed3a63d4d6fa688df7880ce5acd316247c383",
+  "apps\\desktop\\agent\\controller.py": "bb76d491e2176afd6562d6bdbc6f417e8b4a7928b3bfcc502878252c30c82a1f",
+  "apps\\desktop\\agent\\engine.py": "4061bc7b672cf84ae60887f3eb49fdd48cc97a4d4911271541f2211381218335",
+  "apps\\desktop\\agent\\network.py": "f6a842cc65a0b5fc1f0cacd530a05de85c4696c0e51cb7587810c75929f3e1d2",
+  "apps\\desktop\\agent\\profiles.py": "2975ec76c9a3c1895eee04b64637dc61a13e8acb28e47259557b881675fbed1c",
+  "apps\\desktop\\agent\\protocol.py": "afee1360c23f8ca253f392dafc1da9b399c0788806af291f681a99c4b90368ae",
+  "apps\\desktop\\agent\\settings_ui.py": "0e1483424d4e99b25ad025a9debc2d4d0a6f7f965ab17e3d7be229373b778640",
+  "apps\\desktop\\agent\\smoke.py": "a484e8faeb3e40a042ad9f694a477b934e0553c3f8b9d6b8aa8c0e0bf12066e7",
+  "apps\\desktop\\agent\\tools.py": "499841fa733be312bde4b379a8af2a8ba6e1a3ccbe64052274c9492d395fe716",
+  "apps\\desktop\\agent\\widgets.py": "b45a432347e1735289ed2e0811befaa2862e79cc604e04c3d2ec35c27215fd7a",
+  "apps\\desktop\\agent\\__init__.py": "193279a5adb93942499927090d1a2ae27d371d95b2d294ca4583cc92b9f02712",
+  "apps\\desktop\\assets\\gam\\ink.png": "579a2afa33f9931e16fc37328654a125f7645b97fb41324449a1c9178f241017",
+  "apps\\desktop\\assets\\gam\\pixel.png": "e151717436de815eb946006d905110b3e65de52a8dfe65320205db6adfaff538",
+  "apps\\desktop\\assets\\gam\\round.png": "459ad956bea95f9d6013dc3e70db78b73039093529af51b73618223aa12a62d9",
+  "apps\\desktop\\main_window.py": "43557faf4f84588213468721025567dcd3ace142d7571fbce5e7a347e646c284",
+  "apps\\desktop\\main.py": "49b2ec2e6adaa0893919fcb9fbc95df462bf8106964935f60afcd62ce7e01fb0",
+  "dist\\MagIDE-m47\\MagIDE.exe": "e120310ce7aded1b43b8ede8e7d8540a3cd0b718e3926891b09a69befb9ea582"
+}

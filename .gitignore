@@ -1,0 +1,13 @@
+/build/
+/target/
+/dist/
+/node_modules/
+/.tools/
+/CMakeUserPresets.json
+/dev.local.ps1
+*.user
+*.log
+/.venv/
+__pycache__/
+*.pyc
+

@@ -1,0 +1,45 @@
+{
+  "checker": {
+    "type": "tokens",
+    "version": 1
+  },
+  "format": "magide.problem",
+  "id": "DOUBLE_BIG",
+  "io": {
+    "mode": "stdio"
+  },
+  "kind": "statement",
+  "languages": [
+    "cpp",
+    "python"
+  ],
+  "limits": {
+    "memory_mib": 256,
+    "output_bytes": 8388608,
+    "wall_ms": 1000
+  },
+  "schema_version": 1,
+  "solutions": [],
+  "statement_md": "## Mô tả\n\nCho số nguyên **n**, hãy in ra **2 × n**. Số có thể vượt phạm vi số nguyên 64-bit.\n\n## Dữ liệu vào\n\nMột số nguyên ở dạng thập phân: −10¹⁰⁰ ≤ n ≤ 10¹⁰⁰.\n\n## Kết quả\n\nIn ra 2 × n, giữ chính xác toàn bộ chữ số.\n\n## Gợi ý\n\nPython dùng số nguyên lớn có sẵn. C++ có thể xử lý các chữ số trên chuỗi.\nKhông chuyển dữ liệu qua số thực.\n",
+  "tests": [
+    {
+      "answer": "0\n",
+      "id": "manual-c0779ea342b4",
+      "input": "0\n",
+      "visibility": "sample"
+    },
+    {
+      "answer": "2\n",
+      "id": "manual-665c59889ea2",
+      "input": "1\n",
+      "visibility": "sample"
+    },
+    {
+      "answer": "-2\n",
+      "id": "manual-4da5743b9d11",
+      "input": "-1\n",
+      "visibility": "sample"
+    }
+  ],
+  "title": "Nhân đôi số nguyên lớn"
+}

@@ -1,0 +1,538 @@
+"""Recipe-first generator: a compact form beside a persistent real-input preview."""
+from copy import deepcopy
+import json
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QFont,QKeySequence,QShortcut
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame,
+    QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton,
+    QScrollArea, QSpinBox, QSplitter, QStackedWidget, QTabWidget, QToolButton, QVBoxLayout, QWidget)
+
+from .author_dialogs import dialog_buttons, load_source
+from .editor import CodeEditor
+from .generation_model import (PATTERN_INFO, RECIPES, compatible_patterns, coverage, defaults, infer,
+                               apply_input_template, input_template, layout_text, recipe_fields, structured)
+from .math_input import HELP, MathInput, bounded_math
+from .icons import icon
+from .recipe_editor import RecipeDialog
+from .statement_view import NoticeLabel
+
+
+class SourceDialog(QDialog):
+    def __init__(self, title, source, preferences, parent=None, read_only=False):
+        super().__init__(parent)
+        self.setWindowTitle(title); self.resize(820, 620); self.source = deepcopy(source)
+        layout=QVBoxLayout(self); heading=QLabel(title); heading.setObjectName("dialogHeading"); layout.addWidget(heading)
+        row=QHBoxLayout(); self.language=QComboBox()
+        self.language.addItem("Python", "python"); self.language.addItem("C++17", "cpp")
+        self.language.setCurrentIndex(max(0,self.language.findData(source.get("language","python"))))
+        self.language.setEnabled(not read_only); row.addWidget(self.language)
+        load=QPushButton("Nạp file…"); load.clicked.connect(self.load); load.setVisible(not read_only); row.addWidget(load); row.addStretch(); layout.addLayout(row)
+        note=QLabel("Validator đọc Input từ stdin. Thoát với mã 0 khi hợp lệ, khác 0 khi từ chối; in lý do ra stderr hoặc stdout.")
+        note.setWordWrap(True); note.setVisible(not read_only); layout.addWidget(note)
+        self.code=CodeEditor(); self.code.apply_preferences(preferences); self.code.set_language(self.language.currentData()); self.code.setPlainText(source.get("source","")); self.code.setReadOnly(read_only)
+        self.language.currentIndexChanged.connect(lambda:self.code.set_language(self.language.currentData())); layout.addWidget(self.code,1)
+        self.message=NoticeLabel(); layout.addWidget(self.message)
+        if read_only:
+            close=QPushButton("Đóng"); close.clicked.connect(self.accept); layout.addWidget(close,alignment=Qt.AlignmentFlag.AlignRight)
+        else: dialog_buttons(self,layout)
+
+    def load(self):
+        path,_=QFileDialog.getOpenFileName(self,"Nạp mã nguồn","","Python/C++ (*.py *.cpp *.cc *.cxx)")
+        if path:
+            try:
+                self.code.setPlainText(load_source(path)); self.language.setCurrentIndex(self.language.findData("python" if Path(path).suffix.lower()==".py" else "cpp")); self.source.update(path=path,name=Path(path).name)
+            except (OSError,ValueError) as error:self.message.setText(str(error))
+
+    def accept(self):
+        if len(self.code.toPlainText().encode("utf-8"))>5*1024*1024:self.message.setText("Source vượt 5 MiB.");return
+        self.source.update(language=self.language.currentData(),source=self.code.toPlainText());super().accept()
+
+
+class GroupsDialog(QDialog):
+    def __init__(self, groups, fields, total, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Điều chỉnh nhóm tình huống");self.resize(700,510);self.total=total;self.rows=[]
+        self.allowed=compatible_patterns(fields)
+        random=next((g for g in groups if g["pattern"]=="random"),{})
+        self.random_id=random.get("id","random")
+        layout=QVBoxLayout(self);title=QLabel("Chỉ giữ các nhóm cần kiểm tra");title.setObjectName("dialogHeading");layout.addWidget(title)
+        note=QLabel("Phần còn lại luôn tự random. Mỗi nhóm chọn số test và kích thước; không cần bật toàn bộ danh sách.");note.setWordWrap(True);layout.addWidget(note)
+        area=QScrollArea();area.setWidgetResizable(True);area.setFrameShape(QFrame.Shape.NoFrame)
+        self.host=QWidget();self.grid=QGridLayout(self.host);area.setWidget(self.host);layout.addWidget(area,1)
+        for group in groups:
+            if group["pattern"]!="random":self.add_row(group)
+        add=QPushButton("Thêm nhóm…");add.clicked.connect(lambda:self.add_row());layout.addWidget(add)
+        row=QHBoxLayout();row.addWidget(QLabel("Kích thước phần random"));self.random_size=QComboBox()
+        for label,key in [("Tự chọn trong miền","auto"),("Nhỏ nhất","min"),("Lớn nhất","max"),("Ngẫu nhiên","random")]:self.random_size.addItem(label,key)
+        self.random_size.setCurrentIndex(max(0,self.random_size.findData(random.get("size_mode","auto"))));row.addWidget(self.random_size,1);layout.addLayout(row)
+        self.message=NoticeLabel();layout.addWidget(self.message);dialog_buttons(self,layout)
+
+    def add_row(self,group=None):
+        group=group or dict(pattern=self.allowed[0] if self.allowed else "min",count=1,size_mode="auto")
+        row=len(self.rows);pattern=QComboBox()
+        keys=list(dict.fromkeys(self.allowed+[group["pattern"]]))
+        for key in keys:pattern.addItem(PATTERN_INFO.get(key,(key,""))[0],key)
+        pattern.setCurrentIndex(pattern.findData(group["pattern"]));count=MathInput(1,500,group["count"])
+        sizes=QComboBox()
+        for label,key in [("Theo nhóm","auto"),("Nhỏ nhất","min"),("Lớn nhất","max"),("Ngẫu nhiên","random")]:sizes.addItem(label,key)
+        sizes.setCurrentIndex(max(0,sizes.findData(group.get("size_mode","auto"))));remove=QPushButton("Bỏ")
+        widgets=[pattern,count,sizes,remove];entry=dict(widgets=widgets,active=True,id=group.get("id"))
+        remove.clicked.connect(lambda:self.remove_row(entry))
+        for col,widget in enumerate(widgets):self.grid.addWidget(widget,row,col)
+        self.rows.append(entry)
+
+    def remove_row(self,entry):
+        entry["active"]=False
+        for widget in entry["widgets"]:widget.hide()
+
+    def values(self):
+        groups=[];ids=set()
+        for row,entry in enumerate(self.rows):
+            if not entry["active"]:continue
+            pattern,count,sizes,_=entry["widgets"];key=pattern.currentData();identity=entry["id"] or key
+            if identity in ids:identity=f"{key}_{row+1}"
+            ids.add(identity);groups.append(dict(id=identity,pattern=key,count=count.value(),size_mode=sizes.currentData()))
+        fixed=sum(g["count"] for g in groups)
+        if fixed>self.total:raise ValueError(f"Các nhóm dùng {fixed} test nhưng tổng chỉ {self.total}. Giảm nhóm hoặc tăng tổng.")
+        if fixed<self.total:groups.append(dict(id=self.random_id if self.random_id not in ids else "random_rest",pattern="random",count=self.total-fixed,size_mode=self.random_size.currentData()))
+        return groups
+
+    def accept(self):
+        try:self.values()
+        except ValueError as error:self.message.setText(str(error));return
+        super().accept()
+
+
+class GenerationDialog(QDialog):
+    allows_autosave=True
+    requested=Signal(object)
+    settings_saved=Signal(object)
+    reference_requested=Signal()
+    cancel_requested=Signal()
+
+    def __init__(self,settings,preferences,parent=None):
+        super().__init__(parent)
+        self.setObjectName("generationDialog");self.setWindowTitle("Sinh bộ test")
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
+        self.resize(1100,min(820,self.screen().availableGeometry().height()-60))
+        self.setMinimumSize(850,620)
+        self.settings=deepcopy(settings);self.preferences=preferences;self.busy=False;self.close_when_done=False;self.loading=True
+        self.fields=deepcopy(settings["nocode"]["fields"]);self.budgets=deepcopy(settings["nocode"].get("budgets",{}))
+        self.template_source=settings["nocode"].get("ui",{}).get("input_template")
+        self._automatic_template=""
+        self.blockly_workbench=None;self._closing_after_flush=False
+        self.custom_groups=deepcopy(settings["nocode"].get("groups",[]));self.parameters={};self.widgets={}
+        self.validator=deepcopy(settings.get("validator",dict(enabled=False,language="python",source="")))
+        self.file=deepcopy(settings["file"]);self.preview_key=None;self.pending_key=None;self._auto_request=None
+        self._last_mode=0;self._no_count=settings["nocode"].get("total_count",sum(g["count"] for g in self.custom_groups) or 10)
+        self._no_seed=str(settings["nocode"].get("ui",{}).get("seed_expression",settings["nocode"].get("seed",2027)));self._file_count=self.file.get("count",10);self._file_seed=str(self.file.get("seed_expression",self.file.get("seed",2027)))
+        recipe,parameters=infer(settings["nocode"]);self.parameters=parameters
+        layout=QVBoxLayout(self);layout.setContentsMargins(18,16,18,16);layout.setSpacing(12)
+        heading=QHBoxLayout();self.heading_title=QLabel("Sinh bộ test");self.heading_title.setObjectName("dialogHeading");heading.addWidget(self.heading_title,1)
+        self.mode_selector=QComboBox()
+        for label,key in [('NoCode',0),('Blockly · Ghép khối',2),('Dùng file sinh',1)]:self.mode_selector.addItem(label,key)
+        self.mode_selector.setMinimumWidth(190);heading.addWidget(self.mode_selector)
+        self.reference_button=QPushButton("Lời giải mẫu…");self.reference_button.setIcon(icon("code"));self.reference_button.clicked.connect(self.reference_requested);heading.addWidget(self.reference_button);layout.addLayout(heading)
+        self.heading_caption=QLabel("Chọn khuôn Input và ràng buộc. Ứng dụng kiểm tra dữ liệu, chạy lời giải và lưu cả lô.");self.heading_caption.setObjectName("readerCaption");self.heading_caption.setWordWrap(True);layout.addWidget(self.heading_caption)
+        self.content_stack=QStackedWidget();layout.addWidget(self.content_stack,1)
+        self.splitter=QSplitter();self.content_stack.addWidget(self.splitter)
+        self.controls=QWidget();left=QVBoxLayout(self.controls);left.setContentsMargins(0,0,12,0);left.setSpacing(10)
+        self.modes=QTabWidget();left.addWidget(self.modes,1)
+        page=QWidget();no=QVBoxLayout(page);no.setContentsMargins(0,10,0,0)
+        row=QHBoxLayout();self.recipe=QComboBox()
+        for key,label,_ in RECIPES:self.recipe.addItem(label,key)
+        self.recipe.setCurrentIndex(self.recipe.findData(recipe));row.addWidget(self.recipe,1)
+        self.edit_structure=QPushButton("Biến & bố cục Input…");self.edit_structure.clicked.connect(self.customize_structure);row.addWidget(self.edit_structure);no.addLayout(row)
+        self.recipe_hint=QLabel();self.recipe_hint.setObjectName("readerCaption");self.recipe_hint.setWordWrap(True);no.addWidget(self.recipe_hint)
+        self.parameter_scroll=QScrollArea();self.parameter_scroll.setFrameShape(QFrame.Shape.NoFrame);self.parameter_scroll.setWidgetResizable(True)
+        self.parameter_host=QWidget();self.parameter_form=QFormLayout(self.parameter_host);self.parameter_form.setContentsMargins(0,6,4,6);self.parameter_form.setVerticalSpacing(10);self.parameter_scroll.setWidget(self.parameter_host);no.addWidget(self.parameter_scroll,1)
+        self.modes.addTab(page,"NoCode")
+        file_page=QWidget();file_layout=QVBoxLayout(file_page)
+        self.file_label=QLabel();self.file_label.setTextFormat(Qt.TextFormat.PlainText);self.file_label.setWordWrap(True);file_layout.addWidget(self.file_label)
+        row=QHBoxLayout();choose=QPushButton("Chọn file sinh…");choose.clicked.connect(self.choose_generator);row.addWidget(choose)
+        self.file_source=QPushButton("Xem mã…");self.file_source.clicked.connect(self.show_file_source);row.addWidget(self.file_source);file_layout.addLayout(row)
+        self.file_mode=QComboBox();self.file_mode.addItem("stdout → một Input mỗi lần chạy","stdout");self.file_mode.addItem("Chạy một lần → các file .in/.out","folder")
+        self.file_mode.setCurrentIndex(max(0,self.file_mode.findData(self.file.get("file_mode","stdout"))));file_layout.addWidget(QLabel("Cách nhận dữ liệu"));file_layout.addWidget(self.file_mode)
+        hint=QLabel("File nhận seed và index qua argv. Các file thiếu Output sẽ được chạy qua lời giải mẫu; đủ cặp .in/.out thì dùng trực tiếp.");hint.setWordWrap(True);file_layout.addWidget(hint);file_layout.addStretch();self.modes.addTab(file_page,"Dùng file sinh")
+        plan=QFormLayout();plan.setVerticalSpacing(10)
+        row=QWidget();numbers=QHBoxLayout(row);numbers.setContentsMargins(0,0,0,0)
+        self.total_count=MathInput();remaining=max(0,500-len(parent.draft.tests)) if parent and hasattr(parent,"draft") else 500
+        self.remaining=remaining;self.total_count.setRange(1,max(1,remaining));self.total_count.setValue(settings["nocode"].get("total_count",sum(g["count"] for g in self.custom_groups) or 10));numbers.addWidget(self.total_count)
+        numbers.addWidget(QLabel("Seed"));self.seed=QLineEdit(self._no_seed);self.seed.setToolTip(HELP);numbers.addWidget(self.seed,1)
+        self.count_label=QLabel("Test mới");plan.addRow(self.count_label,row)
+        self.strategy=QComboBox()
+        for label,key in [("Cân bằng · biên + cấu trúc + random","balanced"),("Ngẫu nhiên","random"),("Tải lớn · kích thước tối đa","stress"),("Tự chọn nhóm…","custom")]:self.strategy.addItem(label,key)
+        self.strategy.setCurrentIndex(self.strategy.findData(settings["nocode"].get("ui",{}).get("strategy","custom")))
+        self.strategy_label=QLabel("Phủ test");plan.addRow(self.strategy_label,self.strategy);left.addLayout(plan)
+        self.plan_summary=QLabel();self.plan_summary.setObjectName("generationPlan");self.plan_summary.setWordWrap(True);left.addWidget(self.plan_summary)
+        self.edit_groups=QPushButton("Điều chỉnh nhóm…");self.edit_groups.clicked.connect(self.customize_groups);left.addWidget(self.edit_groups,alignment=Qt.AlignmentFlag.AlignLeft)
+        self.more=QToolButton();self.more.setText("Tùy chọn nâng cao");self.more.setCheckable(True);self.more.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon);self.more.setArrowType(Qt.ArrowType.RightArrow);left.addWidget(self.more,alignment=Qt.AlignmentFlag.AlignLeft)
+        self.advanced=QWidget();advanced=QFormLayout(self.advanced);advanced.setContentsMargins(0,0,0,0)
+        self.distribution=QComboBox()
+        for label,key in [("Đều","uniform"),("Thiên biên","boundary"),("Gần 0","near_zero"),("Theo cụm","clustered")]:self.distribution.addItem(label,key)
+        self.distribution.setCurrentIndex(max(0,self.distribution.findData(settings["nocode"].get("distribution","uniform"))));advanced.addRow("Random",self.distribution)
+        self.timeout=MathInput(1,60,max(1,settings.get("wall_ms",3000)//1000));advanced.addRow("Giây / lần chạy",self.timeout)
+        validator_row=QWidget();validator_layout=QHBoxLayout(validator_row);validator_layout.setContentsMargins(0,0,0,0)
+        self.validator_enabled=QCheckBox("Kiểm tra Input");self.validator_enabled.setChecked(self.validator.get("enabled",False));validator_layout.addWidget(self.validator_enabled)
+        edit_validator=QPushButton("Validator…");edit_validator.clicked.connect(self.edit_validator);validator_layout.addWidget(edit_validator);advanced.addRow(validator_row)
+        self.validator_caption=QLabel();self.validator_caption.setObjectName("readerCaption");self.validator_caption.setWordWrap(True);advanced.addRow(self.validator_caption)
+        self.advanced.hide();left.addWidget(self.advanced)
+        self.more.toggled.connect(self.toggle_advanced)
+        self.splitter.addWidget(self.controls)
+        right_host=QWidget();right=QVBoxLayout(right_host);right.setContentsMargins(12,0,0,0)
+        row=QHBoxLayout();label=QLabel("INPUT");label.setObjectName("authorEyebrow");row.addWidget(label,1)
+        self.preview_button=QPushButton("Xem trước");self.preview_button.clicked.connect(self.request_preview);row.addWidget(self.preview_button);right.addLayout(row)
+        self.preview_caption=QLabel("Khuôn Input được hiển thị trước khi sinh.");self.preview_caption.setObjectName("readerCaption");self.preview_caption.setWordWrap(True);right.addWidget(self.preview_caption)
+        self.preview_tabs=QTabWidget();self.preview_tabs.setObjectName("generatorInputTabs");right.addWidget(self.preview_tabs,1)
+        self.layout_view=QPlainTextEdit();self.layout_view.setFont(QFont("Consolas",11));self.layout_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap);self.preview_tabs.addTab(self.layout_view,"Khuôn Input · tự viết")
+        if self.template_source is not None:self.layout_view.setPlainText(self.template_source)
+        self.template_hint=QLabel("Gõ tên biến: n m trên cùng dòng, a ở dòng tiếp. Khối lặp: cases: rồi thụt lề các biến con.");self.template_hint.setWordWrap(True);right.addWidget(self.template_hint)
+        self.reset_template=QPushButton("Khôi phục khuôn tự động");self.reset_template.clicked.connect(self.use_automatic_template);right.addWidget(self.reset_template,alignment=Qt.AlignmentFlag.AlignLeft)
+        self.splitter.addWidget(right_host);self.splitter.setSizes([510,510]);self.splitter.setStretchFactor(0,1);self.splitter.setStretchFactor(1,1)
+        self.message=NoticeLabel();layout.addWidget(self.message)
+        self.log=QPlainTextEdit();self.log.setReadOnly(True);self.log.setMaximumHeight(100);self.log.hide();layout.addWidget(self.log)
+        self.progress=QProgressBar();self.progress.hide();layout.addWidget(self.progress)
+        footer=QHBoxLayout();self.create_button=QPushButton("Tạo và lưu test");self.create_button.setObjectName("primaryButton");self.create_button.clicked.connect(self.request_create);footer.addWidget(self.create_button)
+        self.stop_button=QPushButton("Dừng");self.stop_button.clicked.connect(self.cancel_requested);self.stop_button.setEnabled(False);footer.addWidget(self.stop_button);footer.addStretch()
+        close=QPushButton("Đóng");close.clicked.connect(self.reject);footer.addWidget(close);layout.addLayout(footer)
+        self.modes.addTab(QWidget(),'Blockly');self.modes.tabBar().hide()
+        self.mode_selector.currentIndexChanged.connect(lambda:self.modes.setCurrentIndex(self.mode_selector.currentData()))
+        self.finished.connect(self.release_blockly)
+        self.expand_shortcut=QShortcut(QKeySequence('F11'),self)
+        self.expand_shortcut.activated.connect(lambda:self.blockly_workbench.focus_button.toggle()if self.modes.currentIndex()==2 and self.blockly_workbench else None)
+        self.recipe.currentIndexChanged.connect(self.choose_recipe);self.strategy.currentIndexChanged.connect(self.refresh)
+        self.total_count.valueChanged.connect(self.refresh);self.seed.textChanged.connect(self.refresh);self.distribution.currentIndexChanged.connect(self.refresh)
+        self.timeout.valueChanged.connect(self.refresh);self.validator_enabled.toggled.connect(self.refresh)
+        self.file_mode.currentIndexChanged.connect(self.mode_changed);self.modes.currentChanged.connect(self.mode_changed)
+        self.layout_view.textChanged.connect(self.template_changed)
+        self.build_parameters();self.loading=False;self.refresh();self.update_source_labels()
+        self.create_button.setEnabled(self.remaining>0)
+        for button in self.findChildren(QPushButton):button.setAutoDefault(False)
+        if settings.get('active_mode')in('blockly','file'):self.modes.setCurrentIndex(2 if settings['active_mode']=='blockly'else 1)
+
+    def toggle_advanced(self,shown):
+        self.advanced.setVisible(shown);self.more.setArrowType(Qt.ArrowType.DownArrow if shown else Qt.ArrowType.RightArrow)
+
+    def add_range(self,name,label,minimum=0,maximum=100000):
+        host=QWidget();row=QHBoxLayout(host);row.setContentsMargins(0,0,0,0)
+        low=MathInput(minimum,maximum,self.parameters[name+"_min"])
+        high=MathInput(minimum,maximum,self.parameters[name+"_max"])
+        row.addWidget(low,1);between=QLabel("đến");between.setFixedWidth(25);row.addWidget(between);row.addWidget(high,1);self.parameter_form.addRow(label,host)
+        self.widgets[name+"_min"]=low;self.widgets[name+"_max"]=high
+        low.valueChanged.connect(self.refresh);high.valueChanged.connect(self.refresh)
+
+    def add_value(self,name,label,kind="line",choices=None):
+        value=self.parameters[name]
+        if kind=="bool":widget=QCheckBox(label);widget.setChecked(value);self.parameter_form.addRow(widget);widget.toggled.connect(self.refresh)
+        elif kind=="spin":widget=MathInput(0,1000000,value);self.parameter_form.addRow(label,widget);widget.valueChanged.connect(self.refresh)
+        elif kind=="combo":
+            widget=QComboBox()
+            for title,key in choices:widget.addItem(title,key)
+            widget.setCurrentIndex(max(0,widget.findData(value)));self.parameter_form.addRow(label,widget);widget.currentIndexChanged.connect(self.refresh)
+        else:widget=QLineEdit(str(value));widget.setMaxLength(1024*1024);self.parameter_form.addRow(label,widget);widget.textChanged.connect(self.refresh)
+        self.widgets[name]=widget
+
+    def add_bounds(self,label):
+        host=QWidget();row=QHBoxLayout(host);row.setContentsMargins(0,0,0,0)
+        for index,key in enumerate(("value_min","value_max")):
+            widget=QLineEdit(str(self.parameters[key]));widget.setMaxLength(1024*1024);widget.setPlaceholderText("Min" if index==0 else "Ví dụ: 2^64-1");widget.setToolTip(HELP)
+            if index:between=QLabel("đến");between.setFixedWidth(25);row.addWidget(between)
+            row.addWidget(widget,1);self.widgets[key]=widget;widget.textChanged.connect(self.refresh)
+        self.parameter_form.addRow(label,host)
+
+    def build_parameters(self):
+        while self.parameter_form.rowCount():self.parameter_form.removeRow(0)
+        self.widgets={};kind=self.recipe.currentData()
+        self.recipe_hint.setText(next(h for k,_,h in RECIPES if k==kind))
+        if kind=="custom":
+            label=QLabel("Dùng Biến & bố cục Input để mô tả từng biến, chọn độ dài theo biến trước, ghép dòng và khối lặp.");label.setWordWrap(True);self.parameter_form.addRow(label);return
+        if kind=="matrix":self.add_range("r","Hàng");self.add_range("c","Cột")
+        elif kind!="scalar":self.add_range("n","Số phần tử / đỉnh",1 if kind in ("tree","graph","dag","queries","intervals","tree_queries") else 0)
+        if kind in ("queries","intervals","tree_queries"):self.add_range("q","Số truy vấn")
+        if kind in ("graph","dag"):self.add_value("edges_max","Tối đa số cạnh","spin")
+        if kind=="graph":self.add_value("directed","Có hướng","bool");self.add_value("connected","Liên thông (yếu nếu có hướng)","bool")
+        if kind in ("tree","graph","dag","tree_queries"):self.add_value("weighted","Có trọng số","bool")
+        if kind not in ("string","permutation","intervals"):
+            self.add_bounds("Trọng số" if kind in ("tree","graph","dag","tree_queries") else "Giá trị")
+        if kind=="string":self.add_value("alphabet","Ký tự cho phép")
+        if kind=="array":self.add_value("unique","Không trùng phần tử","bool");self.add_value("order","Thứ tự","combo",[("Bất kỳ","any"),("Tăng","ascending"),("Giảm","descending")])
+        if kind=="permutation":self.add_value("start","Bắt đầu từ","combo",[("1",1),("0",0)])
+        self.add_value("repeat","Nhiều case trong một Input (T)","bool");self.add_range("t","Số case T",1)
+        if kind not in ("scalar","matrix"):
+            self.add_value("sum_n","Tổng n tối đa","spin")
+        if kind in ("queries","intervals","tree_queries"):self.add_value("sum_q","Tổng q tối đa","spin")
+
+    def read_parameters(self):
+        p=dict(self.parameters)
+        for key,w in self.widgets.items():
+            p[key]=w.isChecked() if isinstance(w,QCheckBox) else w.value() if isinstance(w,QSpinBox) else w.currentData() if isinstance(w,QComboBox) else w.text()
+        return p
+
+    def choose_recipe(self):
+        if self.loading:return
+        kind=self.recipe.currentData();self.parameters=defaults();self.template_source=None
+        if kind in ("tree","graph","dag","tree_queries"):self.parameters.update(n_max=100,q_max=300)
+        if kind=="scalar":self.parameters.update(value_min="-10^100",value_max="10^100")
+        self.loading=True;self.build_parameters();self.strategy.setCurrentIndex(self.strategy.findData("balanced"));self.loading=False;self.refresh()
+
+    def current_fields(self):
+        if self.recipe.currentData()=="custom":return deepcopy(self.fields),deepcopy(self.budgets)
+        return recipe_fields(self.recipe.currentData(),self.read_parameters())
+
+    def config(self):
+        fields,budgets=self.current_fields();total=self.total_count.value() if self.modes.currentIndex()==0 else self._no_count
+        seed_text=self.seed.text() if self.modes.currentIndex()==0 else self._no_seed
+        seed=bounded_math(seed_text,0,2**64-1)
+        if self.template_source is not None:fields=apply_input_template(fields,self.template_source)
+        strategy=self.strategy.currentData()
+        if strategy=="custom":
+            groups=[deepcopy(g) for g in self.custom_groups if g["pattern"]!="random"];fixed=sum(g["count"] for g in groups)
+            if fixed>total:raise ValueError(f"Nhóm tình huống dùng {fixed} test, vượt tổng {total}.")
+            old=next((g for g in self.custom_groups if g["pattern"]=="random"),{})
+            if fixed<total:groups.append(dict(id=old.get("id","random"),pattern="random",count=total-fixed,size_mode=old.get("size_mode","auto")))
+        else:groups=coverage(fields,strategy,total)
+        config=dict(seed=seed,fields=fields,groups=groups,total_count=total,distribution=self.distribution.currentData(),
+                    ui=dict(preset=self.recipe.currentData(),parameters=self.read_parameters(),strategy=strategy,seed_expression=seed_text))
+        if self.template_source is not None:config["ui"]["input_template"]=self.template_source
+        if structured(fields,budgets):config["engine"]="structured-v1"
+        if budgets:config["budgets"]=budgets
+        return config
+
+    def refresh(self,*_):
+        if self.loading:return
+        if self.modes.currentIndex()==2:
+            if self.blockly_workbench:self.blockly_workbench.update_plan()
+            return
+        try:
+            if self.widgets:
+                repeated=self.widgets["repeat"].isChecked()
+                for key in ("t_min","t_max"):
+                    self.parameter_form.setRowVisible(self.widgets[key].parentWidget(),repeated)
+                for key in ("sum_n","sum_q"):
+                    if key in self.widgets:self.parameter_form.setRowVisible(self.widgets[key],repeated)
+                if "weighted" in self.widgets:
+                    self.parameter_form.setRowVisible(self.widgets["value_min"].parentWidget(),self.widgets["weighted"].isChecked())
+            if self.modes.currentIndex()==0:
+                config=self.config();groups=config["groups"];random=sum(g["count"] for g in groups if g["pattern"]=="random");fixed=self.total_count.value()-random
+                labels=[PATTERN_INFO.get(g["pattern"],(g["pattern"],""))[0]+f" ×{g['count']}" for g in groups if g["pattern"]!="random"]
+                self.plan_summary.setToolTip("\n".join(labels))
+                self.plan_summary.setText(f"{fixed} test tình huống + {random} random · còn {self.remaining} chỗ\n"+" · ".join(labels[:3])+(f" · +{len(labels)-3} nhóm" if len(labels)>3 else ""))
+                if self.template_source is None:
+                    self._automatic_template=input_template(config["fields"])
+                    self.layout_view.blockSignals(True);self.layout_view.setPlainText(self._automatic_template);self.layout_view.blockSignals(False)
+                self.message.clear()
+                if self.preview_key and self.preview_key!=self.signature(config):self.preview_caption.setText("Thông số đã đổi. Xem trước hoặc Tạo để kiểm tra cấu hình mới.")
+            else:
+                self.plan_summary.setText(("Tạo tối đa " if self.file_mode.currentData()=="folder" else "Tạo ")+str(self.total_count.value())+" Input từ file sinh.")
+        except (ValueError,KeyError,TypeError) as error:self.message.setText(str(error))
+        self.update_source_labels()
+
+    def mode_changed(self):
+        index=self.modes.currentIndex()
+        blockly=index==2;self.heading_caption.setVisible(not blockly)
+        self.heading_title.setText('Sinh test · Blockly'if blockly else'Sinh bộ test')
+        self.heading_title.setStyleSheet('font-size:14pt;padding:0;'if blockly else'')
+        self.layout().setContentsMargins(12 if blockly else 18,10 if blockly else 16,12 if blockly else 18,10 if blockly else 16)
+        self.layout().setSpacing(6 if blockly else 12)
+        self.mode_selector.setCurrentIndex(self.mode_selector.findData(index))
+        if index==2:
+            if self._last_mode in (0,1):
+                try:count=self.total_count.value()
+                except ValueError as error:
+                    self.message.setText(str(error));self.modes.setCurrentIndex(self._last_mode);return
+                if self._last_mode==0:self._no_count,self._no_seed=count,self.seed.text()
+                else:self._file_count,self._file_seed=count,self.seed.text()
+            self._last_mode=2;self.ensure_blockly();self.content_stack.setCurrentWidget(self.blockly_workbench);self.preview_key=None;self.message.clear();return
+        self.content_stack.setCurrentWidget(self.splitter)
+        nocode=self.modes.currentIndex()==0
+        if self._last_mode!=self.modes.currentIndex():
+            try:count=self.total_count.value()
+            except ValueError as error:
+                self.message.setText(str(error));self.modes.blockSignals(True);self.modes.setCurrentIndex(self._last_mode);self.modes.blockSignals(False);return
+            if self._last_mode==0:self._no_count,self._no_seed=count,self.seed.text()
+            elif self._last_mode==1:self._file_count,self._file_seed=count,self.seed.text()
+            self.loading=True;self.total_count.setValue(self._no_count if nocode else self._file_count);self.seed.setText(self._no_seed if nocode else self._file_seed);self.loading=False;self._last_mode=self.modes.currentIndex()
+            while self.preview_tabs.count()>1:self.preview_tabs.widget(1).deleteLater();self.preview_tabs.removeTab(1)
+            self.preview_key=None
+            self.preview_caption.setText("Khuôn Input được hiển thị trước khi sinh." if nocode else "Input theo mã sinh đã chọn; kiểm tra ràng buộc trước khi lưu.")
+        for widget in (self.strategy,self.strategy_label,self.edit_groups,self.preview_button):widget.setVisible(nocode)
+        self.count_label.setText("Test mới" if nocode or self.file_mode.currentData()=="stdout" else "Trần số Input")
+        self.advanced.layout().setRowVisible(self.distribution,nocode)
+        self.layout_view.setReadOnly(not nocode);self.template_hint.setVisible(nocode);self.reset_template.setVisible(nocode)
+        self.layout_view.blockSignals(True)
+        self.layout_view.setPlainText((self.template_source if self.template_source is not None else self._automatic_template) if nocode else "File sinh tạo Input theo source đã chọn.\nThiếu Output sẽ chạy lời giải mẫu.\nValidator được áp dụng trước khi lưu cả lô.")
+        self.layout_view.blockSignals(False)
+        self.refresh()
+
+    def ensure_blockly(self):
+        if self.blockly_workbench:return
+        available=self.screen().availableGeometry()
+        self.resize(max(self.width(),min(1500,available.width()-60)),max(self.height(),min(940,available.height()-60)))
+        from .blockly.workbench import BlockWorkbench
+        from .blockly.model import defaults as blockly_defaults
+        self.blockly_workbench=BlockWorkbench(self.settings.get('blockly')or blockly_defaults(),self.preferences,self.remaining,self)
+        self.content_stack.addWidget(self.blockly_workbench)
+        self.blockly_workbench.preview_requested.connect(self.request_preview)
+        self.blockly_workbench.validator_requested.connect(self.edit_validator)
+        self.blockly_workbench.import_nocode_requested.connect(self.import_nocode_blocks)
+        self.blockly_workbench.settings_changed.connect(self.save_blockly_settings)
+
+    def save_blockly_settings(self):
+        if self.busy:return
+        try:self.settings_saved.emit(self.settings_snapshot())
+        except ValueError:pass
+
+    def import_nocode_blocks(self):
+        try:fields,budgets=self.current_fields();self.blockly_workbench.import_nocode(fields,budgets)
+        except ValueError as error:self.blockly_workbench.message.setText(str(error))
+
+    def release_blockly(self,*_):
+        if self.blockly_workbench:self.blockly_workbench.release()
+
+    def keyPressEvent(self,event):
+        if event.key()==Qt.Key.Key_Escape and self.modes.currentIndex()==2 and self.blockly_workbench and self.blockly_workbench.focus_button.isChecked():
+            self.blockly_workbench.focus_button.setChecked(False);event.accept();return
+        super().keyPressEvent(event)
+
+    def template_changed(self):
+        if self.loading or self.modes.currentIndex()!=0:return
+        self.template_source=self.layout_view.toPlainText();self.refresh()
+
+    def use_automatic_template(self):
+        self.template_source=None;self.refresh()
+
+    def customize_structure(self):
+        try:fields,budgets=self.current_fields()
+        except ValueError as error:self.message.setText(str(error));return
+        dialog=RecipeDialog(fields,budgets,self)
+        if dialog.exec()==QDialog.DialogCode.Accepted:
+            self.fields,self.budgets=dialog.fields,dialog.budgets;self.template_source=None;self.loading=True;self.recipe.setCurrentIndex(self.recipe.findData("custom"));self.build_parameters();self.loading=False;self.refresh()
+
+    def customize_groups(self):
+        try:fields,_=self.current_fields()
+        except ValueError as error:self.message.setText(str(error));return
+        groups=self.custom_groups if self.strategy.currentData()=="custom" else coverage(fields,self.strategy.currentData(),self.total_count.value())
+        dialog=GroupsDialog(groups,fields,self.total_count.value(),self)
+        if dialog.exec()==QDialog.DialogCode.Accepted:self.custom_groups=dialog.values();self.strategy.setCurrentIndex(self.strategy.findData("custom"));self.refresh()
+
+    def edit_validator(self):
+        dialog=SourceDialog("Kiểm tra ràng buộc Input",self.validator,self.preferences,self)
+        if dialog.exec()==QDialog.DialogCode.Accepted:self.validator=dialog.source;self.validator_enabled.setChecked(bool(self.validator["source"].strip()));self.refresh()
+
+    def choose_generator(self):
+        path,_=QFileDialog.getOpenFileName(self,"Chọn file sinh","","Python/C++ (*.py *.cpp *.cc *.cxx)")
+        if path:
+            try:self.file.update(path=path,name=Path(path).name,language="python" if Path(path).suffix.lower()==".py" else "cpp",source=load_source(path));self.update_source_labels()
+            except (OSError,ValueError) as error:self.message.setText(str(error))
+
+    def show_file_source(self):SourceDialog("Mã sinh test",self.file,self.preferences,self,read_only=True).exec()
+
+    def update_source_labels(self):
+        self.file_label.setText(self.file.get("name") or self.file.get("path") or ("Đã có mã sinh" if self.file.get("source") else "Chọn file Python/C++ đã viết cho bài toán."))
+        self.file_source.setEnabled(bool(self.file.get("source")))
+        self.validator_caption.setText(("Có validator "+("C++17" if self.validator.get("language")=="cpp" else "Python") if self.validator.get("source","").strip() else "Chưa có validator. Dùng cho ràng buộc riêng ngoài khuôn NoCode."))
+
+    def settings_snapshot(self):
+        value=deepcopy(self.settings)
+        try:value["nocode"]=self.config()
+        except ValueError:
+            if self.modes.currentIndex()==0:raise
+        value["wall_ms"]=self.timeout.value()*1000;value["validator"]=dict(self.validator,enabled=self.validator_enabled.isChecked())
+        seed_text=self.seed.text() if self.modes.currentIndex()==1 else self._file_seed
+        value["file"]=dict(self.file,file_mode=self.file_mode.currentData(),count=self.total_count.value() if self.modes.currentIndex()==1 else self._file_count,seed=bounded_math(seed_text,0,2**64-1),seed_expression=seed_text)
+        if self.blockly_workbench:value['blockly']=self.blockly_workbench.snapshot()
+        value['active_mode']={0:'nocode',1:'file',2:'blockly'}[self.modes.currentIndex()]
+        return value
+
+    def validator_spec(self):
+        if not self.validator_enabled.isChecked():return None
+        if not self.validator.get("source","").strip():raise ValueError("Thêm mã validator hoặc tắt Kiểm tra Input.")
+        return {key:self.validator[key] for key in ("language","source")}
+
+    def signature(self,config):return json.dumps(dict(config=config,validator=self.validator_spec(),wall_ms=self.timeout.value()*1000),sort_keys=True,ensure_ascii=False)
+
+    def request_preview(self):
+        if self.modes.currentIndex()==2:
+            self.blockly_workbench.flush(lambda:self.request_blockly(True));return
+        try:
+            config=self.config();self.pending_key=self.signature(config);request=dict(mode="preview",config=config,wall_ms=self.timeout.value()*1000)
+            validator=self.validator_spec()
+            if validator:request["validator"]=validator
+            self.settings_saved.emit(self.settings_snapshot());self.log.hide();self.requested.emit(request)
+        except ValueError as error:self.message.setText(str(error));self._auto_request=None
+
+    def request_create(self):
+        if self.remaining==0:self.message.setText("Bộ đề đã có 500 test. Xóa bớt test trước khi thêm lô mới.");return
+        if self.modes.currentIndex()==2:
+            self.blockly_workbench.flush(lambda:self.request_blockly(False));return
+        try:
+            settings=self.settings_snapshot();validator=self.validator_spec()
+            if self.modes.currentIndex()==0:
+                config=self.config();request=dict(mode="nocode",config=config)
+                if self.preview_key!=self.signature(config):self._auto_request=request;self.request_preview();return
+            else:
+                if not self.file.get("source","").strip():raise ValueError("Chọn file sinh trước.")
+                seed=bounded_math(self.seed.text(),0,2**64-1)
+                request=dict(mode="file",file_mode=self.file_mode.currentData(),generator={k:self.file[k] for k in ("language","source")},seed=seed,count=self.total_count.value())
+            if validator:request["validator"]=validator
+            request["wall_ms"]=self.timeout.value()*1000;self.settings_saved.emit(settings);self.log.hide();self.requested.emit(request)
+        except ValueError as error:self.message.setText(str(error))
+
+    def request_blockly(self,preview):
+        if self.busy:return
+        try:
+            editor=self.blockly_workbench;config=editor.config();self.timeout.setValue(editor.timeout.value())
+            self.pending_key=self.signature(config);request=dict(mode='preview'if preview else'blockly',config=config,generator=editor.generator(),wall_ms=editor.timeout.value()*1000)
+            validator=self.validator_spec()
+            if validator:request['validator']=validator
+            if not preview and self.preview_key!=self.pending_key:
+                self._auto_request=request;self.request_blockly(True);return
+            self.settings_saved.emit(self.settings_snapshot());self.log.hide();self.requested.emit(request)
+        except ValueError as error:
+            self._auto_request=None;self.message.setText(str(error));self.blockly_workbench.errors.clear();self.blockly_workbench.add_error(str(error),getattr(error,'block_id',''));self.blockly_workbench.show_inspector('results');self.blockly_workbench.tabs.setCurrentIndex(2)
+            if getattr(error,'block_id','')and self.blockly_workbench.host:self.blockly_workbench.host.focus_block(error.block_id)
+
+    def set_busy(self,busy):
+        self.busy=busy;self.controls.setEnabled(not busy);self.reference_button.setEnabled(not busy);self.preview_button.setEnabled(not busy);self.create_button.setEnabled(not busy and self.remaining>0);self.stop_button.setEnabled(busy)
+        self.progress.setVisible(busy)
+        self.mode_selector.setEnabled(not busy)
+        if self.blockly_workbench:self.blockly_workbench.set_busy(busy)
+        if busy:self.progress.setRange(0,0);self.message.setText("Đang xử lý. Lô cũ được giữ đến khi toàn bộ tác vụ thành công.")
+
+    def job_event(self,event,result):
+        if event=="author_progress":
+            total=result.get("total")
+            if total:self.progress.setRange(0,total);self.progress.setValue(result.get("completed",0))
+            phase=result.get("phase")
+            self.message.setText("Đang biên dịch "+result.get("label","") if phase=="compile" else {"generate":"Sinh Input","validate":"Kiểm tra ràng buộc","answers":"Tạo Output","done":"Hoàn thành"}.get(phase,"Đang xử lý")+f" · {result.get('completed',0)}/{total or '?'}")
+        elif event=="finished":
+            self.set_busy(False)
+            if result.get("status")=="ok" and result.get("mode")=="preview":
+                if self.modes.currentIndex()==2 and self.blockly_workbench:
+                    self.blockly_workbench.preview_result(result);self.preview_key=self.pending_key;self.message.clear()
+                    if self._auto_request:self._auto_request=None;QTimer.singleShot(0,self,lambda:self.request_create()if self.isVisible()and not self.close_when_done else None)
+                    if self.close_when_done:self.reject()
+                    return
+                while self.preview_tabs.count()>1:self.preview_tabs.widget(1).deleteLater();self.preview_tabs.removeTab(1)
+                for index,preview in enumerate(result["previews"]):
+                    view=QPlainTextEdit();view.setReadOnly(True);view.setFont(QFont("Consolas",11));view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+                    view.setPlainText(preview["input"]+(f"\n[Thu gọn từ {preview['bytes']} byte]" if preview["bytes"]>4096 else ""));self.preview_tabs.addTab(view,f"Input {index+1}")
+                self.preview_key=self.pending_key;self.preview_tabs.setCurrentIndex(1);self.preview_caption.setText(f"Dữ liệu kiểm tra hợp lệ · chuẩn bị {result['count']} test mới.");self.message.clear()
+                if self._auto_request:
+                    self._auto_request=None;QTimer.singleShot(0,self,lambda:self.request_create() if self.isVisible() and not self.close_when_done else None)
+            elif result.get("status")=="ok":self.message.setText(f"Đã lưu {result.get('count',0)} test.");self.accept()
+            else:
+                self._auto_request=None;self.message.setText(result.get("message","Không thể hoàn thành lô test."));self.log.setPlainText(result.get("diagnostic",""));self.log.setVisible(bool(result.get("diagnostic")))
+                if self.modes.currentIndex()==2 and self.blockly_workbench:self.blockly_workbench.runtime_error(result)
+            if self.close_when_done:self.reject()
+
+    def reject(self):
+        self._auto_request=None
+        if self.busy:self.close_when_done=True;self.cancel_requested.emit();return
+        if self.modes.currentIndex()==2 and self.blockly_workbench and not self._closing_after_flush:
+            self._closing_after_flush=True;self.blockly_workbench.flush(self.reject);return
+        try:self.settings_saved.emit(self.settings_snapshot())
+        except ValueError:pass
+        super().reject()

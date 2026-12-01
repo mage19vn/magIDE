@@ -1,0 +1,19 @@
+{
+  "asset": "magide-icon.png",
+  "ico": "magide-icon.ico",
+  "tool": "built-in imagegen",
+  "transparent_background": true,
+  "ico_sizes": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    128,
+    256
+  ],
+  "reference": "magide-panel.png",
+  "prompt": "Use case: logo-brand.\nReference image role: brand identity reference only, the existing wide MagIDE wordmark. Create a NEW compact SQUARE application icon from this identity. Deliver ONE finished standalone icon, not a sheet or mockup. Transparent background, 1:1 square canvas, icon fills about 88% of canvas with safe transparent padding. This will be used at 16, 20, 24, 32 and 48 pixels in a desktop IDE, Windows title bar and taskbar.\n\nDesign: a single extremely clear, bold monogram uppercase M that doubles as a friendly COW face/silhouette. Two short upward-curving amber horns and two compact cyan ear shapes integrate with the top of the M. The broad M strokes form the cow's cheeks/head; use large simple ivory shapes and one large lavender patch, retain a legible M silhouette. One simple ivory CLOUD with a broad cyan contour is integrated in the central opening of the M, large enough to read as a cloud, not a tiny separate detail. Two tiny dark eyes only if they remain clear; avoid adding a busy muzzle, nostrils or excessive spots. Make the cow and M feel like one clever graphic, no separate mascot beside a letter.\n\nColor palette must match reference identity: modern cyan #65C7E8, lavender purple #B5A0ED and warm amber #E5AC73 as the only three main chromatic inks, with warm ivory and charcoal as neutrals. Strong tasteful charcoal outer keyline and restrained pale inner edge for clarity on both light and dark surfaces. Flat clean vector-like art, solid fills, simple broad strokes, no texture, no gradients, no shadow, no glow, no 3D, no plastic bevel. Significantly simplify the reference for SMALL ICON readability. A recognizable cow/M/cloud silhouette matters more than detail.\n\nOnly the monogram M, cow and cloud. No full MagIDE word, no IDE letters, no taglines, no coding brackets or slashes, no other objects, no rectangular background card, no drawn checkerboard, no watermark. Real transparent alpha, all horns and ears fully inside canvas."
+}

@@ -1,0 +1,8 @@
+{
+  "name": "magide-blockly-assets",
+  "private": true,
+  "version": "0.6.0",
+  "description": "Pinned offline Blockly assets; Node is not required to run MagIDE.",
+  "scripts": {"verify:blockly": "python scripts/vendor_blockly.py"},
+  "devDependencies": {"blockly": "13.5.0"}
+}

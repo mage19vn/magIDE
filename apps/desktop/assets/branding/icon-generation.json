@@ -1,0 +1,20 @@
+{
+  "asset": "magide-icon.png",
+  "ico": "magide-icon.ico",
+  "tool": "built-in imagegen",
+  "approved_design": "C in docs/design/icon-drafts/review-v2.png",
+  "user_approval": "C",
+  "transparent_background": true,
+  "ico_sizes": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    128,
+    256
+  ],
+  "prompt": "Use case: logo-brand, precise extraction for production.\nThe attached review sheet contains three icon alternatives labeled A, B and C. The user has APPROVED ONLY C, the RIGHTMOST icon. Deliver ONLY that exact rightmost icon C as one centered square transparent PNG. Remove the A/B icons, all labels including C, and the pale review-sheet background. Preserve the approved C geometry and proportions closely. This is production preparation, NOT a redesign or a new variant.\n\nApproved C: minimal geometric cow-head silhouette, two short amber polygon horns pointing up, wide angular navy ears, broad flat-topped deep navy head tapering down like a shield, cyan pointed lower jaw, one lavender angular facet on the left edge. A large symmetric 3-lobed cloud sits in the lower center of the navy head with a flat cloud bottom, just above the cyan jaw. Keep the cloud solid light ivory-white so it is visible on dark surfaces; remove only the exterior review background. No eyes, no nostrils, no mouth, no face details. Preserve the navy/cyan/lavender/amber palette from C. Flat solid fills and crisp graphic edges.\n\nSquare canvas, icon fills approximately 88% of canvas, all ears and horns inside the safe area with narrow even transparent padding. Same silhouette as C, balanced optical centering, clear at 16–32 pixels. No letter, no MagIDE wordmark, no border tile, no label C, no glow/shadow, no 3D, no texture, no additional outline, no checkerboard drawn into image. Real transparent alpha outside the icon."
+}

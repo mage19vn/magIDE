@@ -1,0 +1,1201 @@
+{
+  "format": "magide.problem",
+  "schema_version": 1,
+  "kind": "judge",
+  "id": "DZERO27",
+  "title": "DZERO27 — Giải mã tín hiệu vệ tinh",
+  "statement_md": "# DZERO27 — Giải mã tín hiệu vệ tinh\n\nVào năm 2027, Chiến dịch Giám sát Không gian số Quốc gia triển khai vệ tinh\n**VNASAT-2027** để thu thập dữ liệu định vị quỹ đạo. Để bảo mật đường truyền về\nTrung tâm Điều hành Mặt đất, hệ thống nén dữ liệu dưới dạng một khối mã hóa **N!**\n(N giai thừa) cực lớn.\n\nTuy nhiên, nhiễu bức xạ không gian làm suy hao và biến dạng các bit dữ liệu tương ứng\nvới **các chữ số 0 liên tiếp tính từ cuối** của N!. Hệ thống giải mã cần xác định\nchính xác số lượng chữ số 0 bị mất này.\n\nTham số N có thể lên tới **10¹⁸**. Tính trực tiếp N! sẽ không khả thi. Do giới hạn\nthanh ghi giải mã, hãy xuất số chữ số 0 tận cùng của N!, **lấy dư cho 10⁹ + 7**.\n\n## Yêu cầu\n\nCho số nguyên dương N, tính số lượng chữ số 0 liên tiếp ở cuối N! theo modulo 1 000 000 007.\n\n## Input\n\nMột dòng duy nhất chứa số nguyên dương **N**, với **1 ≤ N ≤ 10¹⁸**.\n\n## Output\n\nIn một số nguyên duy nhất là số chữ số 0 tận cùng của N! lấy dư cho **1 000 000 007**.\n\n## Ví dụ 1\n\nInput:\n\n```text\n10\n```\n\nOutput:\n\n```text\n2\n```\n\n10! = 3 628 800 có hai chữ số 0 tận cùng.\n\n## Ví dụ 2\n\nInput:\n\n```text\n25\n```\n\nOutput:\n\n```text\n6\n```\n\n## Giới hạn và cách nộp offline\n\n| Mục | Giá trị |\n| --- | --- |\n| Thời gian | 1 giây / test (wall time, bao gồm khởi động chương trình) |\n| Bộ nhớ theo đề gốc | 256 MiB |\n| Ngôn ngữ | C++17, Python |\n| Kiểm tra output | So sánh token, bỏ qua khác biệt khoảng trắng |\n\nBản offline nhận **stdin/stdout** hoặc tệp **DZERO27.INP / DZERO27.OUT** như đề gốc.\nNếu chương trình tạo DZERO27.OUT, bộ chấm sử dụng nội dung tệp đó, kể cả khi tệp rỗng.\nBạn có thể viết lời giải trong tab bất kỳ rồi bấm **Nộp offline**.\n\n*Nội dung được chuyển sang Markdown từ ảnh SampleDe.png do người dùng cung cấp.\nVí dụ 25 là ví dụ bổ sung. Giới hạn bộ nhớ hiện là thông tin của đề; M2 chưa chấm MLE.*\n",
+  "source": {
+    "image": "SampleDe.png",
+    "caption": "Bài 1 — DTQG Vĩnh Long — Ngày 2 — 2026–2027"
+  },
+  "languages": [
+    "cpp",
+    "python"
+  ],
+  "limits": {
+    "wall_ms": 1000,
+    "memory_mib": 256,
+    "output_bytes": 8388608
+  },
+  "checker": {
+    "type": "tokens",
+    "version": 1
+  },
+  "io": {
+    "mode": "auto",
+    "input_file": "DZERO27.INP",
+    "output_file": "DZERO27.OUT"
+  },
+  "solutions": [
+    {
+      "language": "cpp",
+      "source": "#include <iostream>\nusing namespace std;\n\nint main() {\n\tios::sync_with_stdio(false);\n\tcin.tie(nullptr);\n\tunsigned long long n, answer = 0;\n\tconst unsigned long long MOD = 1000000007ULL;\n\tif (!(cin >> n)) return 0;\n\twhile (n) {\n\t\tn /= 5;\n\t\tanswer = (answer + n) % MOD;\n\t}\n\tcout << answer << '\\n';\n\treturn 0;\n}\n",
+      "explanation_md": "## Ý tưởng\n\nMỗi chữ số 0 tận cùng cần một cặp thừa số 2 và 5. Trong N!, thừa số 2 luôn có đủ;\nvì vậy chỉ cần đếm số thừa số 5:\n\n```text\nz(N!) = floor(N / 5) + floor(N / 25) + floor(N / 125) + ...\n```\n\nChia N cho 5 liên tiếp và cộng thương, lấy dư 1 000 000 007 sau mỗi bước.\nKhông tính giai thừa và không nhân dồn lũy thừa 5 để tránh tràn số.\n\n**Độ phức tạp:** O(log₅ N) thời gian, O(1) bộ nhớ. C++ dùng số nguyên 64 bit.\n"
+    },
+    {
+      "language": "python",
+      "source": "import sys\n\n\ndef solve():\n\tn = int(sys.stdin.buffer.readline())\n\tanswer = 0\n\twhile n:\n\t\tn //= 5\n\t\tanswer = (answer + n) % 1_000_000_007\n\tprint(answer)\n\n\nif __name__ == \"__main__\":\n\tsolve()\n",
+      "explanation_md": "## Ý tưởng\n\nMỗi chữ số 0 tận cùng cần một cặp thừa số 2 và 5. Trong N!, thừa số 2 luôn có đủ;\nvì vậy chỉ cần đếm số thừa số 5:\n\n```text\nz(N!) = floor(N / 5) + floor(N / 25) + floor(N / 125) + ...\n```\n\nChia N cho 5 liên tiếp và cộng thương, lấy dư 1 000 000 007 sau mỗi bước.\nKhông tính giai thừa và không nhân dồn lũy thừa 5 để tránh tràn số.\n\n**Độ phức tạp:** O(log₅ N) thời gian, O(1) bộ nhớ. C++ dùng số nguyên 64 bit.\n"
+    }
+  ],
+  "generator": {
+    "name": "dzero27-boundary-splitmix64",
+    "version": 1,
+    "seed": 2027,
+    "random_tests": 24,
+    "verified_by": "quotient-sum and base-5 digit-sum; factorial for N<=200"
+  },
+  "tests": [
+    {
+      "id": "n-10",
+      "input": "10\n",
+      "answer": "2\n",
+      "visibility": "sample",
+      "provenance": {
+        "origin": "sample",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-25",
+      "input": "25\n",
+      "answer": "6\n",
+      "visibility": "sample",
+      "provenance": {
+        "origin": "sample",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1",
+      "input": "1\n",
+      "answer": "0\n",
+      "visibility": "sample",
+      "provenance": {
+        "origin": "sample",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-2",
+      "input": "2\n",
+      "answer": "0\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-3",
+      "input": "3\n",
+      "answer": "0\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-4",
+      "input": "4\n",
+      "answer": "0\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-5",
+      "input": "5\n",
+      "answer": "1\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-6",
+      "input": "6\n",
+      "answer": "1\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-9",
+      "input": "9\n",
+      "answer": "1\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-11",
+      "input": "11\n",
+      "answer": "2\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-24",
+      "input": "24\n",
+      "answer": "4\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-26",
+      "input": "26\n",
+      "answer": "6\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1000000006",
+      "input": "1000000006\n",
+      "answer": "249999999\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1000000007",
+      "input": "1000000007\n",
+      "answer": "249999999\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1000000008",
+      "input": "1000000008\n",
+      "answer": "249999999\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-4000000028",
+      "input": "4000000028\n",
+      "answer": "1000000003\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-5000000035",
+      "input": "5000000035\n",
+      "answer": "249999999\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1000000000",
+      "input": "1000000000\n",
+      "answer": "249999998\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1000000000000",
+      "input": "1000000000000\n",
+      "answer": "999998254\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1000000000000000",
+      "input": "1000000000000000\n",
+      "answer": "998250004\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-999999999999999999",
+      "input": "999999999999999999\n",
+      "answer": "249999991\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1000000000000000000",
+      "input": "1000000000000000000\n",
+      "answer": "250000009\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "boundary",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-124",
+      "input": "124\n",
+      "answer": "28\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-125",
+      "input": "125\n",
+      "answer": "31\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-126",
+      "input": "126\n",
+      "answer": "31\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-624",
+      "input": "624\n",
+      "answer": "152\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-625",
+      "input": "625\n",
+      "answer": "156\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-626",
+      "input": "626\n",
+      "answer": "156\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-3124",
+      "input": "3124\n",
+      "answer": "776\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-3125",
+      "input": "3125\n",
+      "answer": "781\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-3126",
+      "input": "3126\n",
+      "answer": "781\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-15624",
+      "input": "15624\n",
+      "answer": "3900\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-15625",
+      "input": "15625\n",
+      "answer": "3906\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-15626",
+      "input": "15626\n",
+      "answer": "3906\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-78124",
+      "input": "78124\n",
+      "answer": "19524\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-78125",
+      "input": "78125\n",
+      "answer": "19531\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-78126",
+      "input": "78126\n",
+      "answer": "19531\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-390624",
+      "input": "390624\n",
+      "answer": "97648\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-390625",
+      "input": "390625\n",
+      "answer": "97656\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-390626",
+      "input": "390626\n",
+      "answer": "97656\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1953124",
+      "input": "1953124\n",
+      "answer": "488272\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1953125",
+      "input": "1953125\n",
+      "answer": "488281\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1953126",
+      "input": "1953126\n",
+      "answer": "488281\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-9765624",
+      "input": "9765624\n",
+      "answer": "2441396\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-9765625",
+      "input": "9765625\n",
+      "answer": "2441406\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-9765626",
+      "input": "9765626\n",
+      "answer": "2441406\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-48828124",
+      "input": "48828124\n",
+      "answer": "12207020\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-48828125",
+      "input": "48828125\n",
+      "answer": "12207031\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-48828126",
+      "input": "48828126\n",
+      "answer": "12207031\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-244140624",
+      "input": "244140624\n",
+      "answer": "61035144\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-244140625",
+      "input": "244140625\n",
+      "answer": "61035156\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-244140626",
+      "input": "244140626\n",
+      "answer": "61035156\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1220703124",
+      "input": "1220703124\n",
+      "answer": "305175768\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1220703125",
+      "input": "1220703125\n",
+      "answer": "305175781\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-1220703126",
+      "input": "1220703126\n",
+      "answer": "305175781\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-6103515624",
+      "input": "6103515624\n",
+      "answer": "525878885\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-6103515625",
+      "input": "6103515625\n",
+      "answer": "525878899\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-6103515626",
+      "input": "6103515626\n",
+      "answer": "525878899\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-30517578124",
+      "input": "30517578124\n",
+      "answer": "629394467\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-30517578125",
+      "input": "30517578125\n",
+      "answer": "629394482\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-30517578126",
+      "input": "30517578126\n",
+      "answer": "629394482\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-152587890624",
+      "input": "152587890624\n",
+      "answer": "146972374\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-152587890625",
+      "input": "152587890625\n",
+      "answer": "146972390\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-152587890626",
+      "input": "152587890626\n",
+      "answer": "146972390\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-762939453124",
+      "input": "762939453124\n",
+      "answer": "734861934\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-762939453125",
+      "input": "762939453125\n",
+      "answer": "734861951\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-762939453126",
+      "input": "762939453126\n",
+      "answer": "734861951\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-3814697265624",
+      "input": "3814697265624\n",
+      "answer": "674309717\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-3814697265625",
+      "input": "3814697265625\n",
+      "answer": "674309735\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-3814697265626",
+      "input": "3814697265626\n",
+      "answer": "674309735\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-19073486328124",
+      "input": "19073486328124\n",
+      "answer": "371548636\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-19073486328125",
+      "input": "19073486328125\n",
+      "answer": "371548655\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-19073486328126",
+      "input": "19073486328126\n",
+      "answer": "371548655\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-95367431640624",
+      "input": "95367431640624\n",
+      "answer": "857743249\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-95367431640625",
+      "input": "95367431640625\n",
+      "answer": "857743269\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-95367431640626",
+      "input": "95367431640626\n",
+      "answer": "857743269\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-476837158203124",
+      "input": "476837158203124\n",
+      "answer": "288716297\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-476837158203125",
+      "input": "476837158203125\n",
+      "answer": "288716318\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-476837158203126",
+      "input": "476837158203126\n",
+      "answer": "288716318\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-2384185791015624",
+      "input": "2384185791015624\n",
+      "answer": "443581562\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-2384185791015625",
+      "input": "2384185791015625\n",
+      "answer": "443581584\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-2384185791015626",
+      "input": "2384185791015626\n",
+      "answer": "443581584\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-11920928955078124",
+      "input": "11920928955078124\n",
+      "answer": "217907884\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-11920928955078125",
+      "input": "11920928955078125\n",
+      "answer": "217907907\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-11920928955078126",
+      "input": "11920928955078126\n",
+      "answer": "217907907\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-59604644775390624",
+      "input": "59604644775390624\n",
+      "answer": "89539505\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-59604644775390625",
+      "input": "59604644775390625\n",
+      "answer": "89539529\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-59604644775390626",
+      "input": "59604644775390626\n",
+      "answer": "89539529\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-298023223876953124",
+      "input": "298023223876953124\n",
+      "answer": "447697621\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-298023223876953125",
+      "input": "298023223876953125\n",
+      "answer": "447697646\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-298023223876953126",
+      "input": "298023223876953126\n",
+      "answer": "447697646\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "power-of-five",
+        "seed": null
+      }
+    },
+    {
+      "id": "n-423385959715476897",
+      "input": "423385959715476897\n",
+      "answer": "187943789\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-933880095011953665",
+      "input": "933880095011953665\n",
+      "answer": "118698251\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-766765850964193554",
+      "input": "766765850964193554\n",
+      "answer": "399208149\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-107063473387133597",
+      "input": "107063473387133597\n",
+      "answer": "159422309\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-538678858601893262",
+      "input": "538678858601893262\n",
+      "answer": "707785312\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-320695297470137476",
+      "input": "320695297470137476\n",
+      "answer": "806317593\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-506089393181813683",
+      "input": "506089393181813683\n",
+      "answer": "409796980\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-172553518609123489",
+      "input": "172553518609123489\n",
+      "answer": "350312204\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-703072209773988874",
+      "input": "703072209773988874\n",
+      "answer": "213120849\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-583671257891192466",
+      "input": "583671257891192466\n",
+      "answer": "451373411\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-806081173461272688",
+      "input": "806081173461272688\n",
+      "answer": "954676122\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-540649360089558442",
+      "input": "540649360089558442\n",
+      "answer": "76253223\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-641707512210400733",
+      "input": "641707512210400733\n",
+      "answer": "929612038\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-251275877488052943",
+      "input": "251275877488052943\n",
+      "answer": "932280445\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-794064739117914116",
+      "input": "794064739117914116\n",
+      "answer": "389865235\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-194157788011426560",
+      "input": "194157788011426560\n",
+      "answer": "663080506\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-77662148238471426",
+      "input": "77662148238471426\n",
+      "answer": "923709093\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-860736165194569554",
+      "input": "860736165194569554\n",
+      "answer": "792354104\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-319820373248115355",
+      "input": "319820373248115355\n",
+      "answer": "752343180\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-526607875096165995",
+      "input": "526607875096165995\n",
+      "answer": "852477716\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-904896879944849049",
+      "input": "904896879944849049\n",
+      "answer": "402642723\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-863380155621572159",
+      "input": "863380155621572159\n",
+      "answer": "394477768\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-586796367896878886",
+      "input": "586796367896878886\n",
+      "answer": "947326081\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    },
+    {
+      "id": "n-422361534963142450",
+      "input": "422361534963142450\n",
+      "answer": "1652920\n",
+      "visibility": "private",
+      "provenance": {
+        "origin": "random",
+        "seed": 2027
+      }
+    }
+  ]
+}

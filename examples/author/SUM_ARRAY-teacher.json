@@ -1,0 +1,591 @@
+{
+  "authoring": {
+    "batch_number": 1,
+    "generator_settings": {
+      "file": {
+        "count": 10,
+        "file_mode": "stdout",
+        "language": "python",
+        "name": "",
+        "seed": 2027,
+        "source": ""
+      },
+      "nocode": {
+        "fields": [
+          {
+            "max": 20,
+            "min": 1,
+            "name": "n",
+            "type": "int"
+          },
+          {
+            "length": "n",
+            "max": 100,
+            "min": -100,
+            "name": "a",
+            "order": "any",
+            "type": "array",
+            "unique": false
+          }
+        ],
+        "groups": [
+          {
+            "count": 10,
+            "id": "random",
+            "pattern": "random",
+            "size_mode": "auto"
+          },
+          {
+            "count": 1,
+            "id": "min",
+            "pattern": "min",
+            "size_mode": "auto"
+          },
+          {
+            "count": 1,
+            "id": "max",
+            "pattern": "max",
+            "size_mode": "auto"
+          },
+          {
+            "count": 1,
+            "id": "near_min",
+            "pattern": "near_min",
+            "size_mode": "auto"
+          },
+          {
+            "count": 1,
+            "id": "near_max",
+            "pattern": "near_max",
+            "size_mode": "auto"
+          },
+          {
+            "count": 1,
+            "id": "zero",
+            "pattern": "zero",
+            "size_mode": "auto"
+          },
+          {
+            "count": 1,
+            "id": "equal",
+            "pattern": "equal",
+            "size_mode": "max"
+          },
+          {
+            "count": 1,
+            "id": "ascending",
+            "pattern": "ascending",
+            "size_mode": "max"
+          },
+          {
+            "count": 1,
+            "id": "descending",
+            "pattern": "descending",
+            "size_mode": "max"
+          },
+          {
+            "count": 1,
+            "id": "alternating",
+            "pattern": "alternating",
+            "size_mode": "max"
+          },
+          {
+            "count": 1,
+            "id": "few_distinct",
+            "pattern": "few_distinct",
+            "size_mode": "max"
+          }
+        ],
+        "seed": 2027
+      },
+      "wall_ms": 3000
+    },
+    "reference_language": "python"
+  },
+  "checker": {
+    "type": "tokens",
+    "version": 1
+  },
+  "format": "magide.problem",
+  "id": "SUM_ARRAY",
+  "io": {
+    "mode": "stdio"
+  },
+  "kind": "judge",
+  "languages": [
+    "cpp",
+    "python"
+  ],
+  "limits": {
+    "memory_mib": 256,
+    "output_bytes": 8388608,
+    "wall_ms": 1000
+  },
+  "schema_version": 1,
+  "solutions": [
+    {
+      "explanation_md": "Duyệt một lần, cộng các phần tử; O(n) thời gian.",
+      "language": "cpp",
+      "source": "#include <iostream>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    long long sum = 0, x;\n    for (int i = 0; i < n; ++i) {\n        cin >> x;\n        sum += x;\n    }\n    cout << sum << '\\n';\n}\n"
+    },
+    {
+      "explanation_md": "Duyệt một lần, cộng các phần tử; O(n) thời gian.",
+      "language": "python",
+      "source": "import sys\n\ndata = list(map(int, sys.stdin.buffer.read().split()))\nn = data[0]\nassert len(data) == n + 1\nprint(sum(data[1:]))\n"
+    }
+  ],
+  "statement_md": "## Mô tả\n\nCho dãy gồm **n số nguyên**. Hãy tính tổng tất cả phần tử của dãy.\n\n## Dữ liệu vào\n\n- Dòng đầu chứa số nguyên `n` (1 ≤ n ≤ 20).\n- Dòng tiếp theo chứa `n` số nguyên `aᵢ` (−100 ≤ aᵢ ≤ 100).\n\n## Kết quả\n\nIn ra một số nguyên: tổng các phần tử trong dãy.\n\n## Giới hạn\n\n| Thông số | Giá trị |\n| --- | --- |\n| Thời gian | 1 giây / test |\n| Bộ nhớ theo đề | 256 MiB |\n\n## Ví dụ\n\n```text\nInput\n5\n1 -2 3 4 -5\n\nOutput\n1\n```\n\nGiải thích: `1 + (−2) + 3 + 4 + (−5) = 1`.\n",
+  "tests": [
+    {
+      "answer": "1\n",
+      "answer_origin": {
+        "input_hash": "cbfcf617ea0fd745f50ca975b668965e061b56181fc6f38fef07c20b72d72c28",
+        "kind": "manual"
+      },
+      "id": "sample-1",
+      "input": "5\n1 -2 3 4 -5\n",
+      "visibility": "sample"
+    },
+    {
+      "answer": "0\n",
+      "answer_origin": {
+        "input_hash": "5d90ef7fc0d040fd56a1e48697cfa99e0dfaf4fd803aefefc3b5053ec1d36aea",
+        "kind": "manual"
+      },
+      "id": "sample-2",
+      "input": "1\n0\n",
+      "visibility": "sample"
+    },
+    {
+      "answer": "-6\n",
+      "answer_origin": {
+        "input_hash": "0ca3a8219cef51a87bd199fab2bae191950c03c12283f94574b59d56a7272b0e",
+        "kind": "manual"
+      },
+      "id": "sample-3",
+      "input": "3\n-1 -2 -3\n",
+      "visibility": "sample"
+    },
+    {
+      "answer": "-69\r\n",
+      "answer_origin": {
+        "input_hash": "b9220dd810648aca84f249bbcc14b745a96ddaea352ec810366bdb224edd7fa9",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0001",
+      "input": "4\n-43 50 -47 -29\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 0,
+        "pattern": "random",
+        "seed": 8432174065428654914,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "-173\r\n",
+      "answer_origin": {
+        "input_hash": "1de52b42dcda4fc22503fecb5e78729f4530901d474a5b63ae398970fc197c77",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0002",
+      "input": "7\n-34 -24 -36 -37 54 -94 -2\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 1,
+        "pattern": "random",
+        "seed": 18202837575216329174,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "-110\r\n",
+      "answer_origin": {
+        "input_hash": "eed3d90514a104966fea44e4a5c6db41826a6958e1236deb76fc3ddd641fa44e",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0003",
+      "input": "15\n-41 88 -36 -60 67 -65 -38 6 -91 98 1 69 -13 0 -95\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 2,
+        "pattern": "random",
+        "seed": 18134831197478017320,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "48\r\n",
+      "answer_origin": {
+        "input_hash": "406e59570cb6f852f037d03dbe6816c4d064727c1fecc9e1684eb3bebca4ad00",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0004",
+      "input": "12\n-88 12 31 98 77 57 5 -51 -66 -20 -76 69\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 3,
+        "pattern": "random",
+        "seed": 11131585068860133554,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "151\r\n",
+      "answer_origin": {
+        "input_hash": "312dcaf48ee48587e60587954333e3560d9ca8e5956d49d0053f7508fb73a6c6",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0005",
+      "input": "11\n73 -74 -1 73 70 -56 -19 97 100 -73 -39\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 4,
+        "pattern": "random",
+        "seed": 16565011718600953933,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "8\r\n",
+      "answer_origin": {
+        "input_hash": "6f1c201f01ab6c2a6b7717cbbe83b83276b882c3be51ccd67e95367888421720",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0006",
+      "input": "3\n-18 -23 49\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 5,
+        "pattern": "random",
+        "seed": 17444160510331171935,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "18\r\n",
+      "answer_origin": {
+        "input_hash": "091f55f00626bc835748de3706435cba76b64e1998097d4a1d27be52996c8bb0",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0007",
+      "input": "10\n14 79 -86 41 9 38 -94 7 -42 52\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 6,
+        "pattern": "random",
+        "seed": 5105064452761411813,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "-103\r\n",
+      "answer_origin": {
+        "input_hash": "c8ae4d15c88715b82aa62d690f6d92d4a7c7bd9c47f283b18883cb58fbd393b3",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0008",
+      "input": "3\n-70 -10 -23\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 7,
+        "pattern": "random",
+        "seed": 7287654647693203973,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "98\r\n",
+      "answer_origin": {
+        "input_hash": "30b91bd7853ba5a54e795c81464c3754fa61e280573afa4e5ebceea7c0d6ddf6",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0009",
+      "input": "11\n6 -52 -35 81 -82 73 -28 -25 -7 86 81\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 8,
+        "pattern": "random",
+        "seed": 9250124124122208148,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "69\r\n",
+      "answer_origin": {
+        "input_hash": "083a9e43fd7bcd92b167a22ab41f0bbaee3231c8b53b599a7bc14af9fa4cc0b2",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-random-0010",
+      "input": "6\n30 81 20 28 -39 -51\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "random",
+        "index": 9,
+        "pattern": "random",
+        "seed": 14765063148076353282,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "-100\r\n",
+      "answer_origin": {
+        "input_hash": "8107a9bf41293a836f0701c2938fbc1c9197f537bdccbd2c7634cb9931f87854",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-min-0001",
+      "input": "1\n-100\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "min",
+        "index": 0,
+        "pattern": "min",
+        "seed": 4072730649905379586,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "2000\r\n",
+      "answer_origin": {
+        "input_hash": "4f2421e12c6c4ffaca901d5e083825e02fcc2fbf07709eae8166a5f5aaa8b961",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-max-0001",
+      "input": "20\n100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "max",
+        "index": 0,
+        "pattern": "max",
+        "seed": 5642114416413224964,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "-198\r\n",
+      "answer_origin": {
+        "input_hash": "c50b3f98539f14c0efeefa036fcfd2d6f9ac704f4260034296bb8b621994de36",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-near_min-0001",
+      "input": "2\n-99 -99\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "near_min",
+        "index": 0,
+        "pattern": "near_min",
+        "seed": 13510341642850466789,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "1881\r\n",
+      "answer_origin": {
+        "input_hash": "eb7c547a75782d28eaf49619e5d2f7cde86e793948070251969635c99fe88b6e",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-near_max-0001",
+      "input": "19\n99 99 99 99 99 99 99 99 99 99 99 99 99 99 99 99 99 99 99\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "near_max",
+        "index": 0,
+        "pattern": "near_max",
+        "seed": 17298583712129200700,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "0\r\n",
+      "answer_origin": {
+        "input_hash": "49769480ddd5c28a3adbde68725c3b02a31dd1e69708e3a338db704f9cc140e7",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-zero-0001",
+      "input": "19\n0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "zero",
+        "index": 0,
+        "pattern": "zero",
+        "seed": 10522283792206351741,
+        "size_mode": "auto"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "580\r\n",
+      "answer_origin": {
+        "input_hash": "925746cfe0207b1e8fee99e37019e53ecd1fe2fce7fa42884addb3a57e48ca87",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-equal-0001",
+      "input": "20\n29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "equal",
+        "index": 0,
+        "pattern": "equal",
+        "seed": 9669438326649338541,
+        "size_mode": "max"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "87\r\n",
+      "answer_origin": {
+        "input_hash": "595065cbeabf0baefe35e8d447ab0f2d2bf9afd7b1c105eb56de7a295fec10c1",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-ascending-0001",
+      "input": "20\n-85 -83 -71 -63 -55 -50 -43 -42 -33 -4 -2 25 49 50 63 77 84 84 90 96\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "ascending",
+        "index": 0,
+        "pattern": "ascending",
+        "seed": 2438480247172634505,
+        "size_mode": "max"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "93\r\n",
+      "answer_origin": {
+        "input_hash": "eafc635a07afbdabafcb494e03a8b85ba44863ddc89a4d813cd682166dfb914c",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-descending-0001",
+      "input": "20\n78 74 50 47 43 40 35 19 19 19 12 4 -9 -11 -12 -49 -56 -57 -73 -80\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "descending",
+        "index": 0,
+        "pattern": "descending",
+        "seed": 8909787724905335253,
+        "size_mode": "max"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "0\r\n",
+      "answer_origin": {
+        "input_hash": "0c76dd8809a9d393fa92139d4d74bc255213e4889dc74576ba1977153d44927e",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-alternating-0001",
+      "input": "20\n-100 100 -100 100 -100 100 -100 100 -100 100 -100 100 -100 100 -100 100 -100 100 -100 100\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "alternating",
+        "index": 0,
+        "pattern": "alternating",
+        "seed": 9088377234944158668,
+        "size_mode": "max"
+      },
+      "visibility": "private"
+    },
+    {
+      "answer": "-200\r\n",
+      "answer_origin": {
+        "input_hash": "043b9b91bb996cec12f882ca5e9f2a1c2feb3f5dbc8c458e04629814361e3a68",
+        "kind": "reference",
+        "source_hash": "8324defaf99603ab91399788205eb6181ff3955fe50310ea9a73a2544947d9f4",
+        "tool_version": "Python 3.12.10"
+      },
+      "id": "b0001-g-few_distinct-0001",
+      "input": "20\n100 -100 100 100 100 -100 -100 100 -100 -100 -100 100 -100 -100 100 -100 -100 -100 100 100\n",
+      "provenance": {
+        "config_hash": "b7f54ac39035989f34ac452a0ea42086d76e41826d6d9eb3170490d214b9a5c7",
+        "engine": "splitmix64-v1",
+        "group": "few_distinct",
+        "index": 0,
+        "pattern": "few_distinct",
+        "seed": 18426446520703344036,
+        "size_mode": "max"
+      },
+      "visibility": "private"
+    }
+  ],
+  "title": "Tổng các phần tử"
+}

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: qrc:; script-src 'self' qrc:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'self' data:">
+<link rel="stylesheet" href="workspace.css"><title>MagIDE · Blockly</title>
+<script src="vendor/blockly_compressed.js"></script><script src="vendor/msg/vi.js"></script><script src="qrc:///qtwebchannel/qwebchannel.js"></script><script defer src="workspace.js"></script>
+</head><body>
+<div id="loading"><div class="skeleton line"></div><div class="skeleton block"></div><p>Đang chuẩn bị không gian ghép khối…</p></div>
+<div id="app" hidden>
+ <header class="tools">
+  <div class="library-tools"><button id="library" class="library-toggle" title="Ẩn/hiện thư viện khối" aria-label="Ẩn thư viện khối" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16m-3-9h0m0 4h0"/></svg><span>Khối lệnh</span></button>
+  <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input id="search" placeholder="Tìm khối…" aria-label="Tìm khối"><button id="clear-search" aria-label="Xóa tìm kiếm" title="Xóa tìm kiếm" hidden>×</button></label></div>
+  <div class="actions"><button id="undo" title="Hoàn tác · Ctrl+Z" aria-label="Hoàn tác"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6M3 11h11a6 6 0 0 1 6 6"/></svg></button><button id="redo" title="Làm lại · Ctrl+Y" aria-label="Làm lại"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6m6-6H10a6 6 0 0 0-6 6"/></svg></button><span class="divider"></span><button id="arrange" title="Sắp các cụm khối theo thứ tự">Xếp gọn</button><button id="fit" title="Hiện toàn bộ chương trình">Vừa khung</button><button id="collapse" title="Thu/mở các cụm khối">Thu gọn</button></div>
+ </header>
+ <div class="workspace-wrap"><div id="canvas"></div><div id="empty-guide" hidden><span class="guide-step">BẮT ĐẦU TỪ MỘT BIẾN</span><h2>Ghép Input đầu tiên</h2><p>Kéo khối sinh dữ liệu vào phần <strong>thực hiện</strong>. Sau đó thêm <strong>Ghi Input</strong> để chọn thứ tự các dòng.</p><button id="start-data">Chọn khối sinh dữ liệu</button></div><aside class="block-help" id="block-help" hidden><strong id="block-title"></strong><span id="block-description"></span><button id="close-help" aria-label="Đóng gợi ý khối">×</button></aside></div>
+ <footer><span id="status" aria-live="polite">Sẵn sàng</span><label class="advanced"><input id="advanced" type="checkbox">Khối nâng cao</label><div class="zoom-controls"><button id="zoom-out" title="Thu nhỏ" aria-label="Thu nhỏ">−</button><button id="zoom" title="Đặt về cỡ 100%" aria-label="Đặt cỡ khối 100%">100%</button><button id="zoom-in" title="Phóng to" aria-label="Phóng to">+</button></div></footer>
+</div><datalist id="scope-hints"></datalist>
+</body></html>

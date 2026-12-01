@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gam — ba ngoại hình và animation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1e1f22;color:#d6d8dc;font:15px/1.6 "Segoe UI",sans-serif}main{max-width:1040px;margin:50px auto;padding:0 28px}h1{font-size:30px;font-weight:600;margin:0 0 8px}p{color:#a2a7af;margin:0 0 26px}.options{display:flex;gap:24px;border-top:1px solid #383b40;border-bottom:1px solid #383b40;padding:26px 0}.option{flex:1;min-width:0}canvas{display:block;width:100%;max-width:280px;aspect-ratio:1;margin:auto}h2{font-size:17px;font-weight:500;margin:8px 0}select,button{font:inherit;background:#2b2d31;border:1px solid #50545c;border-radius:6px;color:inherit;padding:9px 14px}label{display:flex;align-items:center;gap:16px;margin:24px 0}a{color:#8ebcde}.caption{font-size:13px}.hint{margin-top:24px}@media(max-width:680px){main{margin:24px auto}.options{flex-direction:column}.option{display:grid;grid-template-columns:1fr 1fr;align-items:center}canvas{width:190px}}@media(prefers-reduced-motion:reduce){.motion-note{display:block}}
+</style>
+<main>
+<h1>Gam</h1>
+<p>Ba ngoại hình mới của pet bò MagIDE. Mây di chuyển độc lập, bay trước và sau nhân vật.</p>
+<label>Thử animation <select id="state"><option value="idle">Nghỉ · thở và chớp mắt</option><option value="walk">Đi bộ</option><option value="working">Đang làm việc</option><option value="done">Hoàn tất</option><option value="error">Gặp lỗi</option><option value="drag">Đang được kéo</option></select><button id="pause">Tạm dừng</button></label>
+<div class="options">
+<div class="option"><canvas id="pixel" width="320" height="320"></canvas><div><h2>A · Bò pixel</h2><p class="caption">Nét vuông, mây pixel.</p></div></div>
+<div class="option"><canvas id="round" width="320" height="320"></canvas><div><h2>B · Pet game tròn</h2><p class="caption">Thân tròn, bước chân nhỏ.</p></div></div>
+<div class="option"><canvas id="ink" width="320" height="320"></canvas><div><h2>C · Bò nét vẽ tay</h2><p class="caption">Mặt dài, nét vẽ tinh giản.</p></div></div>
+</div>
+<p class="hint">Trong app: Hiển thị → Gam → Cài đặt Gam & AI → Gam → Ngoại hình. Có tùy chọn giảm chuyển động và tự đi lại.</p>
+<p class="caption">Preview offline từ chính các sprite trong app. Không gọi AI hoặc tải nội dung trên mạng.</p>
+</main>
+<script>
+const skins=['pixel','round','ink'];const images=skins.map(s=>{let i=new Image();i.src='../../../apps/desktop/assets/gam/'+s+'.png';return i});let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,time=0,last=0;document.querySelector('#pause').onclick=()=>{paused=!paused;document.querySelector('#pause').textContent=paused?'Tiếp tục':'Tạm dừng'};
+function cloud(c,x,y,pixel){c.save();c.translate(x,y);c.fillStyle='#a2e0df';c.strokeStyle='#356e7c';c.lineWidth=2;c.beginPath();if(pixel){c.moveTo(0,12);for(const [a,b] of [[8,12],[8,4],[17,4],[17,0],[29,0],[29,6],[38,6],[38,12],[44,12],[44,24],[37,24],[37,28],[8,28],[8,24],[0,24]])c.lineTo(a,b);c.closePath()}else{c.moveTo(10,28);c.bezierCurveTo(-4,28,-3,10,10,11);c.bezierCurveTo(10,-2,29,-3,33,10);c.bezierCurveTo(48,8,49,28,34,28);c.closePath()}c.fill();c.stroke();c.restore()}
+function draw(now){if(!paused)time+=(now-last||0);last=now;const state=document.querySelector('#state').value;const phase=Math.floor(time/160),cycle=phase%32;const index=({working:8,done:9,error:10,drag:11})[state]??(state==='walk'?4+phase%4:cycle===25?2:cycle>=12&&cycle<=14?1:0);const a=time/1700,x=160+108*Math.cos(a)-22,y=150+75*Math.sin(a)-14;skins.forEach((skin,n)=>{const c=document.getElementById(skin).getContext('2d'),i=images[n];c.clearRect(0,0,320,320);c.imageSmoothingEnabled=skin!=='pixel';if(Math.sin(a)<0)cloud(c,x,y,skin==='pixel');if(i.complete&&i.naturalWidth){const w=i.naturalWidth/4,h=i.naturalHeight/3;c.drawImage(i,index%4*w,Math.floor(index/4)*h,w,h,24,34,272,252)}if(Math.sin(a)>=0)cloud(c,x,y,skin==='pixel')});requestAnimationFrame(draw)}requestAnimationFrame(draw);
+</script>
+</html>

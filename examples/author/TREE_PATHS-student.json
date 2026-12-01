@@ -1,0 +1,45 @@
+{
+  "checker": {
+    "type": "tokens",
+    "version": 1
+  },
+  "format": "magide.problem",
+  "id": "TREE_PATHS",
+  "io": {
+    "mode": "stdio"
+  },
+  "kind": "statement",
+  "languages": [
+    "cpp",
+    "python"
+  ],
+  "limits": {
+    "memory_mib": 256,
+    "output_bytes": 8388608,
+    "wall_ms": 1000
+  },
+  "schema_version": 1,
+  "solutions": [],
+  "statement_md": "## Mô tả\n\nCho một cây vô hướng có n đỉnh. Với mỗi truy vấn u v, in số cạnh trên đường đi duy nhất từ u đến v.\n\n## Input\n\n- Dòng đầu là T, số bộ dữ liệu.\n- Mỗi bộ bắt đầu bằng n q.\n- Tiếp theo là n−1 cạnh u v của cây.\n- Sau đó là q truy vấn u v.\n\n## Output\n\nMỗi truy vấn in một dòng: khoảng cách giữa hai đỉnh.\n\n## Ràng buộc\n\n1 ≤ T ≤ 3; 1 ≤ n ≤ 40; 1 ≤ q ≤ 60. Tổng n ≤ 80 và tổng q ≤ 100 trong một Input.\n",
+  "tests": [
+    {
+      "answer": "0\n",
+      "id": "manual-31ffbda46200",
+      "input": "1\n1 1\n1 1\n",
+      "visibility": "sample"
+    },
+    {
+      "answer": "2\n0\n",
+      "id": "manual-1e769d3d6015",
+      "input": "1\n3 2\n1 2\n2 3\n1 3\n2 2\n",
+      "visibility": "sample"
+    },
+    {
+      "answer": "1\n2\n",
+      "id": "manual-7b8f7f113aad",
+      "input": "2\n2 1\n2 1\n2 1\n3 1\n1 2\n1 3\n2 3\n",
+      "visibility": "sample"
+    }
+  ],
+  "title": "Khoảng cách trên cây · nhiều bộ dữ liệu"
+}

@@ -1,0 +1,97 @@
+import argparse
+import os
+from pathlib import Path
+import sys
+import traceback
+import json
+
+from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtGui import QFontDatabase
+from PySide6.QtWidgets import QApplication
+
+from .theme import apply_theme
+from .version import APP_VERSION
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def default_core_path():
+    name = "magide-core.exe" if sys.platform == "win32" else "magide-core"
+    if os.environ.get("MAGIDE_CORE_PATH"):
+        return Path(os.environ["MAGIDE_CORE_PATH"]).resolve()
+    candidates = [PROJECT_ROOT / "target" / "debug" / name, PROJECT_ROOT / "target" / "release" / name]
+    if getattr(sys, "frozen", False):
+        candidates.insert(0, Path(sys._MEIPASS) / name)
+    return next((path for path in candidates if path.is_file()), candidates[0])
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="MagIDE M3 — PySide6 + Rust")
+    parser.add_argument("--core", type=Path, help="Path to magide-core executable")
+    parser.add_argument("--ui-smoke", action="store_true", help="Test UI without requiring Rust")
+    parser.add_argument("--smoke-test", action="store_true", help="Test UI plus real Rust hello/ping")
+    parser.add_argument('--blockly-smoke',action='store_true',help='Test offline Blockly canvas and real generator/reference pipeline')
+    parser.add_argument('--online-smoke',action='store_true',help='Test the online page and source clipboard')
+    parser.add_argument('--online-fixture-url',help='Loopback-only online smoke fixture URL')
+    parser.add_argument('--gam-smoke', action='store_true', help='Check Gam sprites, orbiting cloud and optional multi-AI fixture')
+    parser.add_argument('--gam-brain-smoke', action='store_true', help='Isolated native agent/Core/teacher fixture integration')
+    parser.add_argument('--gam-fixture-url', help='Loopback-only Gam AI fixture URL')
+    parser.add_argument('--smoke-report',type=Path,help='Write a JSON smoke report, including in windowed portable builds')
+    args = parser.parse_args(argv)
+    testing = args.ui_smoke or args.smoke_test or args.blockly_smoke or args.online_smoke or args.gam_smoke or args.gam_brain_smoke
+    app = QApplication([sys.argv[0]])
+    app.setOrganizationName("Mage")
+    app.setApplicationName("MagIDE-PySide6")
+    app.setApplicationVersion(APP_VERSION)
+    from .branding import app_icon
+    app.setWindowIcon(app_icon())
+    app.setStyle("Fusion")
+    font = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
+    font.setPointSize(10)
+    app.setFont(font)
+    apply_theme(app, QSettings("Mage", "MagIDE-PySide6").value("appearance/theme", "dark") if not testing else "dark")
+    core_path = (args.core or default_core_path()).resolve()
+    if testing:
+        from .main_window import MainWindow
+        window = MainWindow(core_path, test_mode=True)
+    else:
+        from .startup import launch_window
+        window = launch_window(app, core_path)
+    app.aboutToQuit.connect(window.shutdown_autosave)
+    def finish_blockly(success,data):
+        if args.smoke_report:args.smoke_report.write_text(json.dumps(dict(status='ok'if success else'failed',version=APP_VERSION,**data),ensure_ascii=False,indent=2),encoding='utf-8')
+        window.close();app.exit(0 if success else 1)
+
+    def smoke():
+        try:
+            from .smoke import check_ui
+            check_ui(window)
+            print("PASS: PySide6 editor/save/open, docked workbench/runner/legacy/restore" + (", Rust hello/ping" if args.smoke_test else " (UI only)"), flush=True)
+            finish_blockly(True, {'core': bool(args.smoke_test)})
+        except Exception:
+            traceback.print_exc()
+            finish_blockly(False, {'error': traceback.format_exc()})
+
+    if testing:
+        QTimer.singleShot(120000 if args.gam_brain_smoke else 35000 if args.online_smoke or args.gam_smoke else 30000 if args.blockly_smoke else 10000, app, lambda: finish_blockly(False,{'error':'Smoke test timed out'})if args.blockly_smoke or args.online_smoke or args.gam_smoke or args.gam_brain_smoke else(print("FAIL: smoke test timed out", flush=True), app.exit(1)))
+        if args.gam_brain_smoke:
+            from .agent.smoke import start_brain
+            window.core.became_ready.connect(lambda: start_brain(window, finish_blockly, args.gam_fixture_url))
+        elif args.gam_smoke:
+            from .agent.smoke import start
+            window.core.became_ready.connect(lambda: start(window, finish_blockly, args.gam_fixture_url))
+        elif args.online_smoke:
+            from .online.smoke import start
+            QTimer.singleShot(0,window,lambda:start(window,finish_blockly,args.online_fixture_url))
+        elif args.blockly_smoke:
+            from .blockly.smoke import start
+            window.core.became_ready.connect(lambda:start(window,finish_blockly))
+        elif args.smoke_test:
+            window.core.became_ready.connect(window.core.ping)
+            window.core.pong.connect(smoke)
+        else:
+            QTimer.singleShot(50, window, smoke)
+    if testing:
+        window.show()
+    return app.exec()
+

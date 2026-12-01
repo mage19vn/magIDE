@@ -1,0 +1,165 @@
+"""Small native dialogs for toolchains and document search."""
+import os
+import shutil
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import QProcess, QSettings, QTimer
+from PySide6.QtGui import QTextCursor, QTextDocument
+from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
+
+
+def tool_defaults():
+    python = shutil.which("python") or "python" if getattr(sys, "frozen", False) else sys.executable
+    if getattr(sys,'frozen',False):
+        bundled=Path(sys._MEIPASS)/'python'/'python.exe'
+        if bundled.is_file():python=str(bundled)
+    return {"cpp": os.environ.get("MAGIDE_CPP", shutil.which("g++") or "g++"),
+            "python": os.environ.get("MAGIDE_RUN_PYTHON", python),
+            "gdb": os.environ.get("MAGIDE_GDB", shutil.which("gdb") or "gdb")}
+
+
+class ToolchainDialog(QDialog):
+    def __init__(self, tools, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Công cụ C++ / Python / Debug")
+        self.resize(640, 260)
+        self.fields = {}
+        self.probes = []
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+        layout.addLayout(form)
+        for key, title in [("cpp", "C++ compiler"), ("python", "Python interpreter"), ("gdb", "GDB debugger")]:
+            row = QHBoxLayout()
+            field = QLineEdit(tools[key])
+            self.fields[key] = field
+            row.addWidget(field)
+            choose = QPushButton("Chọn…")
+            choose.clicked.connect(lambda _=False, target=field: self.choose(target))
+            row.addWidget(choose)
+            probe = QPushButton("Kiểm tra")
+            label = QLabel("Chưa kiểm tra")
+            label.setWordWrap(True)
+            probe.clicked.connect(lambda _=False, target=field, result=label: self.probe(target.text(), result))
+            row.addWidget(probe)
+            form.addRow(title, row)
+            form.addRow("", label)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def choose(self, field):
+        value, _ = QFileDialog.getOpenFileName(self, "Chọn chương trình", field.text())
+        if value:
+            field.setText(value)
+
+    def probe(self, program, label):
+        process = QProcess(self)
+        self.probes.append(process)
+        timer = QTimer(process)
+        timer.setSingleShot(True)
+        timer.timeout.connect(lambda: (process.kill(), label.setText("Không phản hồi sau 3 giây")))
+        process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        process.errorOccurred.connect(lambda _: (timer.stop(), label.setText(process.errorString())))
+        def finish(code, _):
+            timer.stop()
+            text = bytes(process.readAllStandardOutput()).decode("utf-8", "replace")[:500].strip()
+            label.setText(text or f"Mã thoát {code}")
+        process.finished.connect(finish)
+        label.setText("Đang kiểm tra…")
+        timer.start(3000)
+        process.start(program.strip(), ["--version"])
+
+    def values(self):
+        return {key: field.text().strip() for key, field in self.fields.items()}
+
+    def done(self, result):
+        for process in self.probes:
+            process.kill()
+        super().done(result)
+
+
+class FindDialog(QDialog):
+    def __init__(self, window):
+        super().__init__(window)
+        self.window = window
+        self.setWindowTitle("Tìm / thay thế")
+        layout = QFormLayout(self)
+        self.query = QLineEdit()
+        self.replacement = QLineEdit()
+        self.message = QLabel()
+        layout.addRow("Tìm", self.query)
+        layout.addRow("Thay bằng", self.replacement)
+        options = QHBoxLayout()
+        self.case_sensitive = QCheckBox("Phân biệt hoa/thường")
+        self.whole_words = QCheckBox("Nguyên từ")
+        options.addWidget(self.case_sensitive)
+        options.addWidget(self.whole_words)
+        layout.addRow(options)
+        row = QHBoxLayout()
+        for title, callback in [("Trước", lambda: self.find(True)), ("Tiếp", self.find),
+                                ("Thay", self.replace), ("Thay tất cả", self.replace_all)]:
+            button = QPushButton(title)
+            button.clicked.connect(lambda _=False, f=callback: f())
+            row.addWidget(button)
+        layout.addRow(row)
+        layout.addRow(self.message)
+        self.query.returnPressed.connect(self.find)
+
+    def flags(self, backwards=False):
+        flags = QTextDocument.FindFlag(0)
+        if backwards:
+            flags |= QTextDocument.FindFlag.FindBackward
+        if self.case_sensitive.isChecked():
+            flags |= QTextDocument.FindFlag.FindCaseSensitively
+        if self.whole_words.isChecked():
+            flags |= QTextDocument.FindFlag.FindWholeWords
+        return flags
+
+    def find(self, backwards=False):
+        if not self.query.text():
+            return False
+        editor = self.window.text_editor
+        flags = self.flags(backwards)
+        if editor.find(self.query.text(), flags):
+            self.message.clear()
+            return True
+        cursor = editor.textCursor()
+        cursor.movePosition(QTextCursor.MoveOperation.End if backwards else QTextCursor.MoveOperation.Start)
+        editor.setTextCursor(cursor)
+        found = editor.find(self.query.text(), flags)
+        self.message.setText("Đã tìm từ đầu/cuối tệp" if found else "Không tìm thấy")
+        return found
+
+    def replace(self):
+        editor = self.window.text_editor
+        if editor.isReadOnly():
+            return
+        cursor = editor.textCursor()
+        # Verify the selected range with the same flags used by find/replace-all.
+        start = QTextCursor(editor.document())
+        start.setPosition(cursor.selectionStart())
+        match = editor.document().find(self.query.text(), start, self.flags()) if self.query.text() else QTextCursor()
+        if cursor.hasSelection() and not match.isNull() and (match.selectionStart(), match.selectionEnd()) == (cursor.selectionStart(), cursor.selectionEnd()):
+            cursor.insertText(self.replacement.text())
+        self.find()
+
+    def replace_all(self):
+        editor = self.window.text_editor
+        query = self.query.text()
+        if editor.isReadOnly() or not query:
+            return
+        cursor = editor.textCursor()
+        cursor.beginEditBlock()
+        cursor.movePosition(QTextCursor.MoveOperation.Start)
+        count = 0
+        while True:
+            found = editor.document().find(query, cursor, self.flags())
+            if found.isNull():
+                break
+            found.insertText(self.replacement.text())
+            cursor.setPosition(found.position())
+            count += 1
+        cursor.endEditBlock()
+        self.message.setText(f"Đã thay {count} vị trí")

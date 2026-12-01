@@ -1,0 +1,97 @@
+name: Windows installer
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Validate release version
+        run: |
+          $version = python -c "from apps.desktop.version import APP_VERSION; print(APP_VERSION)"
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw 'The tag must match APP_VERSION in apps/desktop/version.py.'
+          }
+      - name: Install build dependencies
+        run: |
+          python -m pip install -r requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed.' }
+          choco install innosetup --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed.' }
+      - name: Build Rust core
+        run: |
+          cargo build --release --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Rust build failed.' }
+      - name: Test updates and editor recovery
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python scripts/test_updates.py
+          if ($LASTEXITCODE -ne 0) { throw 'Updater tests failed.' }
+          python scripts/test_editor.py
+          if ($LASTEXITCODE -ne 0) { throw 'Editor/recovery tests failed.' }
+      - name: Build application and installer
+        run: |
+          python scripts/build_embedded_python.py
+          if ($LASTEXITCODE -ne 0) { throw 'Python runtime packaging failed.' }
+          python scripts/build_portable.py
+          if ($LASTEXITCODE -ne 0) { throw 'Application packaging failed.' }
+          python scripts/build_installer.py
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
+      - name: Install, upgrade and smoke test on Windows
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $setup = (Get-ChildItem dist/installer/*-windows-x64.exe | Select-Object -First 1).FullName
+          $installDir = Join-Path $env:RUNNER_TEMP 'MagIDE install test'
+          foreach ($attempt in 1..2) {
+            $process = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/SP-', '/NORESTART', "/DIR=`"$installDir`"") -WindowStyle Hidden -PassThru -Wait
+            if ($process.ExitCode -ne 0) { throw "Install/upgrade failed: $($process.ExitCode)" }
+            $app = Start-Process -FilePath (Join-Path $installDir 'MagIDE.exe') -ArgumentList '--smoke-test' -WindowStyle Hidden -PassThru
+            if (-not $app.WaitForExit(60000)) { $app.Kill(); throw 'Installed application smoke timed out.' }
+            if ($app.ExitCode -ne 0) { throw "Installed application smoke failed: $($app.ExitCode)" }
+          }
+          $uninstall = Start-Process -FilePath (Join-Path $installDir 'unins000.exe') -ArgumentList @('/VERYSILENT', '/NORESTART') -WindowStyle Hidden -PassThru -Wait
+          if ($uninstall.ExitCode -ne 0) { throw 'Uninstall failed.' }
+      - name: Test packaged updater handoff and relaunch
+        run: |
+          python scripts/test_installer.py
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged updater integration failed.' }
+      - name: Upload installer test evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: MagIDE-installer-test-evidence
+          path: |
+            build/installer-smoke-*/**/*.log
+            build/installer-smoke-*/**/*.json
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MagIDE-Windows-installer
+          path: dist/installer/*
+          if-no-files-found: error
+          compression-level: 0
+      - name: Prepare draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $assets = @(Get-ChildItem dist/installer/* | ForEach-Object { $_.FullName })
+          gh release create $env:RELEASE_TAG @assets --draft --verify-tag --title "MagIDE $env:RELEASE_TAG" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'Creating the draft release failed.' }

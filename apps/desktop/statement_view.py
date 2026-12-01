@@ -1,0 +1,445 @@
+"""Readable, local-only Markdown and interactive sample inputs for offline problems."""
+from bisect import bisect_right
+
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QTextBlockFormat, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
+from PySide6.QtWidgets import (
+    QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget,
+    QListWidgetItem, QPlainTextEdit, QScrollArea, QSizePolicy, QTextBrowser,
+    QToolButton, QVBoxLayout, QWidget,
+)
+
+from .icons import icon
+from .theme_tokens import colors, events
+
+
+class NoticeLabel(QLabel):
+    """Empty messages should not reserve a row in the reading layout."""
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("problemMessage")
+        self.setWordWrap(True)
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.clear()
+
+    def setText(self, text):
+        super().setText(text)
+        self.setVisible(bool(text))
+
+    def clear(self):
+        self.setText("")
+
+
+class MarkdownView(QTextBrowser):
+    headings_changed = Signal(object)
+    active_heading_changed = Signal(int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("statementDocument")
+        self.setOpenLinks(False)
+        self.setOpenExternalLinks(False)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.source_markdown = ""
+        self.title_to_hide = None
+        self.text_size = 12
+        self.headings = []
+        self._heading_tops = []
+        self._margins_pending = False
+        self._generation = 0
+        self.verticalScrollBar().valueChanged.connect(self.update_active_heading)
+        events.changed.connect(self.refresh_theme)
+        self.refresh_theme()
+
+    def refresh_theme(self, *_):
+        palette = colors()
+        self.document().setDefaultStyleSheet(
+            "code {font-family:Consolas; color:" + palette["string"] + ";}"
+            "td, th {padding:8px; border:1px solid " + palette["line"] + ";}"
+            "a {color:" + palette["link"] + ";}"
+        )
+        if self.source_markdown:
+            self.show_markdown(self.source_markdown, self.title_to_hide, preserve_position=True)
+
+    def loadResource(self, resource_type, name):
+        return None
+
+    def show_markdown(self, text, hide_title=None, preserve_position=False):
+        self._generation += 1
+        generation = self._generation
+        ratio = self.verticalScrollBar().value() / max(1, self.verticalScrollBar().maximum()) if preserve_position else 0
+        self.source_markdown = text
+        self.title_to_hide = hide_title
+        self._render()
+        self.restore_position(generation, ratio)
+        QTimer.singleShot(0, self, lambda: self.restore_position(generation, ratio))
+
+    def restore_position(self, generation, ratio=0):
+        if generation != self._generation:
+            return
+        self.setTextCursor(QTextCursor(self.document()))
+        self.verticalScrollBar().setValue(round(ratio * self.verticalScrollBar().maximum()))
+
+    def _render(self):
+        font = QFont("Segoe UI")
+        font.setPointSizeF(self.text_size)
+        self.setFont(font)
+        document = self.document()
+        document.setDefaultFont(font)
+        flags = QTextDocument.MarkdownFeature.MarkdownDialectGitHub | QTextDocument.MarkdownFeature.MarkdownNoHTML
+        document.setMarkdown(self.source_markdown, flags)
+        first = document.begin()
+        if (self.title_to_hide and first.blockFormat().headingLevel() == 1
+                and " ".join(first.text().split()).casefold() == " ".join(self.title_to_hide.split()).casefold()):
+            cursor = QTextCursor(first)
+            following = first.next()
+            following_format = following.blockFormat() if following.isValid() else QTextBlockFormat()
+            cursor.setPosition(following.position() if following.isValid() else document.characterCount() - 1,
+                               QTextCursor.MoveMode.KeepAnchor)
+            cursor.removeSelectedText()
+            cursor.setBlockFormat(following_format)
+            cursor.setBlockCharFormat(QTextCharFormat())
+        cursor = QTextCursor(document)
+        cursor.select(QTextCursor.SelectionType.Document)
+        base = QTextCharFormat()
+        base.setFontPointSize(self.text_size)
+        cursor.mergeCharFormat(base)
+        headings = []
+        block = document.begin()
+        while block.isValid():
+            cursor = QTextCursor(block)
+            fmt = block.blockFormat()
+            level = fmt.headingLevel()
+            code = fmt.hasProperty(QTextFormat.Property.BlockCodeFence)
+            fmt.setLineHeight(148 if not level else 125, QTextBlockFormat.LineHeightTypes.ProportionalHeight.value)
+            fmt.setTopMargin(22 if level else 0)
+            fmt.setBottomMargin(10 if level else 16)
+            char = QTextCharFormat()
+            if level:
+                char.setFontPointSize(self.text_size + (6 if level == 1 else 3 if level == 2 else 1))
+                char.setFontWeight(QFont.Weight.DemiBold.value)
+                char.setForeground(QColor(colors()["text"]))
+                headings.append(dict(title=block.text(), level=level, position=block.position()))
+            elif code:
+                fmt.setTopMargin(0)
+                fmt.setBottomMargin(0)
+                fmt.setLeftMargin(14)
+                fmt.setRightMargin(14)
+                fmt.setBackground(QColor(colors()["surface"]))
+                char.setFontFamilies(["Consolas", "Cascadia Mono", "monospace"])
+                char.setFontPointSize(self.text_size - 1)
+                char.setForeground(QColor(colors()["string"]))
+            cursor.setBlockFormat(fmt)
+            if level or code:
+                cursor.select(QTextCursor.SelectionType.BlockUnderCursor)
+                cursor.mergeCharFormat(char)
+            block = block.next()
+        self.headings = headings
+        self.update_document_margins()
+        self.headings_changed.emit(headings)
+        self.update_active_heading()
+
+    def set_text_size(self, value):
+        value = max(10, min(18, value))
+        if value == self.text_size:
+            return
+        bar = self.verticalScrollBar()
+        ratio = bar.value() / max(1, bar.maximum())
+        self.text_size = value
+        self._render()
+        self.document().documentLayout().documentSize()
+        bar.setValue(round(ratio * bar.maximum()))
+
+    def update_document_margins(self):
+        self._margins_pending = False
+        document = self.document()
+        margin = max(14, (self.viewport().width() - 760) / 2)
+        frame = document.rootFrame().frameFormat()
+        frame.setLeftMargin(margin)
+        frame.setRightMargin(margin)
+        frame.setTopMargin(22)
+        frame.setBottomMargin(32)
+        document.rootFrame().setFrameFormat(frame)
+        layout = document.documentLayout()
+        layout.documentSize()
+        self._heading_tops = [layout.blockBoundingRect(document.findBlock(h["position"])).top() for h in self.headings]
+        self.update_active_heading()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not self._margins_pending:
+            self._margins_pending = True
+            QTimer.singleShot(0, self, self.update_document_margins)
+
+    def jump_to_heading(self, index):
+        if not 0 <= index < len(self.headings):
+            return
+        cursor = QTextCursor(self.document().findBlock(self.headings[index]["position"]))
+        self.setTextCursor(cursor)
+        self.ensureCursorVisible()
+        bar = self.verticalScrollBar()
+        bar.setValue(bar.value() + self.cursorRect().top() - 18)
+        self.setFocus()
+
+    def update_active_heading(self, *_):
+        self.active_heading_changed.emit(bisect_right(self._heading_tops, self.verticalScrollBar().value() + 40) - 1)
+
+
+class ReaderPage(QWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("readerPage")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        self.sidebar = QWidget()
+        self.sidebar.setObjectName("statementOutline")
+        self.sidebar.setFixedWidth(170)
+        side = QVBoxLayout(self.sidebar)
+        side.setContentsMargins(8, 22, 14, 16)
+        caption = QLabel("TRONG ĐỀ NÀY")
+        caption.setObjectName("readerCaption")
+        side.addWidget(caption)
+        self.outline = QListWidget()
+        self.outline.setObjectName("statementOutlineList")
+        self.outline.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.outline.setWordWrap(True)
+        side.addWidget(self.outline, 1)
+        layout.addWidget(self.sidebar)
+        content = QWidget()
+        content.setObjectName("readerSurface")
+        center = QVBoxLayout(content)
+        center.setContentsMargins(0, 0, 0, 0)
+        center.setSpacing(0)
+        tools = QWidget()
+        tools.setObjectName("readingTools")
+        row = QHBoxLayout(tools)
+        row.setContentsMargins(18, 9, 18, 9)
+        self.jump = QComboBox()
+        self.jump.setAccessibleName("Đi đến mục trong đề")
+        self.jump.setMinimumWidth(0)
+        self.jump.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.jump.addItem("Đi đến mục…")
+        row.addWidget(self.jump, 1)
+        self.reading_label = QLabel("Nội dung đề")
+        self.reading_label.setObjectName("readerCaption")
+        row.addWidget(self.reading_label, 1)
+        self.smaller = QToolButton()
+        self.smaller.setIcon(icon("minus"))
+        self.smaller.setToolTip("Giảm cỡ chữ đề")
+        self.smaller.setAccessibleName(self.smaller.toolTip())
+        row.addWidget(self.smaller)
+        self.size_label = QLabel("12")
+        self.size_label.setObjectName("readingSize")
+        row.addWidget(self.size_label)
+        self.larger = QToolButton()
+        self.larger.setIcon(icon("plus"))
+        self.larger.setToolTip("Tăng cỡ chữ đề")
+        self.larger.setAccessibleName(self.larger.toolTip())
+        row.addWidget(self.larger)
+        center.addWidget(tools)
+        self.view = MarkdownView()
+        center.addWidget(self.view, 1)
+        layout.addWidget(content, 1)
+        self.view.headings_changed.connect(self.set_headings)
+        self.view.active_heading_changed.connect(self.set_active_heading)
+        self.outline.currentRowChanged.connect(self.view.jump_to_heading)
+        self.jump.activated.connect(lambda index: self.view.jump_to_heading(index - 1))
+        self.smaller.clicked.connect(lambda: self.change_size(-1))
+        self.larger.clicked.connect(lambda: self.change_size(1))
+        self._has_headings = False
+
+    def change_size(self, delta):
+        self.view.set_text_size(self.view.text_size + delta)
+        self.size_label.setText(str(self.view.text_size))
+        self.smaller.setEnabled(self.view.text_size > 10)
+        self.larger.setEnabled(self.view.text_size < 18)
+
+    def set_headings(self, headings):
+        self.outline.blockSignals(True)
+        self.jump.blockSignals(True)
+        self.outline.clear()
+        self.jump.clear()
+        self.jump.addItem("Đi đến mục…")
+        for heading in headings:
+            item = QListWidgetItem(heading["title"])
+            item.setToolTip(heading["title"])
+            self.outline.addItem(item)
+            self.jump.addItem(heading["title"])
+        self.outline.blockSignals(False)
+        self.jump.blockSignals(False)
+        self._has_headings = bool(headings)
+        self.update_navigation()
+
+    def set_active_heading(self, index):
+        self.outline.blockSignals(True)
+        self.jump.blockSignals(True)
+        self.outline.setCurrentRow(index)
+        self.jump.setCurrentIndex(index + 1)
+        self.outline.blockSignals(False)
+        self.jump.blockSignals(False)
+
+    def update_navigation(self):
+        wide = self.width() >= 920 and self._has_headings
+        self.sidebar.setVisible(wide)
+        self.jump.setVisible(not wide and self._has_headings)
+        self.reading_label.setVisible(wide or not self._has_headings)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.update_navigation()
+
+
+class SampleBlock(QFrame):
+    def __init__(self, title, text, truncated, test_id, parent=None):
+        super().__init__(parent)
+        self.text = text
+        self.truncated = truncated
+        self.setObjectName("sampleCodeSurface")
+        self.setMinimumWidth(0)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(8, 7, 8, 8)
+        layout.setSpacing(9)
+        top = QHBoxLayout()
+        label = QLabel(title)
+        label.setObjectName("sampleLabel")
+        top.addWidget(label, 1)
+        self.copy_button = QToolButton()
+        self.copy_button.setText("Sao chép")
+        self.copy_button.setIcon(icon("copy"))
+        self.copy_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.copy_button.setObjectName("copySampleButton")
+        self.copy_button.setAccessibleName(f"Sao chép {title} của ví dụ {test_id}")
+        self.copy_button.setEnabled(not truncated)
+        self.copy_button.setToolTip("Ví dụ đã thu gọn, không thể sao chép toàn bộ." if truncated else f"Sao chép {title}")
+        self.copy_button.clicked.connect(self.copy_text)
+        top.addWidget(self.copy_button)
+        layout.addLayout(top)
+        self.code = QPlainTextEdit()
+        self.code.setObjectName("sampleCode")
+        self.code.setReadOnly(True)
+        self.code.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        font = QFont("Consolas", 11)
+        self.code.setFont(font)
+        self.code.setPlainText(text)
+        self.code.setAccessibleName(f"{title} của ví dụ {test_id}")
+        lines = min(8, max(2, self.code.blockCount()))
+        self.code.setFixedHeight(lines * self.code.fontMetrics().lineSpacing() + 18)
+        self.code.setMinimumWidth(0)
+        layout.addWidget(self.code)
+        if truncated:
+            label = QLabel("Nội dung ví dụ đã được thu gọn.")
+            label.setWordWrap(True)
+            label.setObjectName("readerCaption")
+            layout.addWidget(label)
+
+    def copy_text(self):
+        if self.truncated:
+            return
+        QApplication.clipboard().setText(self.text)
+        self.copy_button.setText("Đã chép")
+        QTimer.singleShot(1400, self, lambda: self.copy_button.setText("Sao chép"))
+
+
+class SampleCard(QFrame):
+    use_requested = Signal(str)
+
+    def __init__(self, test, index, parent=None):
+        super().__init__(parent)
+        self.setObjectName("exampleCard")
+        self.setMinimumWidth(0)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(14)
+        row = QHBoxLayout()
+        label = QLabel(f"Ví dụ {index}")
+        label.setObjectName("sampleTitle")
+        row.addWidget(label)
+        identity = QLabel(test["id"])
+        identity.setTextFormat(Qt.TextFormat.PlainText)
+        identity.setObjectName("readerCaption")
+        identity.setMinimumWidth(0)
+        identity.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        identity.setToolTip(test["id"])
+        row.addWidget(identity, 1)
+        self.use_button = QToolButton()
+        self.use_button.setText("Dùng Input")
+        self.use_button.setIcon(icon("input", "#93dfc9"))
+        self.use_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.use_button.setToolTip("Đưa ví dụ vào khung Input để chạy thử code.")
+        self.use_button.setEnabled(not test.get("input_truncated", False))
+        self.use_button.clicked.connect(lambda: self.use_requested.emit(test["input"]))
+        row.addWidget(self.use_button)
+        layout.addLayout(row)
+        self.blocks = QGridLayout()
+        self.blocks.setContentsMargins(0, 0, 0, 0)
+        self.blocks.setSpacing(12)
+        self.input = SampleBlock("Input", test["input"], test.get("input_truncated", False), test["id"])
+        self.output = SampleBlock("Output", test["answer"], test.get("answer_truncated", False), test["id"])
+        self.blocks.addWidget(self.input, 0, 0)
+        self.blocks.addWidget(self.output, 1, 0)
+        self.blocks.setColumnStretch(0, 1)
+        self.blocks.setColumnStretch(1, 0)
+        layout.addLayout(self.blocks)
+        self._columns = 1
+
+    def set_columns(self, columns):
+        if columns != self._columns:
+            self._columns = columns
+            self.blocks.removeWidget(self.output)
+            self.blocks.addWidget(self.output, 0 if columns == 2 else 1, 1 if columns == 2 else 0)
+            self.blocks.setColumnStretch(1, 1 if columns == 2 else 0)
+
+
+class ExamplesPage(QScrollArea):
+    use_requested = Signal(str)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("examplesPage")
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.cards = []
+        self.tests = []
+        self.host = None
+        self.set_tests([])
+
+    def set_tests(self, tests):
+        old = self.takeWidget()
+        if old:
+            old.deleteLater()
+        self.tests = [test for test in tests if test["visibility"] == "sample"]
+        self.cards = []
+        self.host = QWidget()
+        self.host.setObjectName("examplesHost")
+        self.host.setMinimumWidth(0)
+        layout = QVBoxLayout(self.host)
+        layout.setContentsMargins(10, 10, 10, 12)
+        layout.setSpacing(18)
+        intro = QLabel("Sao chép dữ liệu hoặc đưa Input vào khung chạy thử.")
+        intro.setWordWrap(True)
+        intro.setObjectName("readerCaption")
+        layout.addWidget(intro)
+        for index, test in enumerate(self.tests, 1):
+            card = SampleCard(test, index)
+            card.use_requested.connect(self.use_requested)
+            self.cards.append(card)
+            layout.addWidget(card)
+        if not self.tests:
+            empty = QLabel("Đề này chưa có ví dụ công khai.")
+            empty.setObjectName("sampleTitle")
+            empty.setWordWrap(True)
+            layout.addWidget(empty)
+        layout.addStretch()
+        self.setWidget(self.host)
+
+    def resizeEvent(self, event):
+        for card in self.cards:
+            card.set_columns(2 if self.viewport().width() >= 660 else 1)
+        super().resizeEvent(event)
+
+    def toPlainText(self):
+        return "\n\n".join(f"Ví dụ {index}\nInput:\n{test['input']}\nOutput:\n{test['answer']}"
+                            for index, test in enumerate(self.tests, 1))

@@ -1,0 +1,120 @@
+BẦY MO — MỘT CHÚ BÒ NHỎ Ở BÊN BẠN
+
+BẢN 1.5.1 — VÒNG QUAY CỦA MO, KHÔNG TRÚNG LẶP
+Thoát Mo cũ, mở BayMo.exe rồi chuột phải vào pet → Vòng quay của Mo.
+Quay số: nhập hai đầu khoảng số. Chọn trong nhóm: dán mỗi mục một dòng, dấu phẩy hoặc chấm phẩy.
+Nhập xong bấm Quay cùng Mo, bấm Mo ở tâm hoặc Ctrl+Enter; không cần bước áp dụng.
+Kim nảy, tiếng nấc, mascot động, tim/sao/hoa giấy và giai điệu khi có kết quả.
+Tắt/bật âm thanh ngay trên khung; chế độ Chuyển động nhẹ hơn cũng được hỗ trợ.
+Quay tiếp và sao chép kết quả ngay trong khung. Xem thêm VONG-QUAY-CUA-MO.txt.
+Mục/số vừa trúng tự loại khỏi lượt sau. Mục trúng biến mất khỏi danh sách ngay.
+Quay được cả lựa chọn cuối cùng; hết lựa chọn thì Mo báo và dừng.
+Kết quả vẫn hiện để xem/sao chép. Dán nhóm mới hoặc đổi khoảng số để bắt đầu lại.
+Giữ nguyên config/lời gửi gắm V3 và các chức năng 1.4.4 bên dưới.
+
+BẢN 1.4.4 — CHO PHÉP MỘT LẦN, NHỚ TRÊN MÁY
+Không còn khung xem trước lớn. Chỉ có thanh nhỏ kéo đổi chỗ được, đếm ngược và Dừng.
+Lần mở đầu, chọn màn hình/camera rồi bấm Cho phép camera và màn hình; có thể bỏ chọn từng nguồn.
+Mo chưa chụp hay mở camera khi thiết lập. Có nút Để sau nếu chưa muốn cấp quyền.
+Mở lại ở Cài đặt → Chia sẻ → Thiết lập camera và màn hình.
+Mo nhớ quyền trên máy/tài khoản Windows này, kể cả sau khi thoát và mở lại.
+Quyền không đi theo config/ZIP. Máy người nhận phải cho phép tại máy một lần.
+Dừng trên thanh hoặc ở Cài đặt sẽ thu hồi quyền trước. Menu khay có Dừng và tắt chia sẻ.
+/stop chỉ dừng phiên hiện tại. Mỗi phiên 10 phút; mở chat/cài đặt không ngắt phiên.
+Thoát app dừng camera/chia sẻ, vẫn nhớ lựa chọn. Mở lại không tự chia sẻ; cần lệnh mới.
+
+LỊCH SỬ CÁC BẢN CŨ (quyền chia sẻ hiện tại áp dụng theo phần 1.4.4 ở trên):
+BẢN 1.4.2 — BÁO MỞ APP, CHIA SẺ 10 PHÚT
+Khi mở Mo và nối được bot, Mo báo giờ mở qua Telegram một lần cho mỗi phiên chạy.
+Bấm app lần hai không báo trùng; tắt được ở Cài đặt → Đường thư → Báo qua Telegram khi mở Bầy Mo.
+Camera/màn hình mặc định 10 phút tính từ lúc đồng ý tại máy. Không tự mở camera.
+Vẫn có đếm ngược, nút Dừng và /stop. Hết 10 phút dừng và phải xin đồng ý lại.
+
+BẢN 1.4.1 — PET ĐỨNG YÊN
+Bật ở Cài đặt → Thói quen hoặc menu chuột phải lên bò/khay hệ thống.
+Mo dừng tự đi và leo, vẫn làm trò tại chỗ; nếu đang trên cao thì xuống đất trước.
+Bỏ chọn để đi tiếp. /idle bật đứng yên, /walk bật đi lại. Tùy chọn được lưu.
+
+BẢN 1.4 — ĐI, CỤNG CẠNH, LEO RỒI RƠI
+Bản này nạp mặc định từ config V3, gồm lời gửi gắm và Telegram đã đặt.
+Mo đi ở đáy, cụng cạnh bên, leo lên khoảng 1/2–2/3 chiều cao rồi trượt xuống.
+Có va chạm, bám leo, trượt chân, rơi nhanh dần, nén/nảy người, bụi tiếp đất và quay đầu.
+Không đi trên trần màn hình. Kéo Mo giữa không trung sẽ thả Mo về đáy.
+Gõ /walk để Mo đi, /idle để ngồi yên; /guide để xem các lệnh.
+Thoát bản cũ trước khi mở bản này. Máy đã chạy Mo có thể nạp lại config ở Đường thư.
+
+BẢN 1.3
+Chat gọn như Messenger, tin hai phía, chỉ còn ô nhập và nút gửi.
+Cài đặt và trò chơi nằm ở nút ··· hoặc menu chuột phải lên bò.
+Tin mới luôn hiện ngay: tin cũ trượt lên, tin mới trượt vào, tự mờ đi khi hết hạn.
+Bấm bong bóng để mở chat. Gõ /guide trong Telegram khi quên lệnh.
+Đổi font chat trong Ngoại hình; bật Chuyển động nhẹ hơn để bỏ hiệu ứng.
+Thoát bản cũ rồi mở BayMo.exe ở thư mục mới; chép config.json/.env để giữ kết nối.
+
+BẢN 1.2
+Mo luôn nổi, không tự ẩn khi ứng dụng khác toàn màn hình. Vẫn có thể tự ẩn/thoát.
+Tin nhận/gửi được tô nổi nội dung. Có /help /heart /jump /grass /walk /say...
+Muốn xin xem màn hình/camera: Mây bật nhận yêu cầu ở Cài đặt → Chia sẻ.
+Bạn gõ /screen hoặc /camera; Mây phải bấm đồng ý trên máy cho từng phiên.
+Ảnh cập nhật mỗi 5 giây, tối đa 10 phút, có chỉ báo nổi và nút Dừng; không thu âm.
+Đóng khung, tắt quyền, ngắt bot hoặc /stop đều dừng. Không tự mở camera khi khởi động.
+Xem HUONG-DAN-TELEGRAM.md để biết đầy đủ lệnh và cách dùng.
+Để giữ kết nối đã đặt, chép config.json hoặc .env của bạn sang thư mục bản mới.
+
+BẢN 1.1 — ĐƯỜNG THƯ HAI CHIỀU
+Không cần AI/Groq. Có thể nối bot Telegram riêng để Mây nhắn từ bò tới
+Telegram của người thương, và người thương trả lời qua bot để bò báo lại.
+Xem HUONG-DAN-TELEGRAM.md. Điền token + Chat ID trong Cài đặt → Đường thư.
+Có config.json và .env.example cạnh app để đặt cấu hình ban đầu trước khi gửi.
+Ba lịch nhắc uống nước/nghỉ mắt/lời thương chỉnh riêng trong Thói quen.
+Mỗi lần chỉ hiện một khung chat/cài đặt/trò chơi. Đóng khung vẫn chạy ngầm.
+Nếu đang dùng bản cũ, chọn Tạm biệt Mo ở khay trước khi mở bản mới.
+
+MỞ NGAY
+Giải nén toàn bộ thư mục, rồi bấm BayMo.exe. Không cần cài Python,
+MagIDE, tài khoản AI hay API key. Giữ BayMo.exe và thư mục _internal cạnh nhau.
+Đây là app Windows 10/11 64-bit riêng, không cần mở MagIDE.
+
+CHƠI VỚI MO
+- Bấm thân bò: mở/thu góc nhỏ. Kéo bò: chuyển chỗ, qua màn hình khác.
+- Bấm chuột phải hoặc icon bò ở khay hệ thống để mở cài đặt/chọn trò.
+- Ctrl+Alt+M: ẩn/hiện Mo (nếu phím này chưa được ứng dụng khác sử dụng).
+- Khám phá 24 trò: đi/leo/rơi, gặm cỏ, thả tim, liếm màn hình, nhảy,
+  ngủ, ngáp, vẫy tay, nhảy múa, xoay, núp, ôm tim, đọc sách, ngắm sao,
+  bong bóng, vươn vai, hắt xì, tung hoa giấy, ngửi hoa, ngồi, bay cùng bóng,
+  má hồng, mưa nhỏ. Có mây bay quanh bò.
+- Đóng chat/cài đặt không thoát app. Chọn “Tạm biệt Mo” ở khay hoặc menu bò để thoát.
+- Mo có lời nhắn tương tác sẵn và hoạt động offline.
+
+GÓC CHĂM MO
+Có 5 ngoại hình: Dâu sữa, Mây tím, bò tròn, pixel, nét vẽ tay.
+Có bảng màu sữa dâu/mây tím/matcha/vani/đêm, font chữ, kích thước,
+tốc độ đi, nhắc uống nước/nghỉ mắt và khởi động cùng Windows.
+Font viết tay mặc định dùng Segoe Print có sẵn trên Windows; đổi được trong cài đặt.
+Tự đi lại và mây có thể tắt. “Chuyển động nhẹ hơn” giảm animation.
+
+LỜI NHẮN GỬI KÈM
+Trước khi gửi, bạn có thể sửa gift.json cạnh BayMo.exe để đổi tên người nhận,
+tên người tặng, lời nhắn, ngoại hình và bảng màu ban đầu.
+Hoặc mở Cài đặt → Lời gửi gắm → Xuất tệp quà tặng, lưu thành gift.json ở đây.
+Máy người nhận chỉ nạp file này ở lần đầu. Các lựa chọn sau đó lưu riêng trên máy người nhận.
+Không cần gửi file cài đặt cá nhân, lịch sử hay bất kỳ API key nào.
+
+THÔNG BÁO WINDOWS
+Mặc định tắt. Muốn dùng: Cài đặt → Thông báo → Nhờ Mo báo tin từ Windows.
+Chỉ đọc các thông báo mới sau khi bật, hiển thị bong bóng trên đầu bò.
+Có chọn ẩn nội dung, bỏ qua ứng dụng và thời gian hiển thị.
+Không gửi nội dung lên mạng, không xóa/sửa thông báo Windows và không lưu vào chat.
+Bản portable đọc kho thông báo Windows ở chế độ tương thích; có thể không dùng được
+nếu Windows khóa kho, máy chưa có kho hoặc phiên bản Windows đổi định dạng.
+Trạng thái trong cài đặt sẽ báo rõ. “Xem thử bong bóng” chỉ là ví dụ để thử giao diện.
+
+DỮ LIỆU RIÊNG
+Bầy Mo có cài đặt riêng dưới hồ sơ Windows của người dùng, khác hoàn toàn MagIDE/Gam.
+Lịch sử chat mặc định không lưu. Chỉ lưu nếu bạn bật, và xóa được trong cài đặt.
+Đọc thông báo và khởi động cùng Windows chỉ chạy khi bạn tự bật.
+Không có quảng cáo, tài khoản hay kết nối AI trong bản pet này.
+
+GỬI QUÀ
+Gửi cả file ZIP hoặc toàn bộ thư mục. Người nhận cần giải nén trước khi chạy.
+Không gửi riêng mỗi BayMo.exe.
