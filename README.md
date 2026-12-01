@@ -1,4 +1,11 @@
-# MagIDE M3.6 — PySide6 + Rust
+# MagIDE — PySide6 + Rust
+
+**[Tải bộ cài MagIDE 0.8.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.8.0/MagIDE-Setup-0.8.0-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.8.0)
+
+Tải EXE rồi mở để cài đặt theo tài khoản Windows. Không cần cài Python hoặc Rust để
+mở ứng dụng. Các bản 0.7.2 trở về trước cần cài bản này một lần để nhận updater.
+Các lần sau có thể kiểm tra tại **Trợ giúp → Kiểm tra cập nhật…**.
 
 **Cập nhật tự động / 0.8.0:** phát hành bộ cài Windows theo tài khoản người dùng,
 kiểm tra phiên bản từ `mage19vn/magIDE` trên GitHub Releases và nút **Update** để tải,

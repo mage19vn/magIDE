@@ -3,6 +3,10 @@
 Từ **0.8.0**, MagIDE hỗ trợ bộ cài Windows x64 và cập nhật từ GitHub Releases của
 [`mage19vn/magIDE`](https://github.com/mage19vn/magIDE/releases).
 
+[Tải bộ cài MagIDE 0.8.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.8.0/MagIDE-Setup-0.8.0-windows-x64.exe)
+hoặc mở [trang phát hành](https://github.com/mage19vn/magIDE/releases/tag/v0.8.0)
+để xem ghi chú và checksum. Bản này đã qua workflow Windows và kiểm tra tải công khai.
+
 ## Dành cho người dùng
 
 1. Cài bản đầu bằng `MagIDE-Setup-0.8.0-windows-x64.exe`.

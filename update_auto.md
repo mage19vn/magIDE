@@ -54,20 +54,27 @@ Tiến độ:
 - [x] Inno Setup **7.1.1 x64 portable** tại `.tools/inno/ISCC.exe`, chữ ký hợp lệ.
 - [x] Tạo bộ cài **0.8.0** và file checksum.
 - [x] Cài, mở, cài lại qua updater EXE, mở lại và gỡ bằng installer thật với AppId test riêng.
-- [ ] Đưa mã hiện tại vào repo GitHub; thư mục hiện tại chưa có `.git` ở lần kiểm tra trước.
-- [x] Xác nhận repo `mage19vn/magIDE` là public; remote chưa có commit.
-- [ ] Xác nhận quyền GitHub Actions và chạy workflow sau khi được phép push.
-- [ ] Chạy workflow, xử lý lỗi nếu có, kiểm tra artifact và draft release.
-- [ ] Công bố bản đầu 0.8.0 sau khi kiểm tra bộ cài.
+- [x] Push mã lên `main`, commit phát hành `5e15774`, tag `v0.8.0`.
+- [x] Xác nhận repo `mage19vn/magIDE` là public.
+- [x] Xác nhận quyền GitHub Actions và chạy workflow sau khi được phép push.
+- [x] Workflow [46689391968](https://github.com/mage19vn/magIDE/actions/runs/46689391968) thành công; artifact/draft đã kiểm tra.
+- [x] Công bố [0.8.0](https://github.com/mage19vn/magIDE/releases/tag/v0.8.0) làm Latest sau khi xác minh asset CI.
+- [x] Qt Network tải được bộ cài công khai không đăng nhập, SHA-256 khớp; app 0.8.0 không báo lại cùng phiên bản.
 - [ ] Tạo bản mới hơn, ví dụ **0.8.1**, để thử Update qua GitHub thật.
 - [ ] Xác nhận tải → đóng app → cài → mở lại, giữ cài đặt/bản nháp.
 
 Kiểm thử installer cục bộ dùng cùng bundle 0.8.0 và cùng script Inno, đổi AppId và
 tham số mở lại sang smoke để tách khỏi hồ sơ thật. Đã xác nhận updater đợi PID,
 thay lại core bị sửa và giữ tệp bài làm kiểm thử. Đây là **cài lại cùng phiên bản**;
-chưa kiểm chứng tải asset/nâng từ 0.8.0 lên 0.8.1 qua GitHub. Endpoint latest hiện trả
-HTTP 404 vì chưa có stable release công khai. Checkout rỗng đã clone tại
-`build/release-checkout`; không push/tag/publish khi chưa được người dùng cho phép.
+chưa kiểm chứng nâng từ 0.8.0 lên 0.8.1 qua GitHub. Bản đầu đã phát hành công khai
+sau khi người dùng cho phép push và yêu cầu có bản tải chia sẻ. Checkout Git nằm tại
+`build/release-checkout`; thư mục dự án gốc vẫn không có `.git`.
+
+Bản tải cho người dùng:
+[MagIDE-Setup-0.8.0-windows-x64.exe](https://github.com/mage19vn/magIDE/releases/download/v0.8.0/MagIDE-Setup-0.8.0-windows-x64.exe).
+Asset CI đã tải về `dist/github-v0.8.0`, khác bộ cài build cục bộ trong `dist/installer`.
+SHA-256 phát hành: `dd0e1d9738f176de88e0c08f8155c1816a9329e6badb1cb5c17dd8055f31b462`.
+Bằng chứng: `build/github-release-verification.json`, `build/public-update-verification.json`.
 
 Kiểm thử mới có thể chạy lại sau khi build bundle:
 
