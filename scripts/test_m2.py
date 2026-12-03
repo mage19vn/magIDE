@@ -257,6 +257,79 @@ class UiTests(unittest.TestCase):
         wait_for(lambda: self.window.core.pending_problem is None)
         self.assertIsNotNone(self.window.problem)
 
+    def local_header_source(self):
+        folder = self.root / "thư viện C++ có dấu và khoảng trắng"
+        (folder / "detail").mkdir(parents=True)
+        (folder / "constant.h").write_text("#pragma once\nconstexpr int OFFSET = 0;\n", encoding="utf-8")
+        (folder / "detail" / "identity.h").write_text(
+            '#pragma once\n#include "../constant.h"\ninline int identity(int n) { return n + OFFSET; }\n', encoding="utf-8")
+        (folder / "local.h").write_text('#pragma once\n#include "detail/identity.h"\n', encoding="utf-8")
+        path = folder / "solution.cpp"
+        path.write_text("#error compile the editor snapshot instead\n", encoding="utf-8")
+        self.window.set_editor_preferences(dict(self.window.preferences, auto_save=False))
+        self.assertTrue(self.window.open_document(path))
+        self.window.editor.setPlainText(
+            '#include <iostream>\n#include "local.h"\nint main() {\n'
+            '    int n; std::cin >> n;\n    std::cout << identity(n) << std::endl;\n}\n')
+        return folder
+
+    def test_cpp_local_headers_run_and_submit(self):
+        folder = self.local_header_source()
+        self.window.input_box.setPlainText("37\n")
+        results = []
+        self.window.core.job_event.connect(lambda event, result: results.append(result) if event == "finished" else None)
+        self.window.run_code()
+        wait_for(lambda: self.window.core.active_job is None, seconds=45)
+        self.assertEqual(results[-1]["status"], "ok", results[-1])
+        self.assertEqual(self.window.output.toPlainText().strip(), "37")
+        # Header edits on disk must be read again on the next build.
+        (folder / "constant.h").write_text("#pragma once\nconstexpr int OFFSET = 5;\n", encoding="utf-8")
+        self.window.run_code()
+        wait_for(lambda: self.window.core.active_job is None, seconds=45)
+        self.assertEqual(results[-1]["status"], "ok", results[-1])
+        self.assertEqual(self.window.output.toPlainText().strip(), "42")
+        (folder / "constant.h").write_text("#pragma once\nconstexpr int OFFSET = 0;\n", encoding="utf-8")
+        self.load()
+        self.assertTrue(self.window.submit_code())
+        wait_for(lambda: self.window.core.active_job is None, seconds=45)
+        self.assertEqual(self.window.problem_widget.result["verdict"], "AC", self.window.problem_widget.result)
+        self.assertEqual(self.window.problem_widget.result["passed"], 2)
+        self.assertTrue((folder / "solution.cpp").read_text(encoding="utf-8").startswith("#error"))
+
+    def test_cpp_local_headers_debug(self):
+        self.local_header_source()
+        self.window.input_box.setPlainText("42\n")
+        self.window.editor.toggle_breakpoint(5)
+        results, stops = [], []
+        def capture(event, result):
+            if event == "finished":
+                results.append(result)
+            elif event == "debug" and result.get("kind") == "stopped":
+                stops.append(result)
+        self.window.core.job_event.connect(capture)
+        self.window.run_code(debug=True)
+        for _ in range(5):
+            wait_for(lambda: self.window.debug_paused or self.window.core.active_job is None, seconds=45)
+            if self.window.core.active_job is None:
+                break
+            self.window.debug_control("continue")
+        wait_for(lambda: self.window.core.active_job is None, seconds=15)
+        self.assertEqual(results[-1]["status"], "ok", results[-1])
+        self.assertTrue(any(stop.get("line") == 5 for stop in stops), stops)
+        self.assertEqual(self.window.output.toPlainText().strip(), "42")
+
+    def test_untitled_cpp_does_not_use_another_tabs_headers(self):
+        self.local_header_source()
+        source = self.window.editor.toPlainText()
+        self.window.new_document()
+        self.window.editor.setPlainText(source)
+        self.window.editor.set_language("cpp")
+        results = []
+        self.window.core.job_event.connect(lambda event, result: results.append(result) if event == "finished" else None)
+        self.window.run_code()
+        wait_for(lambda: self.window.core.active_job is None, seconds=45)
+        self.assertEqual(results[-1]["status"], "compile_error", results[-1])
+
     def test_read_markdown_submit_unsaved_and_mark_stale(self):
         self.load()
         panel = self.window.problem_widget

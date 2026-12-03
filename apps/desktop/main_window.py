@@ -915,7 +915,8 @@ class MainWindow(QMainWindow):
         self.problem_widget.start_submission(self.job_hash)
         try:
             self.core.start_job(dict(problem_path=str(self.problem_path), package_hash=self.problem["package_hash"],
-                                     language=self.editor.language, source=source, tools=self.tools), method="judge")
+                                     language=self.editor.language, source=source, tools=self.tools,
+                                     source_dir=str(self.file_path.absolute().parent) if self.file_path else None), method="judge")
         except (ValueError, RuntimeError) as error:
             self.judging = False
             self.problem_widget.handle_judge_event("finished", dict(status="system_error", message=str(error), source_hash=self.job_hash))
@@ -962,6 +963,7 @@ class MainWindow(QMainWindow):
         self.terminal.appendPlainText(f"\n[{self.job_name} · {self.job_hash}] {'Debug' if debug else 'Run'}")
         try:
             self.core.start_job({"language": self.editor.language, "source": source,
+                                 "source_dir": str(self.file_path.absolute().parent) if self.file_path else None,
                                  "input": self.input_box.toPlainText(), "wall_ms": int(self.wall_time.value() * 1000),
                                  "debug": debug, "breakpoints": self.editor.breakpoints,
                                  "tools": self.tools, "result_dir": self.session_outputs.name,

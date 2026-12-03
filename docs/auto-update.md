@@ -3,13 +3,13 @@
 Từ **0.8.0**, MagIDE hỗ trợ bộ cài Windows x64 và cập nhật từ GitHub Releases của
 [`mage19vn/magIDE`](https://github.com/mage19vn/magIDE/releases).
 
-[Tải bộ cài MagIDE 0.8.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.8.0/MagIDE-Setup-0.8.0-windows-x64.exe)
-hoặc mở [trang phát hành](https://github.com/mage19vn/magIDE/releases/tag/v0.8.0)
-để xem ghi chú và checksum. Bản này đã qua workflow Windows và kiểm tra tải công khai.
+[Tải bộ cài MagIDE 0.8.1 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.8.1/MagIDE-Setup-0.8.1-windows-x64.exe)
+hoặc mở [trang phát hành](https://github.com/mage19vn/magIDE/releases/tag/v0.8.1)
+để xem ghi chú và checksum. Bản 0.8.1 thêm header C++ cùng thư mục cho Chạy, Debug và Nộp offline.
 
 ## Dành cho người dùng
 
-1. Cài bản đầu bằng `MagIDE-Setup-0.8.0-windows-x64.exe`.
+1. Cài bản đầu bằng `MagIDE-Setup-0.8.1-windows-x64.exe`.
    Bộ cài mặc định dùng `%LOCALAPPDATA%\Programs\MagIDE`, không yêu cầu quyền quản trị.
 2. Sau khi mở khoảng 8 giây, MagIDE kiểm tra bản ổn định mới; sau đó kiểm tra mỗi 6 giờ.
    Có thể tắt tại **Trợ giúp → Tự kiểm tra phiên bản mới**.
@@ -39,7 +39,7 @@ Cần Windows x64, Python 3.12 x64, Rust và Inno Setup 6/7 có compiler `ISCC.e
 .\dev.cmd installer
 ```
 
-Kết quả: `dist/installer/MagIDE-Setup-0.8.0-windows-x64.exe` và `.exe.sha256`.
+Kết quả: `dist/installer/MagIDE-Setup-0.8.1-windows-x64.exe` và `.exe.sha256`.
 Nếu compiler không ở vị trí chuẩn, đặt `MAGIDE_ISCC` hoặc truyền `--iscc`:
 
 ```powershell
@@ -49,7 +49,7 @@ Nếu compiler không ở vị trí chuẩn, đặt `MAGIDE_ISCC` hoặc truyề
 Với bundle tạo ở vị trí khác:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/build_installer.py --source dist/MagIDE-0.8.0/MagIDE
+.\.venv\Scripts\python.exe scripts/build_installer.py --source dist/MagIDE-0.8.1/MagIDE
 ```
 
 `scripts/build_portable.py` build riêng `MagIDEUpdater.exe` trước khi đóng gói UI.

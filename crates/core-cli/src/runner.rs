@@ -98,6 +98,12 @@ pub(crate) fn tool(params: &Value, name: &str, fallback: &str) -> String {
         .unwrap_or(fallback)
         .to_string()
 }
+/// Keep compiling the editor snapshot, while resolving headers beside its original file.
+pub(crate) fn add_cpp_include_dir(command: &mut Command, params: &Value) {
+    if let Some(directory) = params["source_dir"].as_str().filter(|s| !s.is_empty()) {
+        command.arg("-I").arg(directory);
+    }
+}
 fn run(
     params: &Value,
     sink: &EventSink,
@@ -137,6 +143,7 @@ fn run(
         } else {
             command.arg("-O2");
         }
+        add_cpp_include_dir(&mut command, params);
         // Relative names also work with MinGW builds that cannot decode Unicode argv paths.
         command
             .arg("main.cpp")

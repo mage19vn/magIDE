@@ -1,7 +1,7 @@
 use crate::{
     digest::sha256,
     problem::{check, preview, Problem},
-    runner::{supervise, tool, Policy, Workspace},
+    runner::{add_cpp_include_dir, supervise, tool, Policy, Workspace},
     EventSink,
 };
 use serde_json::{json, Value};
@@ -136,6 +136,7 @@ fn execute(
                 "-o",
             ])
             .arg(executable.file_name().unwrap());
+        add_cpp_include_dir(&mut command, params);
     } else {
         command.args([
             "-c",

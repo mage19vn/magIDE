@@ -1,13 +1,13 @@
 # MagIDE — PySide6 + Rust
 
-**[Tải bộ cài MagIDE 0.8.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.8.0/MagIDE-Setup-0.8.0-windows-x64.exe)**
-· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.8.0)
+**[Tải bộ cài MagIDE 0.8.1 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.8.1/MagIDE-Setup-0.8.1-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.8.1)
 
 Tải EXE rồi mở để cài đặt theo tài khoản Windows. Không cần cài Python hoặc Rust để
 mở ứng dụng. Các bản 0.7.2 trở về trước cần cài bản này một lần để nhận updater.
 Các lần sau có thể kiểm tra tại **Trợ giúp → Kiểm tra cập nhật…**.
 
-**Cập nhật tự động / 0.8.0:** phát hành bộ cài Windows theo tài khoản người dùng,
+**Cập nhật tự động / 0.8.1:** phát hành bộ cài Windows theo tài khoản người dùng,
 kiểm tra phiên bản từ `mage19vn/magIDE` trên GitHub Releases và nút **Update** để tải,
 xác minh SHA-256, cài nâng cấp rồi mở lại. Menu **Trợ giúp → Kiểm tra cập nhật…**;
 có thể tắt tự kiểm tra. Bản cũ cần cài bộ cài mới một lần.
@@ -35,6 +35,11 @@ Xem [hướng dẫn giáo viên](docs/authoring.md) và [báo cáo M3](docs/repo
 **Nộp online UniEdu:** menu **Bài toán → Mở DZERO27 trên UniEdu…** hoặc icon quả địa cầu.
 Cửa sổ web có chọn nguồn, copy code chưa lưu, phiên đăng nhập tùy chọn và mở trình duyệt ngoài.
 Người dùng tự dán/chọn ngôn ngữ/nộp trên website. Xem [hướng dẫn online và giới hạn kiểm chứng](docs/online.md).
+
+C++ hỗ trợ `#include "thuvien.h"` với header tự viết trong cùng thư mục file `.cpp`,
+kể cả header trong thư mục con. Lưu file `.cpp` vào thư mục đó và lưu các header trước khi
+**Chạy**, **Debug** hoặc **Nộp offline**. Nội dung `.cpp` đang sửa vẫn được dùng dù chưa lưu;
+header được đọc từ đĩa. Thư viện cần thêm file `.cpp` để liên kết chưa được tự động biên dịch.
 
 ## Soạn đề và sinh test (M3)
 
