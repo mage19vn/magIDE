@@ -35,7 +35,8 @@ def exited(pid):
 class TerminalTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(prefix="magide-terminal-")
-        self.root=Path(self.temp.name)/"thư mục có dấu"
+        # Windows CI can supply an 8.3 TEMP alias; the shell reports its resolved path.
+        self.root=(Path(self.temp.name)/"thư mục có dấu").resolve()
         self.root.mkdir()
         self.widget=TerminalWidget(lambda:self.root)
         self.raw=[]
