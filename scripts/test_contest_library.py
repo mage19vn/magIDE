@@ -99,7 +99,7 @@ class ContestLibraryTests(unittest.TestCase):
 
     def test_frozen_build_resolves_bundled_assets(self):
         with tempfile.TemporaryDirectory(prefix="contest-portable-") as temporary:
-            bundle=Path(temporary)
+            bundle=Path(temporary).resolve()
             shutil.copytree(ROOT/"examples/contests",bundle/"examples/contests")
             with patch.object(sys,"frozen",True,create=True),patch.object(sys,"_MEIPASS",str(bundle),create=True):
                 self.assertEqual(library_root(),bundle/"examples/contests")
