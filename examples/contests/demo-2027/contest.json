@@ -1,0 +1,14 @@
+{
+  "format": "magide.contest",
+  "schema_version": 1,
+  "id": "demo-2027",
+  "title": "Đề luyện tập mẫu 2027",
+  "description": "Bộ đề có sẵn để thử đọc đề và chấm bài offline. DZERO27 gồm 135 test.",
+  "problems": [
+    {
+      "id": "DZERO27",
+      "title": "DZERO27 — Giải mã tín hiệu vệ tinh",
+      "file": "DZERO27.mgj"
+    }
+  ]
+}

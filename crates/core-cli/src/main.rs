@@ -4,6 +4,7 @@ mod digest;
 mod expression;
 mod generator;
 mod judge;
+mod mgj;
 mod problem;
 mod process_tree;
 mod runner;
@@ -70,7 +71,7 @@ fn serve(mut input: impl BufRead) -> io::Result<()> {
             }
         }
         match request["method"].as_str().unwrap_or("") {
-            "hello" => sink.emit("hello", json!({"name":"magide-core","version":env!("CARGO_PKG_VERSION"),"capabilities":["ping","run","cancel","debug","problem_load","judge","author","author_structured","author_blockly","input_validator","shutdown"]})),
+            "hello" => sink.emit("hello", json!({"name":"magide-core","version":env!("CARGO_PKG_VERSION"),"capabilities":["ping","run","cancel","debug","problem_load","mgj_v1","mgj_v2","judge","author","author_structured","author_blockly","input_validator","shutdown"]})),
             "ping" => sink.emit("finished", json!({"pong":true})),
             "run" => {
                 if job.is_some() { sink.fail("A job is already running"); continue; }
@@ -124,6 +125,32 @@ fn serve(mut input: impl BufRead) -> io::Result<()> {
     Ok(())
 }
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        if mode == "--mgj-encode" || mode == "--mgj-decode" {
+            let result = (|| -> io::Result<()> {
+                let limit = if mode == "--mgj-encode" {
+                    mgj::MAX_JSON
+                } else {
+                    mgj::MAX_ENCODED
+                };
+                let mut data = Vec::new();
+                io::stdin()
+                    .take((limit + 1) as u64)
+                    .read_to_end(&mut data)?;
+                let output = if mode == "--mgj-encode" {
+                    mgj::encode(&data)?
+                } else {
+                    mgj::decode(&data)?
+                };
+                io::stdout().write_all(&output)
+            })();
+            if let Err(error) = result {
+                eprintln!("MGJ: {error}");
+                std::process::exit(1);
+            }
+            return;
+        }
+    }
     if let Err(error) = serve(io::stdin().lock()) {
         eprintln!("core: {error}");
         std::process::exit(1);

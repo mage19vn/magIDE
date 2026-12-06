@@ -62,12 +62,10 @@ impl Problem {
     pub fn load(path: &Path) -> io::Result<Self> {
         let mut data = Vec::new();
         File::open(path)?
-            .take(MAX_PACKAGE + 1)
+            .take((crate::mgj::MAX_ENCODED + 1) as u64)
             .read_to_end(&mut data)?;
-        if data.len() as u64 > MAX_PACKAGE {
-            return Err(invalid("Problem JSON exceeds 16 MiB"));
-        }
-        let document = serde_json::from_slice(&data)
+        let decoded = crate::mgj::unpack(&data, crate::mgj::is_mgj(path))?;
+        let document = serde_json::from_slice(&decoded)
             .map_err(|e| invalid(format!("Invalid problem JSON: {e}")))?;
         let mut problem = Self::validate(document)?;
         problem.file_hash = sha256(&data);

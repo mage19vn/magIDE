@@ -53,7 +53,7 @@ class PanelLaunchers(QWidget):
             self.expanded_changed.emit(expanded)
 
     def refresh_tooltip(self):
-        self.toggle.setToolTip("Thu toàn bộ icon công cụ" if self._expanded else "Hiện các icon Input, Output, Đề bài, Nhật ký, Debug và Online")
+        self.toggle.setToolTip("Thu toàn bộ icon công cụ" if self._expanded else "Hiện các icon Input, Output, Đề bài, Terminal, Debug và Online")
 
     def fit_to_width(self, available):
         count = max(1, self.icons_layout.count())

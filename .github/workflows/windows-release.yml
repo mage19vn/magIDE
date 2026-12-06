@@ -36,6 +36,17 @@ jobs:
         run: |
           cargo build --release --locked
           if ($LASTEXITCODE -ne 0) { throw 'Rust build failed.' }
+          cargo test --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Rust unit tests failed.' }
+      - name: Test release features
+        env:
+          QT_QPA_PLATFORM: offscreen
+          MAGIDE_TEST_CORE: target/release/magide-core.exe
+        run: |
+          foreach ($test in @('test_terminal.py', 'test_mgj.py', 'test_statement_authoring.py', 'test_contest_library.py', 'test_agent_brain.py')) {
+            python "scripts/$test"
+            if ($LASTEXITCODE -ne 0) { throw "Release feature test failed: $test" }
+          }
       - name: Test updates and editor recovery
         env:
           QT_QPA_PLATFORM: offscreen
@@ -50,6 +61,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Python runtime packaging failed.' }
           python scripts/build_portable.py
           if ($LASTEXITCODE -ne 0) { throw 'Application packaging failed.' }
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $app = Start-Process -FilePath (Resolve-Path 'dist/MagIDE/MagIDE.exe') -ArgumentList @('--release-smoke', '--smoke-report', (Join-Path $env:RUNNER_TEMP 'MagIDE-release-smoke.json')) -WindowStyle Hidden -PassThru
+          if (-not $app.WaitForExit(90000)) { $app.Kill(); throw 'Release feature smoke timed out.' }
+          if ($app.ExitCode -ne 0) { throw 'Packaged release feature smoke failed.' }
           python scripts/build_installer.py
           if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
       - name: Install, upgrade and smoke test on Windows

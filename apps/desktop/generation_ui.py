@@ -454,6 +454,7 @@ class GenerationDialog(QDialog):
     def signature(self,config):return json.dumps(dict(config=config,validator=self.validator_spec(),wall_ms=self.timeout.value()*1000),sort_keys=True,ensure_ascii=False)
 
     def request_preview(self):
+        if self.busy:return
         if self.modes.currentIndex()==2:
             self.blockly_workbench.flush(lambda:self.request_blockly(True));return
         try:
@@ -464,6 +465,7 @@ class GenerationDialog(QDialog):
         except ValueError as error:self.message.setText(str(error));self._auto_request=None
 
     def request_create(self):
+        if self.busy:return
         if self.remaining==0:self.message.setText("Bộ đề đã có 500 test. Xóa bớt test trước khi thêm lô mới.");return
         if self.modes.currentIndex()==2:
             self.blockly_workbench.flush(lambda:self.request_blockly(False));return
@@ -518,8 +520,16 @@ class GenerationDialog(QDialog):
                 while self.preview_tabs.count()>1:self.preview_tabs.widget(1).deleteLater();self.preview_tabs.removeTab(1)
                 for index,preview in enumerate(result["previews"]):
                     view=QPlainTextEdit();view.setReadOnly(True);view.setFont(QFont("Consolas",11));view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-                    view.setPlainText(preview["input"]+(f"\n[Thu gọn từ {preview['bytes']} byte]" if preview["bytes"]>4096 else ""));self.preview_tabs.addTab(view,f"Input {index+1}")
-                self.preview_key=self.pending_key;self.preview_tabs.setCurrentIndex(1);self.preview_caption.setText(f"Dữ liệu kiểm tra hợp lệ · chuẩn bị {result['count']} test mới.");self.message.clear()
+                    view.setPlainText(preview["input"]+(f"\n[Thu gọn từ {preview['bytes']} byte]" if preview["bytes"]>4096 else ""))
+                    self.preview_tabs.addTab(view,f"Input {index+1}")
+                    pattern=(preview.get("provenance") or {}).get("pattern", "random")
+                    self.preview_tabs.setTabToolTip(self.preview_tabs.count()-1, f"{PATTERN_INFO.get(pattern,(pattern,''))[0]} · {preview['bytes']:,} byte · {preview['id']}")
+                self.preview_key=self.pending_key
+                self.preview_tabs.setCurrentIndex(1 if result["previews"] else 0)
+                shown=result.get("preview_count",len(result["previews"]))
+                self.preview_caption.setText(f"Xem thử {shown} Input / lô {result['count']} test. Bấm Tạo để sinh đủ Input và Output.")
+                duplicates=result.get("duplicate_inputs",0)
+                self.message.setText(f"{duplicates} Input xem thử bị trùng. Kiểm tra khoảng giá trị hoặc nhóm sinh nếu cần đa dạng test." if duplicates else "")
                 if self._auto_request:
                     self._auto_request=None;QTimer.singleShot(0,self,lambda:self.request_create() if self.isVisible() and not self.close_when_done else None)
             elif result.get("status")=="ok":self.message.setText(f"Đã lưu {result.get('count',0)} test.");self.accept()

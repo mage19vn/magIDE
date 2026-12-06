@@ -98,6 +98,19 @@ pub(crate) fn tool(params: &Value, name: &str, fallback: &str) -> String {
         .unwrap_or(fallback)
         .to_string()
 }
+/// MinGW tools and compiled programs need the compiler's runtime DLLs on PATH.
+pub(crate) fn add_tool_path(command: &mut Command, program: &str) {
+    if let Some(parent) = Path::new(program).parent().filter(|p| p.is_absolute()) {
+        let inherited = command.get_envs()
+            .find(|(key, _)| key.to_string_lossy().eq_ignore_ascii_case("PATH"))
+            .and_then(|(_, value)| value.map(|v| v.to_os_string()))
+            .unwrap_or_else(|| std::env::var_os("PATH").unwrap_or_default());
+        let paths = std::iter::once(parent.to_path_buf()).chain(std::env::split_paths(&inherited));
+        if let Ok(path) = std::env::join_paths(paths) {
+            command.env("PATH", path);
+        }
+    }
+}
 /// Keep compiling the editor snapshot, while resolving headers beside its original file.
 pub(crate) fn add_cpp_include_dir(command: &mut Command, params: &Value) {
     if let Some(directory) = params["source_dir"].as_str().filter(|s| !s.is_empty()) {
@@ -194,6 +207,9 @@ fn run(
     } else {
         command = Command::new(tool(params, "python", "python"));
         command.arg("-u").arg(&source);
+    }
+    if cpp {
+        add_tool_path(&mut command, &tool(params, "cpp", "g++"));
     }
     command
         .current_dir(root)
@@ -321,7 +337,14 @@ pub(crate) fn supervise(
     });
     command.stdout(File::create(if debug { &protocol } else { &stdout })?);
     command.stderr(File::create(&stderr)?);
-    let (mut child, tree) = Tree::spawn(&mut command)?;
+    let program = command.get_program().to_string_lossy().into_owned();
+    add_tool_path(&mut command, &program);
+    let (mut child, tree) = Tree::spawn(&mut command).map_err(|error| {
+        let hint = if error.kind() == io::ErrorKind::NotFound {
+            " Không tìm thấy chương trình. Mở Chạy → Cấu hình công cụ để chọn công cụ đã cài (C++17 cần g++.exe của MinGW-w64)."
+        } else { "" };
+        io::Error::new(error.kind(), format!("Không khởi động được '{program}' (bước {phase}): {error}.{hint}"))
+    })?;
     let mut out = File::open(&stdout)?;
     let mut err = File::open(&stderr)?;
     let mut events = if debug {

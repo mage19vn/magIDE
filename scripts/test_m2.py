@@ -24,7 +24,7 @@ from apps.desktop.main_window import MainWindow
 from apps.desktop.problem_ui import JudgeModel, MarkdownView, SolutionDialog, public_problem
 from apps.desktop.theme import load_theme
 
-CORE = ROOT / "target/debug/magide-core.exe"
+CORE = Path(os.environ.get("MAGIDE_TEST_CORE", str(ROOT / "target/debug/magide-core.exe")))
 SAMPLE = ROOT / "examples/problems/DZERO27.json"
 TOOLS = dict(python=sys.executable, cpp=shutil.which("g++") or "g++")
 APP = QApplication.instance() or QApplication([])
@@ -132,12 +132,14 @@ class ProtocolTests(unittest.TestCase):
 
     def test_wrong_answer_compile_runtime_timeout_output_verdicts(self):
         package = fixture()
-        package["limits"]["wall_ms"] = 100
         cases = [("print(0)", "python", "WA"), ("not valid c++", "cpp", "CE"),
                  ("def broken(:", "python", "CE"), ("raise RuntimeError('failure')", "python", "RE"),
                  ("while True: pass", "python", "TLE"), ("import os; os.write(1,b'x'*100000)", "python", "OLE")]
         for source, language, verdict in cases:
             with self.subTest(verdict=verdict, language=language):
+                # Only the timeout case needs a tight wall limit. Windows Python
+                # startup may itself exceed 100 ms on a loaded build machine.
+                package["limits"]["wall_ms"] = 100 if verdict == "TLE" else 1000
                 result, events, _ = self.judge(package, source, language)
                 self.assertEqual(result["status"], "completed", result)
                 self.assertEqual(result["verdict"], verdict, result)

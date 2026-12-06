@@ -30,6 +30,7 @@ def main(argv=None):
     parser.add_argument("--core", type=Path, help="Path to magide-core executable")
     parser.add_argument("--ui-smoke", action="store_true", help="Test UI without requiring Rust")
     parser.add_argument("--smoke-test", action="store_true", help="Test UI plus real Rust hello/ping")
+    parser.add_argument('--release-smoke',action='store_true',help='Verify bundled contest, MGJ2, empty folder and real terminal')
     parser.add_argument('--blockly-smoke',action='store_true',help='Test offline Blockly canvas and real generator/reference pipeline')
     parser.add_argument('--online-smoke',action='store_true',help='Test the online page and source clipboard')
     parser.add_argument('--online-fixture-url',help='Loopback-only online smoke fixture URL')
@@ -38,7 +39,7 @@ def main(argv=None):
     parser.add_argument('--gam-fixture-url', help='Loopback-only Gam AI fixture URL')
     parser.add_argument('--smoke-report',type=Path,help='Write a JSON smoke report, including in windowed portable builds')
     args = parser.parse_args(argv)
-    testing = args.ui_smoke or args.smoke_test or args.blockly_smoke or args.online_smoke or args.gam_smoke or args.gam_brain_smoke
+    testing = args.release_smoke or args.ui_smoke or args.smoke_test or args.blockly_smoke or args.online_smoke or args.gam_smoke or args.gam_brain_smoke
     app = QApplication([sys.argv[0]])
     app.setOrganizationName("Mage")
     app.setApplicationName("MagIDE-PySide6")
@@ -73,8 +74,11 @@ def main(argv=None):
             finish_blockly(False, {'error': traceback.format_exc()})
 
     if testing:
-        QTimer.singleShot(120000 if args.gam_brain_smoke else 35000 if args.online_smoke or args.gam_smoke else 30000 if args.blockly_smoke else 10000, app, lambda: finish_blockly(False,{'error':'Smoke test timed out'})if args.blockly_smoke or args.online_smoke or args.gam_smoke or args.gam_brain_smoke else(print("FAIL: smoke test timed out", flush=True), app.exit(1)))
-        if args.gam_brain_smoke:
+        QTimer.singleShot(60000 if args.release_smoke else 120000 if args.gam_brain_smoke else 35000 if args.online_smoke or args.gam_smoke else 30000 if args.blockly_smoke else 10000, app, lambda: finish_blockly(False,{'error':'Smoke test timed out'})if args.release_smoke or args.blockly_smoke or args.online_smoke or args.gam_smoke or args.gam_brain_smoke else(print("FAIL: smoke test timed out", flush=True), app.exit(1)))
+        if args.release_smoke:
+            from .release_smoke import start
+            window.core.became_ready.connect(lambda:start(window,finish_blockly))
+        elif args.gam_brain_smoke:
             from .agent.smoke import start_brain
             window.core.became_ready.connect(lambda: start_brain(window, finish_blockly, args.gam_fixture_url))
         elif args.gam_smoke:

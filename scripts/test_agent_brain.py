@@ -14,7 +14,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtTest import QTest
 from apps.desktop.main_window import MainWindow
 from apps.desktop.agent.protocol import Decoder, encode
-from apps.desktop.agent.bridge import build_context
+from apps.desktop.agent.bridge import build_context, apply_source
 
 
 def tool_results(body, path):
@@ -221,6 +221,19 @@ class BrainTests(unittest.TestCase):
         self.assertEqual(self.window.editor.toPlainText(), "print(1)\n")
         self.gam.engine.stop(); self.gam.dispatcher.resolve_review(identity, True)
         self.assertEqual(self.window.editor.toPlainText(), "print(1)\n")
+
+    def test_markdown_highlight_keeps_snapshot_valid_but_edit_undo_invalidates_it(self):
+        owner = self.teacher()
+        _, snapshot = build_context(self.window, dict(document=True, problem=True))
+        original = owner.statement_editor.toPlainText()
+        owner.markdown_highlighter.rehighlight()
+        APP.processEvents()
+        apply_source(self.window, snapshot, original + "\nAgent proposal\n")
+        self.assertTrue(owner.statement_editor.toPlainText().endswith("Agent proposal\n"))
+        owner.statement_editor.undo()
+        self.assertEqual(owner.statement_editor.toPlainText(), original)
+        with self.assertRaises(ValueError):
+            apply_source(self.window, snapshot, original + "\nStale proposal\n")
 
     def test_stale_draft_rejects_commit(self):
         owner = self.teacher()

@@ -4,6 +4,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from .toolchains import resolve_tools
+
 from PySide6.QtCore import QProcess, QSettings, QTimer
 from PySide6.QtGui import QTextCursor, QTextDocument
 from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
@@ -14,9 +16,9 @@ def tool_defaults():
     if getattr(sys,'frozen',False):
         bundled=Path(sys._MEIPASS)/'python'/'python.exe'
         if bundled.is_file():python=str(bundled)
-    return {"cpp": os.environ.get("MAGIDE_CPP", shutil.which("g++") or "g++"),
+    return resolve_tools({"cpp": os.environ.get("MAGIDE_CPP", "g++"),
             "python": os.environ.get("MAGIDE_RUN_PYTHON", python),
-            "gdb": os.environ.get("MAGIDE_GDB", shutil.which("gdb") or "gdb")}
+            "gdb": os.environ.get("MAGIDE_GDB", "gdb")})
 
 
 class ToolchainDialog(QDialog):

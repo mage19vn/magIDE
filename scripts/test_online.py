@@ -124,8 +124,10 @@ class OnlineTests(unittest.TestCase):
 
     def test_keyboard_paste_and_copy_stay_inside_the_web_form(self):
         self.login();self.window.submit_button.click();self.loaded('/submit/dzero27');self.window.copy_button.click()
+        # Offscreen Qt has no native active window, so document.hasFocus() can
+        # stay false. Verify the actual editor target and keyboard behavior.
         view=self.window.host.view.focusProxy()or self.window.host.view;view.setFocus();self.js("document.getElementById('code').focus();true")
-        wait_for(lambda:self.js("document.hasFocus() && document.activeElement.id==='code'"))
+        wait_for(lambda:self.js("document.activeElement.id==='code'"))
         QTest.keyClick(view,Qt.Key.Key_V,Qt.KeyboardModifier.ControlModifier)
         wait_for(lambda:self.js("document.getElementById('code').value")==self.editor.toPlainText())
         self.js("document.getElementById('code').value='from website only';document.getElementById('code').focus();true")

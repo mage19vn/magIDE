@@ -178,3 +178,9 @@ Giữ các giới hạn runner/MLE/sandbox đã công bố ở M3.1; không đ�
 Ảnh: [form đơn giản](screenshots/m32-generator-simple.png),
 [cây và nhiều case](screenshots/m32-generator-tree.png),
 [preview thật](screenshots/m32-generator-preview.png), [ghép cấu trúc](screenshots/m32-composer.png).
+
+## Hiểu kết quả xem thử
+
+Phần xem thử ghi rõ số Input đã kiểm tra và tổng số test dự kiến. Đây là các Input đại diện, không phải toàn bộ lô. Bấm **Tạo** để sinh đủ Input, chạy lời giải mẫu tạo Output và lưu cả lô.
+
+Di chuột lên mỗi tab Input để xem tình huống sinh, kích thước byte và mã test. Core so sánh hash của Input đầy đủ để cảnh báo các Input xem thử trùng nhau, kể cả khi phần hiển thị bị thu gọn. Cảnh báo chỉ áp dụng cho các Input đã xem thử; không khẳng định toàn bộ lô không trùng. Việc bấm sinh/xem thử lần nữa trong lúc đang chạy được bỏ qua.

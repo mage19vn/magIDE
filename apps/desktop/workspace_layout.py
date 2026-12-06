@@ -76,13 +76,15 @@ class WorkspaceLayout(QObject):
             view_menu.removeAction(dock.toggleViewAction())
             dock.visibilityChanged.connect(self.sync_actions)
         for key, title in [("input", "Chạy thử · Input / Output"), ("compile", "Biên dịch"),
-                           ("output", "Output"), ("results", "Bài nộp"), ("statement", "Đề bài"), ("terminal", "Nhật ký"), ("debug", "Debug")]:
+                           ("output", "Output"), ("results", "Bài nộp"), ("statement", "Đề bài"), ("terminal", "Terminal"), ("debug", "Debug")]:
             action = QAction(title, window)
             action.setCheckable(True)
             action.triggered.connect(lambda checked, k=key: self.toggle(k, checked))
             view_menu.addAction(action)
             self.view_actions[key] = action
         view_menu.addSeparator()
+        self.view_actions["terminal"].setShortcut("Ctrl+`")
+        self.view_actions["terminal"].setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
         self.focus_action = QAction("Tập trung vào editor", window)
         self.focus_action.setCheckable(True)
         self.focus_action.setShortcut("Ctrl+K, Z")
@@ -143,7 +145,7 @@ class WorkspaceLayout(QObject):
                 if self.run_tabs.indexOf(w.problem_widget.results_page) < 0:
                     self.run_tabs.addTab(w.problem_widget.results_page, "Bài nộp")
                 if self.run_tabs.indexOf(self.contents["terminal"]) < 0:
-                    self.run_tabs.addTab(self.contents["terminal"], "Nhật ký")
+                    self.run_tabs.addTab(self.contents["terminal"], "Terminal")
                 for key, area in [("statement", Qt.DockWidgetArea.RightDockWidgetArea), ("debug", Qt.DockWidgetArea.LeftDockWidgetArea)]:
                     dock = w.panels[key]
                     dock.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea)

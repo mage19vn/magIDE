@@ -20,7 +20,8 @@ from .statement_view import ExamplesPage, MarkdownView, NoticeLabel, ReaderPage
 
 def sample_problem_path():
     root = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]
-    return root / "examples" / "problems" / "DZERO27.json"
+    encoded = root / "examples" / "problems" / "DZERO27-teacher.mgj"
+    return encoded if encoded.is_file() else root / "examples" / "problems" / "DZERO27.json"
 
 
 def write_json(path, value):
@@ -47,6 +48,21 @@ def public_problem(document):
         if test["visibility"] == "sample":
             result["tests"].append({key: test[key] for key in ("id", "input", "answer", "visibility")})
     return result
+
+
+def student_preview_document(document):
+    samples = []
+    for test in document["tests"]:
+        if test["visibility"] == "sample":
+            samples.append({key: test.get(key, "") for key in ("id", "input", "answer", "visibility")})
+    public = public_problem(dict(document, tests=samples))
+    for test in public["tests"]:
+        for key in ("input", "answer"):
+            data = test[key].encode("utf-8")
+            if len(data) > 4096:
+                test[key] = data[:4096].decode("utf-8", "replace")
+                test[key + "_truncated"] = True
+    return public
 
 
 class JudgeModel(QAbstractTableModel):
@@ -109,6 +125,7 @@ class JudgeModel(QAbstractTableModel):
 class ProblemPanel(QWidget):
     open_requested = Signal()
     sample_requested = Signal()
+    library_requested = Signal()
     submit_requested = Signal()
     online_requested = Signal()
     solution_requested = Signal()
@@ -140,6 +157,9 @@ class ProblemPanel(QWidget):
         self.problem_code.setObjectName("problemCode")
         self.problem_code.hide()
         row.addWidget(self.problem_code)
+        self.audience_label = QLabel()
+        self.audience_label.setObjectName("readerCaption")
+        row.addWidget(self.audience_label)
         row.addStretch()
         self.online_button=QPushButton('Mở online');self.online_button.setIcon(icon('globe'));self.online_button.setToolTip('Mở DZERO27 trên UniEdu và sao chép code để tự nộp');self.online_button.clicked.connect(self.online_requested);self.online_button.hide();row.addWidget(self.online_button)
         self.open_button = QToolButton()
@@ -150,8 +170,10 @@ class ProblemPanel(QWidget):
         self.open_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.open_button.clicked.connect(self.open_requested)
         menu = QMenu(self.open_button)
-        choose = menu.addAction(icon("folder"), "Mở đề JSON…")
+        choose = menu.addAction(icon("folder"), "Mở đề MGJ / JSON…")
         choose.triggered.connect(self.open_requested)
+        self.library_button = menu.addAction(icon("folder"), "Thư viện đề / Contest…")
+        self.library_button.triggered.connect(self.library_requested)
         self.sample_button = menu.addAction(icon("statement"), "Mở đề mẫu DZERO27")
         self.sample_button.triggered.connect(self.sample_requested)
         self.open_button.setMenu(menu)
@@ -229,19 +251,19 @@ class ProblemPanel(QWidget):
         empty_title = QLabel("Mở đề bạn muốn giải")
         empty_title.setObjectName("emptyProblemTitle")
         empty_layout.addWidget(empty_title, alignment=Qt.AlignmentFlag.AlignHCenter)
-        hint = QLabel("Chọn gói đề trên máy hoặc thử DZERO27.\nĐọc đề, thử ví dụ và nộp code trong cùng một khung.")
+        hint = QLabel("Chọn gói đề trên máy hoặc mở thư viện đi kèm.\nĐọc đề, thử ví dụ và nộp code trong cùng một khung.")
         hint.setObjectName("readerCaption")
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hint.setWordWrap(True)
         empty_layout.addWidget(hint)
         empty_actions = QHBoxLayout()
         empty_actions.addStretch()
-        self.empty_open = QPushButton("Chọn đề JSON…")
+        self.empty_open = QPushButton("Chọn đề MGJ / JSON…")
         self.empty_open.clicked.connect(self.open_requested)
         empty_actions.addWidget(self.empty_open)
-        self.empty_sample = QPushButton("Thử đề DZERO27")
+        self.empty_sample = QPushButton("Thư viện đề / Contest")
         self.empty_sample.setObjectName("primaryButton")
-        self.empty_sample.clicked.connect(self.sample_requested)
+        self.empty_sample.clicked.connect(self.library_requested)
         empty_actions.addWidget(self.empty_sample)
         empty_actions.addStretch()
         empty_layout.addLayout(empty_actions)
@@ -307,6 +329,7 @@ class ProblemPanel(QWidget):
         self.submit_button.setToolTip("Chấm code ở tab đang chọn · Ctrl+Alt+Enter")
         self.submit_button.clicked.connect(self.submit_requested)
         footer_layout.addWidget(self.submit_button)
+        self.footer = footer
         layout.addWidget(footer)
         self.set_actions(False, False, False)
 
@@ -323,12 +346,17 @@ class ProblemPanel(QWidget):
         self.sample_button.setEnabled(can_open)
         self.empty_open.setEnabled(can_open)
         self.empty_sample.setEnabled(can_open)
+        self.library_button.setEnabled(can_open)
         self.submit_button.setEnabled(can_submit)
         self.solution_button.setEnabled(has_solution)
 
     def load_problem(self, problem, path):
         self.problem = deepcopy(problem)
-        self.online_button.setVisible(problem['id'].casefold()=='dzero27')
+        self.online_button.setVisible(not self.property('previewOnly') and problem['id'].casefold()=='dzero27')
+        self.audience_label.setText("Đề luyện tập" if problem.get("audience") == "contest" else "Bản học sinh" if problem["kind"] == "statement" else "Bản giáo viên")
+        self.solution_button.setVisible(bool(problem["solutions"]))
+        self.submit_button.setVisible(problem["kind"] == "judge")
+        self.footer.setVisible(problem["kind"] == "judge")
         self.title.setText(problem["title"])
         self.title.setToolTip(problem["title"] + "\n" + path)
         self.problem_code.setText(problem["id"] if len(problem["id"]) <= 20 else problem["id"][:19] + "…")
@@ -348,7 +376,12 @@ class ProblemPanel(QWidget):
         self.languages_value.setText(languages)
         self.languages_value.setToolTip(f"Chế độ Input / Output: {problem['io']['mode']}")
         self.stats.hide()
-        self.limits_line.setText(f"{limits['wall_ms'] / 1000:g} giây · {limits['memory_mib']} MiB · {samples} ví dụ")
+        info = f"{limits['wall_ms'] / 1000:g} giây · {limits['memory_mib']} MiB · {languages} · {samples} ví dụ"
+        if problem["io"]["mode"] != "stdio":
+            info += f"\nInput: {problem['io']['input_file']} → Output: {problem['io']['output_file']}"
+            if problem["io"]["mode"] == "auto":
+                info += " (hoặc stdin/stdout)"
+        self.limits_line.setText(info)
         self.limits_line.setToolTip(f"{languages}\n{len(problem['tests'])} test · {checker}\nBộ nhớ theo đề; xem khả năng thực thi của core.")
         self.message.setText("Đề công khai chỉ để đọc; cần gói đầy đủ có test để chấm." if problem["kind"] == "statement" else "")
         self.statement.show_markdown(problem["statement_md"], hide_title=problem["title"])
@@ -403,7 +436,7 @@ class ProblemPanel(QWidget):
         self.submit_hint.setVisible(self.width() >= 520)
         self.online_button.setText("Online" if self.width() >= 520 else "")
         self.online_button.setAccessibleName("Mở DZERO27 trên UniEdu")
-        self.online_button.setVisible(self.problem is not None and self.problem['id'].casefold() == 'dzero27')
+        self.online_button.setVisible(not self.property('previewOnly') and self.problem is not None and self.problem['id'].casefold() == 'dzero27')
         columns = 4 if self.width() >= 700 else 2
         if columns != self._stat_columns:
             self._stat_columns = columns

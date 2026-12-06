@@ -1,7 +1,7 @@
 use crate::{
     digest::sha256,
     problem::{check, preview, Problem},
-    runner::{add_cpp_include_dir, supervise, tool, Policy, Workspace},
+    runner::{add_cpp_include_dir, add_tool_path, supervise, tool, Policy, Workspace},
     EventSink,
 };
 use serde_json::{json, Value};
@@ -211,6 +211,7 @@ fn execute(
             command.arg("-u").arg(&source);
             command
         };
+        add_tool_path(&mut command, &program);
         command
             .current_dir(&case)
             .env("PYTHONIOENCODING", "utf-8")

@@ -2,7 +2,7 @@
 from bisect import bisect_right
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QTextBlockFormat, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
+from PySide6.QtGui import QColor, QFont, QTextBlockFormat, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat, QTextTable
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget,
     QListWidgetItem, QPlainTextEdit, QScrollArea, QSizePolicy, QTextBrowser,
@@ -48,6 +48,7 @@ class MarkdownView(QTextBrowser):
         self._heading_tops = []
         self._margins_pending = False
         self._generation = 0
+        self._rendered_key = None
         self.verticalScrollBar().valueChanged.connect(self.update_active_heading)
         events.changed.connect(self.refresh_theme)
         self.refresh_theme()
@@ -59,8 +60,11 @@ class MarkdownView(QTextBrowser):
             "td, th {padding:8px; border:1px solid " + palette["line"] + ";}"
             "a {color:" + palette["link"] + ";}"
         )
-        if self.source_markdown:
-            self.show_markdown(self.source_markdown, self.title_to_hide, preserve_position=True)
+        if self._rendered_key is not None:
+            bar = self.verticalScrollBar()
+            ratio = bar.value() / max(1, bar.maximum())
+            self._render(parse=False)
+            bar.setValue(round(ratio * bar.maximum()))
 
     def loadResource(self, resource_type, name):
         return None
@@ -69,9 +73,14 @@ class MarkdownView(QTextBrowser):
         self._generation += 1
         generation = self._generation
         ratio = self.verticalScrollBar().value() / max(1, self.verticalScrollBar().maximum()) if preserve_position else 0
+        key = (text, hide_title)
+        if preserve_position and key == self._rendered_key:
+            return
         self.source_markdown = text
         self.title_to_hide = hide_title
-        self._render()
+        if key != self._rendered_key:
+            self._render()
+            self._rendered_key = key
         self.restore_position(generation, ratio)
         QTimer.singleShot(0, self, lambda: self.restore_position(generation, ratio))
 
@@ -81,16 +90,18 @@ class MarkdownView(QTextBrowser):
         self.setTextCursor(QTextCursor(self.document()))
         self.verticalScrollBar().setValue(round(ratio * self.verticalScrollBar().maximum()))
 
-    def _render(self):
+    def _render(self, parse=True):
+        palette = colors()
         font = QFont("Segoe UI")
         font.setPointSizeF(self.text_size)
         self.setFont(font)
         document = self.document()
         document.setDefaultFont(font)
         flags = QTextDocument.MarkdownFeature.MarkdownDialectGitHub | QTextDocument.MarkdownFeature.MarkdownNoHTML
-        document.setMarkdown(self.source_markdown, flags)
+        if parse:
+            document.setMarkdown(self.source_markdown, flags)
         first = document.begin()
-        if (self.title_to_hide and first.blockFormat().headingLevel() == 1
+        if (parse and self.title_to_hide and first.blockFormat().headingLevel() == 1
                 and " ".join(first.text().split()).casefold() == " ".join(self.title_to_hide.split()).casefold()):
             cursor = QTextCursor(first)
             following = first.next()
@@ -119,22 +130,49 @@ class MarkdownView(QTextBrowser):
             if level:
                 char.setFontPointSize(self.text_size + (6 if level == 1 else 3 if level == 2 else 1))
                 char.setFontWeight(QFont.Weight.DemiBold.value)
-                char.setForeground(QColor(colors()["text"]))
+                char.setForeground(QColor(palette["text"]))
                 headings.append(dict(title=block.text(), level=level, position=block.position()))
             elif code:
                 fmt.setTopMargin(0)
                 fmt.setBottomMargin(0)
                 fmt.setLeftMargin(14)
                 fmt.setRightMargin(14)
-                fmt.setBackground(QColor(colors()["surface"]))
+                fmt.setBackground(QColor(palette["surface"]))
                 char.setFontFamilies(["Consolas", "Cascadia Mono", "monospace"])
                 char.setFontPointSize(self.text_size - 1)
-                char.setForeground(QColor(colors()["string"]))
+                char.setForeground(QColor(palette["string"]))
+            if not code:
+                spans = []
+                iterator = block.begin()
+                while not iterator.atEnd():
+                    fragment = iterator.fragment()
+                    if fragment.isValid():
+                        style = fragment.charFormat()
+                        families = [family.casefold() for family in (style.fontFamilies() or [])]
+                        if style.fontFixedPitch() or any(family in ("consolas", "cascadia mono", "monospace") for family in families):
+                            spans.append((fragment.position(), fragment.length()))
+                    iterator += 1
+                for position, length in spans:
+                    inline = QTextCursor(document)
+                    inline.setPosition(position)
+                    inline.setPosition(position + length, QTextCursor.MoveMode.KeepAnchor)
+                    style = QTextCharFormat()
+                    style.setForeground(QColor(palette["string"]))
+                    inline.mergeCharFormat(style)
             cursor.setBlockFormat(fmt)
             if level or code:
                 cursor.select(QTextCursor.SelectionType.BlockUnderCursor)
                 cursor.mergeCharFormat(char)
             block = block.next()
+        frames = list(document.rootFrame().childFrames())
+        while frames:
+            frame = frames.pop()
+            frames.extend(frame.childFrames())
+            if isinstance(frame, QTextTable):
+                table_format = frame.format()
+                table_format.setBorderBrush(QColor(palette["line"]))
+                table_format.setCellPadding(8)
+                frame.setFormat(table_format)
         self.headings = headings
         self.update_document_margins()
         self.headings_changed.emit(headings)
@@ -147,7 +185,7 @@ class MarkdownView(QTextBrowser):
         bar = self.verticalScrollBar()
         ratio = bar.value() / max(1, bar.maximum())
         self.text_size = value
-        self._render()
+        self._render(parse=False)
         self.document().documentLayout().documentSize()
         bar.setValue(round(ratio * bar.maximum()))
 

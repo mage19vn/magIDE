@@ -1,12 +1,13 @@
 """A teacher problem document hosted beside ordinary code files."""
 from copy import deepcopy
 import json
+from .package_io import MAX_MGJ
 from pathlib import Path
 
 from PySide6.QtCore import QTimer, Signal, Qt
 from PySide6.QtGui import QFont, QFontMetricsF, QTextDocument
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
     QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPlainTextEdit, QProgressBar,
     QPushButton, QSizePolicy, QSpinBox, QSplitter, QToolBar, QVBoxLayout, QWidget,
 )
@@ -16,8 +17,9 @@ from .generation_ui import GenerationDialog
 from .author_model import MAX_JSON, ProblemDraft
 from .author_tests import TestManager
 from .icons import icon
-from .problem_ui import atomic_write
-from .statement_view import MarkdownView, NoticeLabel
+from .problem_ui import ProblemPanel, atomic_write, student_preview_document
+from .markdown_source import MarkdownHighlighter
+from .statement_view import ReaderPage, NoticeLabel
 
 
 class ProblemEditor(QWidget):
@@ -39,6 +41,7 @@ class ProblemEditor(QWidget):
         self.pending_revision = None
         self.pending_request = None
         self.generation_dialog = self.test_manager = None
+        self.student_preview_dialog = None
         self.loading = True
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 12, 14, 10)
@@ -120,6 +123,7 @@ class ProblemEditor(QWidget):
         tools.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         tools.addAction(icon("folder"), "Nạp Markdown…", self.import_markdown)
         tools.addAction(icon("code"), "Lời giải mẫu…", self.show_reference)
+        self.student_preview_action = tools.addAction(icon("statement"), "Xem bản học sinh", self.show_student_preview)
         self.samples_action = tools.addAction(icon("statement"), "Test mẫu (0/3)…", self.show_samples)
         self.tests_action = tools.addAction(icon("template"), "Bộ test (0)…", self.show_tests)
         self.generate_action = tools.addAction(icon("plus", "#83dcc0"), "Sinh test…", self.show_generation)
@@ -136,14 +140,16 @@ class ProblemEditor(QWidget):
         self.statement_editor.setAccessibleName("Soạn nội dung đề Markdown")
         self.statement_editor.setPlaceholderText("Nhập nội dung đề bằng Markdown…")
         self.statement_editor.setPlainText(self.draft.document["statement_md"])
+        self.markdown_highlighter = MarkdownHighlighter(self.statement_editor.document())
         left.addWidget(self.statement_editor, 1)
         self.splitter.addWidget(source_host)
         preview_host = QWidget(); right = QVBoxLayout(preview_host)
         right.setContentsMargins(6, 0, 0, 0)
         preview_title = QLabel("XEM TRƯỚC · CẬP NHẬT KHI SOẠN"); preview_title.setObjectName("readerCaption")
         right.addWidget(preview_title)
-        self.preview = MarkdownView()
-        right.addWidget(self.preview, 1)
+        self.preview_reader = ReaderPage()
+        self.preview = self.preview_reader.view
+        right.addWidget(self.preview_reader, 1)
         self.splitter.addWidget(preview_host)
         self.splitter.setStretchFactor(0, 2)
         self.splitter.setStretchFactor(1, 3)
@@ -156,11 +162,12 @@ class ProblemEditor(QWidget):
         footer = QHBoxLayout()
         self.test_summary = QLabel(); self.test_summary.setObjectName("readerCaption"); self.test_summary.setWordWrap(True)
         footer.addWidget(self.test_summary, 1)
-        self.export_button = QPushButton("Xuất JSON…")
+        self.export_button = QPushButton("Xuất MGJ…")
         self.export_button.setObjectName("primaryButton")
         menu = QMenu(self.export_button)
         menu.addAction("Bản học sinh · đề + đúng 3 ví dụ", lambda: self.request_export("student"))
         menu.addAction("Bản giáo viên · đề + lời giải + tất cả test", lambda: self.request_export("teacher"))
+        menu.addAction("Bản luyện tập · chấm offline, không lời giải", lambda: self.request_export("contest"))
         self.export_button.setMenu(menu)
         footer.addWidget(self.export_button)
         layout.addLayout(footer)
@@ -212,22 +219,55 @@ class ProblemEditor(QWidget):
         self.statement_editor.setStyleSheet(f"QPlainTextEdit {{font-family:'{family}'; font-size:{preferences['font_size']}pt;}}")
         self.statement_editor.setTabStopDistance(QFontMetricsF(font).horizontalAdvance(" ") * preferences["tab_size"])
 
-    def mark_modified(self):
+    def mark_modified(self, refresh_counts=True):
         if self.loading:
             return
         self.revision += 1
         self.state_document.setModified(True)
-        self.update_counts()
+        if refresh_counts:
+            self.update_counts()
         self.changed.emit()
 
     def markdown_changed(self):
         value = self.statement_editor.toPlainText()
         if value != self.draft.document["statement_md"]:
             self.draft.document["statement_md"] = value
-            self.mark_modified(); self.preview_timer.start()
+            self.mark_modified(refresh_counts=False); self.preview_timer.start()
 
     def update_preview(self):
-        self.preview.show_markdown(self.draft.document["statement_md"], preserve_position=True)
+        self.preview.show_markdown(self.draft.document["statement_md"], hide_title=self.draft.document["title"], preserve_position=True)
+        self.update_counts()
+
+    def show_student_preview(self):
+        if self.student_preview_dialog is not None:
+            self.student_preview_dialog.close()
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Xem trước bản học sinh")
+        dialog.resize(1000, 760)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        layout = QVBoxLayout(dialog)
+        panel = ProblemPanel(dialog)
+        panel.setProperty("previewOnly", True)
+        panel.set_results_external(True)
+        panel.load_problem(student_preview_document(self.draft.document), "Bản soạn hiện tại")
+        panel.set_actions(False, False, False)
+        pending = sum(not self.draft.ready(test) for test in self.draft.tests if test["visibility"] == "sample")
+        if pending:
+            panel.message.setText(f"{pending} ví dụ thiếu Output hoặc Output cũ. Tạo lại Output trước khi xuất.")
+        for widget in (panel.open_button, panel.online_button, panel.focus_button, panel.submit_button, panel.solution_button):
+            widget.hide()
+        for card in panel.samples.cards:
+            card.use_button.hide()
+        panel.submit_hint.setText("Xem trước · chưa xuất file")
+        layout.addWidget(panel, 1)
+        close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        close.button(QDialogButtonBox.StandardButton.Close).setText("Đóng")
+        close.rejected.connect(dialog.close)
+        layout.addWidget(close)
+        dialog.reader = panel
+        self.student_preview_dialog = dialog
+        dialog.finished.connect(lambda _: setattr(self, "student_preview_dialog", None))
+        dialog.open()
 
     def show_io_names(self):
         show = self.io_mode.currentData() != "stdio"
@@ -270,13 +310,18 @@ class ProblemEditor(QWidget):
         self.show_io_names()
         self.update_options_summary()
         self.mark_modified()
+        self.preview_timer.start()
 
     def update_counts(self):
         tests = self.draft.tests
-        ready = sum(self.draft.ready(t) for t in tests)
+        statuses = [self.draft.status(test) for test in tests]
+        ready, missing, stale = (statuses.count(key) for key in ("ready", "missing", "stale"))
         samples = sum(t["visibility"] == "sample" for t in tests)
-        self.readiness.setText("Sẵn sàng xuất" if ready == len(tests) and samples == 3 else "Bản soạn · có thể lưu bất kỳ lúc nào")
-        self.test_summary.setText(f"{len(tests)} test · {ready} Output sẵn sàng · {samples}/3 ví dụ học sinh")
+        issues = self.draft.export_issues()
+        self.readiness.setText("Sẵn sàng xuất MGJ" if not issues else f"Còn {len(issues)} mục cần kiểm tra")
+        self.readiness.setToolTip("\n".join(issues))
+        self.export_button.setToolTip("\n".join(issues) if issues else "Xuất bản học sinh hoặc giáo viên định dạng MGJ")
+        self.test_summary.setText(f"{len(tests)} test · {ready} sẵn sàng · {samples}/3 ví dụ" + (f" · {missing} thiếu Output" if missing else "") + (f" · {stale} Output cũ" if stale else ""))
         self.tests_action.setText(f"Bộ test ({len(tests)})…")
         self.samples_action.setText(f"Test mẫu ({samples}/3)…")
         if self.test_manager:
@@ -389,10 +434,13 @@ class ProblemEditor(QWidget):
         if issues:
             self.notify("\n".join(issues)); return False
         if not path:
-            path, _ = QFileDialog.getSaveFileName(self, "Xuất bản học sinh" if audience == "student" else "Xuất bản giáo viên",
-                                                 self.draft.document["id"] + ("-student.json" if audience == "student" else "-teacher.json"), "JSON (*.json)")
+            titles = {"student": "Xuất bản học sinh", "teacher": "Xuất bản giáo viên", "contest": "Xuất bản luyện tập"}
+            path, _ = QFileDialog.getSaveFileName(self, titles[audience],
+                                                 self.draft.document["id"] + "-" + audience + ".mgj", "MagIDE (*.mgj);;JSON (*.json)")
         if not path:
             return False
+        if Path(path).suffix.lower() not in (".mgj", ".json"):
+            path = str(path) + ".mgj"
         if self.property("filePath") and Path(path).resolve() == Path(self.property("filePath")).resolve():
             self.notify("Chọn tệp khác với bản soạn để giữ lại khả năng chỉnh sửa."); return False
         return self.begin_job(dict(mode="export", document=self.draft.package(), audience=audience, destination=str(path)))
@@ -461,11 +509,12 @@ class ProblemEditor(QWidget):
                 try:
                     if self.pending_revision != self.revision and mode != "preview":
                         raise ValueError("Bản soạn đã đổi trong lúc xử lý. Kết quả staging được giữ; sinh/xuất lại để dùng phiên bản mới.")
+                    limit = MAX_MGJ if mode == "export" and Path(request["destination"]).suffix.lower() == ".mgj" else MAX_JSON
                     with Path(result["artifact_file"]).open("rb") as source:
-                        data = source.read(MAX_JSON + 1)
-                    if len(data) > MAX_JSON:
+                        data = source.read(limit + 1)
+                    if len(data) > limit:
                         raise ValueError("Kết quả vượt 16 MiB.")
-                    artifact = json.loads(data.decode("utf-8"))
+                    artifact = None if mode == "export" else json.loads(data.decode("utf-8"))
                     if mode in ("nocode", "blockly", "file", "answers"):
                         previous = deepcopy(self.draft.payload)
                         try:
@@ -482,7 +531,8 @@ class ProblemEditor(QWidget):
                         self.notify(f"Đã {'cập nhật Output' if mode == 'answers' else 'thêm và lưu nháp'} {result['count']} test.")
                     elif mode == "export":
                         atomic_write(request["destination"], data)
-                        self.notify("Đã xuất " + ("bản học sinh với đúng 3 ví dụ." if request["audience"] == "student" else "bản giáo viên với đầy đủ test và lời giải."))
+                        descriptions = {"student": "bản học sinh với đúng 3 ví dụ.", "teacher": "bản giáo viên với đầy đủ test và lời giải.", "contest": "bản luyện tập có test chấm offline, không kèm lời giải."}
+                        self.notify("Đã xuất " + descriptions[request["audience"]])
                     elif mode == "export_tests":
                         self.notify("Đã lưu bộ .in/.out tại " + artifact["directory"])
                 except (OSError, ValueError, KeyError) as error:

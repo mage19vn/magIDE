@@ -19,6 +19,12 @@ def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def content_revision(owner, target):
+    # Markdown highlighting changes QTextDocument formatting revisions. The
+    # teacher editor tracks actual draft edits separately, including edit/undo.
+    return owner.revision if isinstance(owner, ProblemEditor) else target.document().revision()
+
+
 @dataclass
 class Snapshot:
     owner: object
@@ -39,7 +45,7 @@ def build_context(window, choices):
     cursor = target.textCursor()
     scope = "selection" if cursor.hasSelection() else "full"
     name = "Đề Markdown" if teacher else Path(owner.property("filePath") or "Chưa đặt tên").name
-    snapshot = Snapshot(weakref.ref(owner), weakref.ref(target), source, target.document().revision(), digest(source), name, scope, getattr(owner, "revision", 0))
+    snapshot = Snapshot(weakref.ref(owner), weakref.ref(target), source, content_revision(owner, target), digest(source), name, scope, getattr(owner, "revision", 0))
     context = dict(role="teacher" if teacher else "student")
     if choices.get("document"):
         context["document"] = dict(name=name, language="markdown" if teacher else owner.language,
@@ -132,7 +138,7 @@ def apply_source(window, snapshot, source):
             raise ValueError("Tài liệu gốc đã đóng. Không áp dụng lên tab khác.")
         if target.isReadOnly() or getattr(owner, "busy", False):
             raise ValueError("Tài liệu đang khóa hoặc chạy tác vụ. Đợi hoàn tất trước khi áp dụng.")
-        if target.document().revision() != snapshot.revision or digest(target.toPlainText()) != snapshot.hash:
+        if content_revision(owner, target) != snapshot.revision or digest(target.toPlainText()) != snapshot.hash:
             raise ValueError("Tài liệu đã thay đổi từ lúc gửi. Gửi lại ngữ cảnh mới trước khi sửa.")
         if snapshot.scope != "full":
             raise ValueError("Lượt này chỉ gửi vùng chọn. Bỏ vùng chọn và gửi toàn tài liệu để tạo bản sửa đầy đủ.")

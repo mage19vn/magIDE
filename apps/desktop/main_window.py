@@ -2,6 +2,7 @@ from pathlib import Path
 import codecs
 import hashlib
 import json
+from .package_io import MAX_MGJ, pack, unpack
 import tempfile
 import uuid
 
@@ -13,7 +14,10 @@ from PySide6.QtWidgets import (
     QToolBar, QToolButton, QTreeView, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
+from .toolchains import resolve_tools
 from .core_client import CoreClient
+from .contest_library import ContestLibraryDialog
+from .terminal_ui import TerminalWidget, TerminalTabs
 from .dialogs import FindDialog, ToolchainDialog, tool_defaults
 from .editor import CodeEditor
 from .editor_dialogs import CommandDialog, EditorSettingsDialog, TemplateDialog
@@ -93,6 +97,7 @@ class MainWindow(QMainWindow):
             settings = QSettings("Mage", "MagIDE-PySide6")
             for key in self.tools:
                 self.tools[key] = settings.value("tools/" + key, self.tools[key])
+        self.tools = resolve_tools(self.tools)
         self.panels = {}
         self.panel_buttons = {}
         self.setObjectName("MagIDE")
@@ -139,6 +144,8 @@ class MainWindow(QMainWindow):
         self.action(file_menu, "Tệp mới", self.new_document, QKeySequence.StandardKey.New)
         self.new_problem_action = self.action(file_menu, "Đề mới…", self.new_problem_editor, "Ctrl+Shift+N")
         open_action = self.action(file_menu, "Mở tệp…", self.open_document, QKeySequence.StandardKey.Open)
+        self.open_folder_action = self.action(file_menu, "Mở thư mục…", self.choose_folder, "Ctrl+K, Ctrl+O")
+        self.open_folder_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
         save_action = self.action(file_menu, "Lưu", self.save_document, QKeySequence.StandardKey.Save)
         self.action(file_menu, "Lưu thành…", self.save_as, "Ctrl+Shift+S")
         self.action(file_menu, "Đóng tab", lambda: self.close_tab(self.tabs.currentIndex()), "Ctrl+W")
@@ -205,7 +212,8 @@ class MainWindow(QMainWindow):
         problem_menu.addAction(self.new_problem_action)
         self.action(problem_menu, "Chỉnh sửa bản soạn / gói giáo viên…", self.open_problem_editor)
         problem_menu.addSeparator()
-        self.open_problem_action = self.action(problem_menu, "Mở đề JSON…", self.open_problem, "Ctrl+Alt+O")
+        self.open_problem_action = self.action(problem_menu, "Mở đề MGJ / JSON…", self.open_problem, "Ctrl+Alt+O")
+        self.library_action = self.action(problem_menu, "Thư viện đề / Contest…", self.open_contest_library)
         self.sample_problem_action = self.action(problem_menu, "Mở đề mẫu DZERO27", lambda: self.open_problem(sample_problem_path()))
         self.online_action = self.action(problem_menu, 'Mở DZERO27 trên UniEdu…', self.open_online)
         self.online_action.setIcon(icon('globe'))
@@ -315,6 +323,7 @@ class MainWindow(QMainWindow):
         self.add_panel("output", "Output", output_host)
         self.problem_widget = ProblemPanel()
         self.problem_widget.open_requested.connect(self.open_problem)
+        self.problem_widget.library_requested.connect(self.open_contest_library)
         self.problem_widget.sample_requested.connect(lambda: self.open_problem(sample_problem_path()))
         self.problem_widget.submit_requested.connect(self.submit_code)
         self.problem_widget.online_requested.connect(self.open_online)
@@ -328,7 +337,9 @@ class MainWindow(QMainWindow):
         self.terminal.setFont(self.code_font)
         self.terminal.setMaximumBlockCount(1000)
         self.terminal.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self.add_panel("terminal", "Nhật ký", self.terminal)
+        self.shell_terminal = TerminalWidget(lambda: self.folder_path or Path.home(), lambda: self.tools)
+        self.terminal_tabs = TerminalTabs(self.shell_terminal, self.terminal)
+        self.add_panel("terminal", "Terminal", self.terminal_tabs)
         self.create_debug_panel()
         for panel in self.panels.values():
             view_menu.addAction(panel.toggleViewAction())
@@ -517,6 +528,7 @@ class MainWindow(QMainWindow):
             self._closing = True
         self.autosave_timer.stop()
         if self.online_window:self.online_window.shutdown()
+        self.shell_terminal.shutdown()
         self.core.close()
         self.recovery.close()
         self.session_outputs.cleanup()
@@ -754,7 +766,7 @@ class MainWindow(QMainWindow):
     def configure_tools(self):
         dialog = ToolchainDialog(self.tools, self)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            self.tools = dialog.values()
+            self.tools = resolve_tools(dialog.values())
             if not self.test_mode:
                 settings = QSettings("Mage", "MagIDE-PySide6")
                 for key, value in self.tools.items():
@@ -789,6 +801,10 @@ class MainWindow(QMainWindow):
         self.add_panel("debug", "Debug", host)
         self.panels["debug"].resize(600, 400)
 
+    def show_terminal_log(self):
+        self.terminal_tabs.setCurrentWidget(self.terminal)
+        self.show_panel("terminal")
+
     def show_panel(self, key):
         self.workspace.show(key)
 
@@ -817,15 +833,24 @@ class MainWindow(QMainWindow):
         has_solution = self.problem is not None and bool(self.problem["solutions"])
         self.open_problem_action.setEnabled(can_open)
         self.sample_problem_action.setEnabled(can_open)
+        self.library_action.setEnabled(can_open)
         self.submit_action.setEnabled(can_submit)
         self.solution_action.setEnabled(has_solution)
         self.copy_problem_action.setEnabled(self.problem is not None and not loading)
         self.export_problem_action.setEnabled(self.problem is not None and not loading)
         self.problem_widget.set_actions(can_open, can_submit, has_solution)
 
+    def open_contest_library(self):
+        if not self.library_action.isEnabled():
+            return False
+        dialog = ContestLibraryDialog(self)
+        if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selected_path is not None:
+            return self.open_problem(dialog.selected_path)
+        return False
+
     def open_problem(self, path=None):
         if not path:
-            path, _ = QFileDialog.getOpenFileName(self, "Mở đề offline JSON", "", "Đề MagIDE (*.json)")
+            path, _ = QFileDialog.getOpenFileName(self, "Mở đề offline", "", "Đề MagIDE (*.mgj *.json)")
         if not path:
             return False
         try:
@@ -868,21 +893,25 @@ class MainWindow(QMainWindow):
         if self.problem is None or self.problem_path is None:
             return False
         if not path:
-            name = self.problem["id"] + ("-public.json" if export_public else "-copy.json")
-            path, _ = QFileDialog.getSaveFileName(self, "Xuất đề công khai" if export_public else "Lưu gói đầy đủ", name, "JSON (*.json)")
+            name = self.problem["id"] + ("-public.mgj" if export_public else "-copy.mgj")
+            path, _ = QFileDialog.getSaveFileName(self, "Xuất đề công khai" if export_public else "Lưu gói đầy đủ", name, "MagIDE (*.mgj);;JSON (*.json)")
         if not path:
             return False
+        if Path(path).suffix.lower() not in (".mgj", ".json"):
+            path = str(path) + ".mgj"
         try:
             with self.problem_path.open("rb") as source:
-                data = source.read(16 * 1024 * 1024 + 1)
+                data = source.read(MAX_MGJ + 1)
             if hashlib.sha256(data).hexdigest() != self.problem["file_hash"]:
                 raise ValueError("Tệp đề đã thay đổi. Hãy mở lại đề trước khi lưu/xuất.")
             if export_public:
                 if Path(path).resolve() == self.problem_path.resolve():
                     raise ValueError("Chọn tệp khác để giữ lại gói đầy đủ dùng chấm bài.")
-                write_json(path, public_problem(json.loads(data.decode("utf-8"))))
+                document = public_problem(json.loads(unpack(data, self.core_path, required=self.problem_path.suffix.lower() == ".mgj").decode("utf-8")))
+                data = (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
             else:
-                atomic_write(path, data)
+                data = unpack(data, self.core_path, required=self.problem_path.suffix.lower() == ".mgj")
+            atomic_write(path, pack(data, path, self.core_path))
             self.problem_widget.message.setText("Đã xuất đề công khai (không có lời giải/test ẩn)." if export_public else "Đã lưu bản sao gói đầy đủ.")
             return True
         except (OSError, ValueError) as error:
@@ -973,7 +1002,7 @@ class MainWindow(QMainWindow):
             self.terminal.appendPlainText(str(error))
             self.debugging = False
             self.update_run_actions()
-            self.show_panel("terminal")
+            self.show_terminal_log()
             return
         self.job_editor.setReadOnly(debug)
         self.show_panel("output")
@@ -1069,7 +1098,7 @@ class MainWindow(QMainWindow):
                 self.update_run_actions()
             elif kind == "warning":
                 self.terminal.appendPlainText(result.get("message", "Debugger error"))
-                self.show_panel("terminal")
+                self.show_terminal_log()
         elif event == "finished":
             for stream, decoder in self.decoders.items():
                 self.pending_output[stream].append(decoder.decode(b"", final=True))
@@ -1102,6 +1131,8 @@ class MainWindow(QMainWindow):
                 self.files_dock.raise_()
             self.debug_status.setText("Phiên debug đã kết thúc" if self.debug_status.text() else "F5 bắt đầu debug")
             if status not in ("ok", "cancelled"):
+                if status != "compile_error":
+                    self.terminal_tabs.setCurrentWidget(self.terminal)
                 self.show_panel("compile" if status == "compile_error" else "terminal")
             self.update_run_actions()
 
@@ -1153,7 +1184,7 @@ class MainWindow(QMainWindow):
         row.addWidget(mark)
         row.addWidget(QLabel("Tệp"), 1)
         for name, tooltip, callback in [("plus", "Tệp mới (Ctrl+N)", self.new_document),
-                                        ("folder", "Mở thư mục…", self.choose_folder),
+                                        ("folder", "Mở thư mục… (Ctrl+K, Ctrl+O)", self.choose_folder),
                                         ("refresh", "Về thư mục gốc", lambda: self.file_tree.collapseAll())]:
             button = QToolButton()
             button.setIcon(icon(name))
@@ -1177,11 +1208,11 @@ class MainWindow(QMainWindow):
         self.file_model.setIconProvider(self.file_icons)
         self.file_model.setNameFilterDisables(False)
         self.file_filter.textChanged.connect(lambda text: self.file_model.setNameFilters(["*" + text + "*"] if text else []))
-        root = str(Path.cwd())
-        self.file_model.setRootPath(root)
+        self.folder_path = None
+        self.file_filter.setEnabled(False)
         self.file_tree = QTreeView()
-        self.file_tree.setModel(self.file_model)
-        self.file_tree.setRootIndex(self.file_model.index(root))
+        # Attach the filesystem model only after the user selects a folder.
+        self.file_tree.setModel(None)
         self.file_tree.setHeaderHidden(True)
         for column in range(1, self.file_model.columnCount()):
             self.file_tree.hideColumn(column)
@@ -1193,21 +1224,58 @@ class MainWindow(QMainWindow):
         self.file_tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.file_tree.customContextMenuRequested.connect(self.file_context_menu)
         layout.addWidget(self.file_tree)
+        self.file_tree.hide()
+        self.folder_empty = QWidget()
+        empty = QVBoxLayout(self.folder_empty)
+        empty.setContentsMargins(8, 20, 8, 20)
+        empty.addStretch()
+        hint = QLabel("Chưa mở thư mục.\nCtrl+K, rồi Ctrl+O để chọn thư mục.")
+        hint.setWordWrap(True)
+        hint.setObjectName("readerCaption")
+        empty.addWidget(hint)
+        choose = QPushButton("Mở thư mục…")
+        choose.clicked.connect(self.choose_folder)
+        empty.addWidget(choose)
+        empty.addStretch()
+        layout.addWidget(self.folder_empty, 1)
         self.files_dock.setWidget(host)
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.files_dock)
         view_menu.addAction(self.files_dock.toggleViewAction())
 
     def choose_folder(self):
-        folder = QFileDialog.getExistingDirectory(self, "Chọn thư mục")
-        if folder:
-            self.file_model.setRootPath(folder)
-            self.file_tree.setRootIndex(self.file_model.index(folder))
+        start_directory = str(self.folder_path) if self.folder_path is not None else (
+            QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation)
+            or QStandardPaths.writableLocation(QStandardPaths.StandardLocation.HomeLocation))
+        folder = QFileDialog.getExistingDirectory(self, "Chọn thư mục", start_directory)
+        if not folder:
+            return False
+        path = Path(folder).resolve()
+        if not path.is_dir():
+            self.statusBar().showMessage("Thư mục không còn tồn tại.", 5000)
+            return False
+        root = self.file_model.setRootPath(str(path))
+        self.folder_path = path
+        self.file_tree.setModel(self.file_model)
+        self.file_tree.setRootIndex(root)
+        for column in range(1, self.file_model.columnCount()):
+            self.file_tree.hideColumn(column)
+        self.file_filter.clear()
+        self.file_filter.setEnabled(True)
+        self.folder_empty.hide()
+        self.file_tree.show()
+        self.files_dock.setToolTip(str(path))
+        self.files_dock.show()
+        self.files_dock.raise_()
+        self.statusBar().showMessage("Đã mở thư mục: " + str(path), 5000)
+        return True
 
     def tree_open(self, index):
-        if not self.file_model.isDir(index):
+        if self.folder_path is not None and index.isValid() and not self.file_model.isDir(index):
             self.open_document(self.file_model.filePath(index))
 
     def file_context_menu(self, point):
+        if self.folder_path is None:
+            return
         index = self.file_tree.indexAt(point)
         path = Path(self.file_model.filePath(index)) if index.isValid() else Path(self.file_model.rootPath())
         folder = path if path.is_dir() else path.parent
@@ -1430,7 +1498,7 @@ class MainWindow(QMainWindow):
 
     def open_problem_editor(self, path=None):
         if not path:
-            path, _ = QFileDialog.getOpenFileName(self, "Mở bản soạn hoặc gói đề để chỉnh sửa", "", "JSON (*.json)")
+            path, _ = QFileDialog.getOpenFileName(self, "Mở bản soạn hoặc gói đề để chỉnh sửa", "", "MagIDE (*.mgj *.json)")
         if path:
             return self.open_document(path)
         return False
@@ -1445,6 +1513,11 @@ class MainWindow(QMainWindow):
             owner.handle_job_event("finished", dict(status="system_error", message="Core M3 chưa sẵn sàng hoặc đang bận. Build lại core, kết nối và thử lại."))
             return
         params = dict(request)
+        if request.get("mode") == "export":
+            params["package_encoding"] = "mgj-v2" if Path(request["destination"]).suffix.lower() == ".mgj" else "json"
+            if params["package_encoding"] == "mgj-v2" and "mgj_v2" not in self.core.capabilities:
+                owner.handle_job_event("finished", dict(status="system_error", message="MGJ requires an updated core. Run dev.cmd build and reconnect the core."))
+                return
         params.pop("destination", None)
         params["tools"] = self.tools
         params["artifact_file"] = str(Path(self.session_outputs.name) / ("author-" + uuid.uuid4().hex + ".json"))
@@ -1529,18 +1602,18 @@ class MainWindow(QMainWindow):
                 self.tabs.setCurrentIndex(index)
                 return True
         try:
-            size_limit = 16 * 1024 * 1024 if Path(path).suffix.lower() == ".json" else 5 * 1024 * 1024
+            size_limit = MAX_MGJ if Path(path).suffix.lower() == ".mgj" else 16 * 1024 * 1024 if Path(path).suffix.lower() == ".json" else 5 * 1024 * 1024
             with Path(path).open("rb") as file:
                 data = file.read(size_limit + 1)
             if len(data) > size_limit:
                 raise ValueError(f"Tệp vượt giới hạn {size_limit // (1024 * 1024)} MiB.")
-            text = data.decode("utf-8-sig")
+            text = unpack(data, self.core_path, required=True).decode("utf-8-sig") if Path(path).suffix.lower() == ".mgj" else data.decode("utf-8-sig")
             if "\0" in text:
                 raise ValueError("Tệp có dữ liệu nhị phân, không thể mở trong editor.")
         except (OSError, ValueError) as error:
             QMessageBox.warning(self, "Không mở được tệp UTF-8", str(error))
             return False
-        if Path(path).suffix.lower() == ".json":
+        if Path(path).suffix.lower() in (".json", ".mgj"):
             try:
                 value = json.loads(text)
                 if isinstance(value, dict) and value.get("format") in ("magide.author", "magide.problem"):

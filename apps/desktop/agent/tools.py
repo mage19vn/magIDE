@@ -8,7 +8,7 @@ import uuid
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from .bridge import apply_source, digest, generator_settings
+from .bridge import apply_source, content_revision, digest, generator_settings
 from ..author_model import MAX_JSON, ProblemDraft
 from ..problem_editor import ProblemEditor
 
@@ -78,7 +78,7 @@ class ToolDispatcher(QObject):
         try:
             if not owner or not target or self.window.tabs.indexOf(owner) < 0:
                 raise ValueError("Tài liệu gốc đã đóng.")
-            if digest(target.toPlainText()) != snapshot.hash or target.document().revision() != snapshot.revision:
+            if digest(target.toPlainText()) != snapshot.hash or content_revision(owner, target) != snapshot.revision:
                 raise ValueError("Tài liệu đã đổi ngoài Agent; gửi lại ngữ cảnh mới.")
             if teacher and (not isinstance(owner, ProblemEditor) or owner.revision != snapshot.owner_revision):
                 raise ValueError("Bản soạn đã đổi hoặc không phải tab giáo viên.")
@@ -203,7 +203,7 @@ class ToolDispatcher(QObject):
                 if owner.test_manager: owner.test_manager.refresh()
                 batch["committed"] = True
             source = target.toPlainText()
-            updated = replace(snapshot, source=source, hash=digest(source), revision=target.document().revision(), owner_revision=getattr(owner, "revision", 0))
+            updated = replace(snapshot, source=source, hash=digest(source), revision=content_revision(owner, target), owner_revision=getattr(owner, "revision", 0))
             self.snapshots[run["id"]] = updated
             self.gam.run_snapshots[run["id"]] = updated
             if "document" in run["context"]:

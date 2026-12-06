@@ -1,13 +1,13 @@
 # MagIDE — PySide6 + Rust
 
-**[Tải bộ cài MagIDE 0.8.1 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.8.1/MagIDE-Setup-0.8.1-windows-x64.exe)**
-· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.8.1)
+**[Tải bộ cài MagIDE 0.9.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.9.0/MagIDE-Setup-0.9.0-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.9.0)
 
 Tải EXE rồi mở để cài đặt theo tài khoản Windows. Không cần cài Python hoặc Rust để
 mở ứng dụng. Các bản 0.7.2 trở về trước cần cài bản này một lần để nhận updater.
 Các lần sau có thể kiểm tra tại **Trợ giúp → Kiểm tra cập nhật…**.
 
-**Cập nhật tự động / 0.8.1:** phát hành bộ cài Windows theo tài khoản người dùng,
+**Cập nhật tự động / 0.9.0:** phát hành bộ cài Windows theo tài khoản người dùng,
 kiểm tra phiên bản từ `mage19vn/magIDE` trên GitHub Releases và nút **Update** để tải,
 xác minh SHA-256, cài nâng cấp rồi mở lại. Menu **Trợ giúp → Kiểm tra cập nhật…**;
 có thể tắt tự kiểm tra. Bản cũ cần cài bộ cài mới một lần.
@@ -324,3 +324,29 @@ không cố định trong nhóm Công cụ. Chi tiết tương tác/vòng đời
 AG1 dự kiến cho người dùng tự thêm nhiều AI/model/endpoint, chọn một AI, hỏi nhiều AI rồi tổng hợp hoặc phân vai; Gam là đầu mối chat chung, kết quả chạy/test vẫn qua Core thật. Luồng cấu hình và lộ trình nằm ở mục 7–9 của kế hoạch, chưa triển khai trong app.
 
 M4.7 đã thêm **Gam**: ba ngoại hình mới có animation/mây bay, pet kéo thả/chat nổi, nhiều AI và não native tool. Hỗ trợ Chat Completions/Responses/Claude Messages/Ollama; tự đọc ngữ cảnh, đề xuất sửa để duyệt, chạy Core, staging/kiểm chứng test NoCode/file/Blockly rồi duyệt lưu lô. **Ctrl+Alt+G** mở chat; cài đặt tại **Cài đặt → Gam & AI**. Bản portable mới nhất: `dist/MagIDE-m47/MagIDE.exe`. Xem [hướng dẫn](docs/gam.md), [báo cáo](docs/reports/M4.7.md), [preview animation offline](docs/design/gam/preview.html). Cần tự thêm AI/model/API key để dùng dịch vụ thật; các kiểm tra hiện dùng HTTP fixture và Core thật.
+
+### C++17: program not found
+
+C++17 requires an installed MinGW-w64 compiler (`g++.exe`). The app resolves tools from PATH, toolchains beside the portable app (`toolchains/mingw64/bin`, `mingw64/bin`, `mingw/bin`), and common Windows MinGW/MSYS2 locations. Explicit custom tool paths remain authoritative. If a tool cannot start, the result identifies its path and phase; select the installed compiler in Run > Configure tools (Chạy > Cấu hình công cụ). Compiler DLLs are resolved from the compiler directory for Run, Debug, Judge and author jobs. The portable build does not bundle MinGW by default.
+
+### MGJ problem packages
+
+Problem exports now default to `.mgj`, using the Rust two-line delta-position codec with decoding and integrity checks. Legacy JSON remains supported. See [MGJ format, authoring and DZERO27 verification](docs/mgj.md). Example: [student package](examples/problems/DZERO27-student.mgj), [teacher package](examples/problems/DZERO27-teacher.mgj).
+
+### Thư viện đề/contest đi kèm ứng dụng
+
+Người dùng mở **Bài toán → Thư viện đề / Contest…** để chọn đề có sẵn và luyện tập offline.
+Các bộ trong `examples/contests` được đóng gói cùng ứng dụng; hiện có DZERO27 với 135 test.
+Xem [cách thêm contest cho bản release](docs/bundled-contests.md).
+
+### Mở thư mục làm việc
+
+Ứng dụng khởi động với cây tệp trống, chưa chọn thư mục. Dùng **Tệp → Mở thư mục…**
+hoặc nhấn **Ctrl+K**, rồi **Ctrl+O** để chọn. Hộp chọn lần đầu bắt đầu ở Documents;
+ứng dụng không tự dùng thư mục chứa EXE làm thư mục làm việc. Hủy hộp chọn giữ nguyên trạng thái hiện tại.
+
+### Terminal tương tác
+
+Mở **Hiển thị → Terminal** hoặc **Ctrl+`** để dùng PowerShell/CMD, nhập stdin cho chương trình,
+Ctrl+C, copy/paste và màu ANSI. Tab **Nhật ký** riêng giữ thông báo Run/chấm bài.
+Xem [hướng dẫn terminal](docs/terminal.md).

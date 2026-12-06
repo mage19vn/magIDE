@@ -1,3 +1,3 @@
 """Single version source for the UI, installer and release workflow."""
 
-APP_VERSION = "0.8.1"
+APP_VERSION = "0.9.0"

@@ -254,7 +254,7 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(result["status"], "ok", result)
         folder = Path(raw["directory"])
         self.assertEqual((folder / "t0.in").read_bytes(), b"0\n")
-        self.assertTrue((folder / "problem.json").exists())
+        self.assertTrue((folder / "problem.mgj").exists())
         document["tests"][0]["answer_origin"]["input_hash"] = "bad"
         result, data, _ = self.request(mode="export", audience="teacher", document=document)
         self.assertEqual(result["status"], "data_error")

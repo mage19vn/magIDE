@@ -138,6 +138,10 @@ def core_tests(core):
         assert result["status"] == "ok" and output.replace(b"\r\n", b"\n") == b"5\n", (result, output)
         result, output = run('#include <iostream>\nint main(){long a,b; std::cin>>a>>b; std::cout<<a+b<<"\\n";}\n', "cpp", "4 7\n")
         assert result["status"] == "ok" and output.replace(b"\r\n", b"\n") == b"11\n", (result, output)
+        result, _ = run("int main(){}", "cpp", tools={"cpp": "magide-missing-g++"})
+        assert result["status"] == "system_error", result
+        assert "magide-missing-g++" in result["message"] and "compile" in result["message"], result
+        assert "MinGW" in result["message"], result
         for source, language, expected, options in [
             ("this is invalid c++", "cpp", "compile_error", {}),
             ("raise ValueError('expected')", "python", "runtime_error", {}),

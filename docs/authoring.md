@@ -24,8 +24,8 @@ Build core bằng `dev.cmd build`, mở ứng dụng với `dev.cmd run`. Chọn
 6. Cần **đúng 3 ví dụ** trước khi xuất. Ngoài popup nhập mẫu, vẫn chọn được test có sẵn
    bằng checkbox trong bảng; bỏ chọn một ví dụ trước khi chọn ví dụ thay thế.
    Nhập cặp file có thể tự chọn cho đủ 3; giáo viên nên kiểm tra và chọn ví dụ ngắn, dễ hiểu.
-7. **Xuất JSON… → Bản học sinh** hoặc **Bản giáo viên**. Gói giáo viên mở bằng
-   **Bài toán → Mở đề JSON…** để dùng luồng nộp/chấm offline M2.
+7. **Xuất MGJ… → Bản học sinh** hoặc **Bản giáo viên**. Gói giáo viên mở bằng
+   **Bài toán → Mở đề MGJ / JSON…** để dùng luồng nộp/chấm offline M2.
 
 **Ctrl+S / Lưu bản soạn** lưu `*.magide.json`, kể cả khi còn thiếu test/Output.
 Tự lưu mặc định sau 1 giây; tab chưa đặt tên được giữ trong recovery. Bản soạn giữ Markdown,
@@ -162,9 +162,9 @@ hoặc thư mục phụ thuộc. Cấu hình compiler/interpreter tại **Chạy
   Dừng không thêm một phần lô. Nếu bản soạn đổi trong lúc chạy, kết quả không ghi đè phiên mới.
 - Lỗi compiler/runtime có chẩn đoán giới hạn 4096 byte. Giới hạn chạy generator/reference
   mặc định 3 giây/lần, đổi 1–60 giây trong popup; giới hạn chấm là thiết lập riêng của đề.
-- **Lưu bộ .in/.out…** tạo thư mục mới chứa toàn bộ cặp cùng `problem.json`, không ghi đè thư mục cũ.
+- **Lưu bộ .in/.out…** tạo thư mục mới chứa toàn bộ cặp cùng `problem.mgj`, không ghi đè thư mục cũ.
 
-## Hai loại JSON xuất
+## Hai loại gói MGJ xuất
 
 | Nội dung | Học sinh | Giáo viên |
 | --- | --- | --- |
@@ -174,7 +174,7 @@ hoặc thư mục phụ thuộc. Cấu hình compiler/interpreter tại **Chạy
 | M2 | Đọc đề, sao chép/thử ví dụ qua Chạy | Nộp/chấm đầy đủ offline |
 
 Cả hai phải có đúng 3 mẫu và mọi test đủ Output hiện hành trước khi xuất. Rust validate lại;
-đích JSON ghi bằng `QSaveFile`. Bản học sinh `kind=statement`, `solutions=[]`, bỏ metadata tác giả
+đích MGJ ghi bằng `QSaveFile`. Bản học sinh `kind=statement`, `solutions=[]`, bỏ metadata tác giả
 và test ẩn theo allowlist. Bản giáo viên `kind=judge` tự chứa, không cần chạy generator để chấm.
 Muốn chỉnh sửa hoặc gửi code generator cho người khác, dùng bản soạn/giáo viên.
 
@@ -210,3 +210,13 @@ Bộ nhớ theo đề là thông tin, chưa chấm MLE; runner cục bộ chưa 
 [bộ test](screenshots/m3-tests.png), [nhập mẫu thủ công](screenshots/m3-manual-samples.png),
 [tính chất số](screenshots/m3-nocode-numeric.png), [cấu trúc nâng cao](screenshots/m3-nocode-advanced.png),
 [nhập cận BigNum](screenshots/m3-bignum-field.png).
+
+MGJ is the default export format. Legacy JSON remains readable/exportable. See [MGJ format and DZERO27 checks](mgj.md).
+
+## Xem trước học sinh và soạn Markdown
+
+- **Xem bản học sinh** mở cửa sổ dùng cùng trình đọc với học sinh: nội dung đề, mục lục, cỡ chữ và ví dụ công khai. Lời giải, cấu hình sinh và test riêng được loại khỏi dữ liệu xem trước.
+- Ví dụ lớn chỉ hiện tối đa 4096 byte; bản xem bị thu gọn không cho sao chép Input/Output thiếu. Ví dụ thiếu hoặc có Output cũ được cảnh báo trước khi xuất.
+- Nguồn Markdown có tô màu tiêu đề, link, mã nội tuyến và khối mã. Xem trước cập nhật sau 250 ms, giữ vị trí đọc, không sửa nội dung nguồn khi đổi theme/cỡ chữ.
+- Khung xem trước giáo viên dùng cùng mục lục và điều chỉnh cỡ chữ với học sinh. Tên tệp Input/Output được hiện rõ trong thông tin đề khi dùng chế độ tệp.
+- Tài liệu Markdown đã phân tích được tái dùng khi nội dung không đổi; đổi cỡ chữ/theme chỉ cập nhật định dạng. Các lượt gõ liên tiếp được gộp trước khi tính lại trạng thái xuất.

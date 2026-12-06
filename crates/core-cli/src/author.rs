@@ -3,7 +3,7 @@ use crate::{
     digest::sha256,
     generator::Config,
     problem::{preview, Problem, MAX_PACKAGE},
-    runner::{supervise, tool, Policy, Workspace},
+    runner::{add_tool_path, supervise, tool, Policy, Workspace},
     EventSink,
 };
 use serde_json::{json, Value};
@@ -81,6 +81,9 @@ fn artifact(path: &str, value: &Value) -> Result<()> {
             "Dữ liệu vượt 16 MiB; giảm số lượng/kích thước test.",
         ));
     }
+    artifact_data(path, &data)
+}
+fn artifact_data(path: &str, data: &[u8]) -> Result<()> {
     let target = Path::new(path);
     if target.exists() {
         return Err(invalid(
@@ -250,7 +253,9 @@ fn prepare(
 impl Prepared {
     fn command(&self) -> Command {
         if self.cpp {
-            Command::new(&self.executable)
+            let mut command = Command::new(&self.executable);
+            add_tool_path(&mut command, &self.interpreter);
+            command
         } else {
             let mut c = Command::new(&self.interpreter);
             c.arg("-u").arg(&self.source);
@@ -563,7 +568,7 @@ pub fn export_document(document: Value, audience: &str) -> std::result::Result<V
     if audience == "teacher" {
         return Ok(problem.document);
     }
-    if audience != "student" {
+    if audience != "student" && audience != "contest" {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "Loại bản xuất không hợp lệ.",
@@ -594,6 +599,13 @@ pub fn export_document(document: Value, audience: &str) -> std::result::Result<V
             |t| json!({"id":t["id"],"input":t["input"],"answer":t["answer"],"visibility":"sample"})
         )
         .collect::<Vec<_>>());
+    if audience == "contest" {
+        public["kind"] = json!("judge");
+        public["audience"] = json!("contest");
+        public["tests"] = json!(d["tests"].as_array().unwrap().iter().map(|test| {
+            json!({"id":test["id"],"input":test["input"],"answer":test["answer"],"visibility":test["visibility"]})
+        }).collect::<Vec<_>>());
+    }
     Ok(Problem::validate(public)?.document)
 }
 fn validate_inputs(
@@ -746,8 +758,8 @@ fn execute(
             );
         }
         fs::write(
-            staging.0.join("problem.json"),
-            serde_json::to_vec_pretty(&document).map_err(io::Error::other)?,
+            staging.0.join("problem.mgj"),
+            crate::mgj::encode(&serde_json::to_vec(&document).map_err(io::Error::other)?)?,
         )?;
         cancelled(cancel)?;
         fs::rename(&staging.0, &destination)?;
@@ -768,7 +780,22 @@ fn execute(
             controls,
         )?;
         cancelled(cancel)?;
-        artifact(artifact_file, &document)?;
+        let encoded = params["package_encoding"] == "mgj-v2"
+            || params["package_encoding"] == "mgj-v1"
+            || crate::mgj::is_mgj(Path::new(
+                params["destination"].as_str().unwrap_or("problem.json"),
+            ));
+        if encoded {
+            let data = serde_json::to_vec(&document).map_err(io::Error::other)?;
+            let data = if params["package_encoding"] == "mgj-v1" {
+                crate::mgj::encode_v1(&data)?
+            } else {
+                crate::mgj::encode(&data)?
+            };
+            artifact_data(artifact_file, &data)?;
+        } else {
+            artifact(artifact_file, &document)?;
+        }
         return Ok(
             json!({"kind":"author","status":"ok","artifact_file":artifact_file,"mode":mode,"count":document["tests"].as_array().unwrap().len()}),
         );
@@ -887,10 +914,18 @@ fn execute(
     validate_inputs(params, root, &mut tests, timeout, sink, cancel, controls)?;
     if mode == "preview" {
         cancelled(cancel)?;
-        let previews:Vec<_>=tests.iter().map(|t|json!({"id":t["id"],"input":preview(t["input"].as_str().unwrap().as_bytes()),"bytes":t["input"].as_str().unwrap().len(),"provenance":t["provenance"],"blockly":t.get("blockly_preview")})).collect();
+        let mut input_hashes = HashSet::new();
+        let mut duplicate_inputs = 0usize;
+        let previews: Vec<_> = tests.iter().map(|test| {
+            let input = test["input"].as_str().unwrap().as_bytes();
+            let hash = sha256(input);
+            if !input_hashes.insert(hash.clone()) { duplicate_inputs += 1; }
+            json!({"id":test["id"],"input":preview(input),"bytes":input.len(),"input_hash":hash,"provenance":test["provenance"],"blockly":test.get("blockly_preview")})
+        }).collect();
+        let preview_count = previews.len();
         artifact(artifact_file, &json!({"tests":tests}))?;
         return Ok(
-            json!({"kind":"author","status":"ok","mode":mode,"artifact_file":artifact_file,"previews":previews,"count":total}),
+            json!({"kind":"author","status":"ok","mode":mode,"artifact_file":artifact_file,"previews":previews,"count":total,"preview_count":preview_count,"duplicate_inputs":duplicate_inputs}),
         );
     }
     if mode != "answers" {
@@ -968,6 +1003,14 @@ mod tests {
     fn student_export_is_exactly_three_and_allowlisted() {
         let mut d = json!({"format":"magide.problem","schema_version":1,"kind":"judge","id":"sum","title":"Sum","statement_md":"Sum","languages":["python"],"limits":{"wall_ms":1000,"memory_mib":256,"output_bytes":1024},"checker":{"type":"tokens","version":1},"io":{"mode":"stdio"},"solutions":[{"language":"python","source":"print(1)"}],"tests":[],"generator":{"seed":7},"authoring":{"secret":"hidden"}});
         d["tests"]=json!((0..5).map(|i|json!({"id":format!("t{i}"),"input":"","answer":"","visibility":if i<3{"sample"}else{"private"},"provenance":{"secret":"x"}})).collect::<Vec<_>>());
+        let contest = export_document(d.clone(), "contest").unwrap();
+        assert_eq!(contest["kind"], "judge");
+        assert_eq!(contest["audience"], "contest");
+        assert_eq!(contest["solutions"], json!([]));
+        assert_eq!(contest["tests"].as_array().unwrap().len(), 5);
+        assert!(contest.get("authoring").is_none());
+        assert!(contest.get("generator").is_none());
+        assert!(contest["tests"][4].get("provenance").is_none());
         let student = export_document(d.clone(), "student").unwrap();
         assert_eq!(student["tests"].as_array().unwrap().len(), 3);
         assert_eq!(student["solutions"], json!([]));
