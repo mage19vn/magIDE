@@ -3,7 +3,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QThread, Signal, QSize, QRectF
 from PySide6.QtGui import QColor, QFont, QPen
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialogButtonBox, QFileDialog,
     QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QPlainTextEdit, QProgressBar, QPushButton, QSpinBox, QSplitter, QStackedWidget,
     QVBoxLayout, QWidget, QStyledItemDelegate, QStyle)
@@ -12,6 +12,9 @@ from .contest_package import ContestPackage, encode_contest, read_problem, _chec
 from .problem_ui import atomic_write
 from .theme_tokens import colors, events
 from .difficulty import add_star_options, stars_text, matches_stars
+
+
+from .window_controls import AppDialog as QDialog
 
 
 class ContestTask(QThread):

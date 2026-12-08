@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings,QStandardPaths,QTimer,Qt,Signal,QUrl
 from PySide6.QtGui import QKeySequence,QShortcut
-from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QDialog,QFrame,QHBoxLayout,QLabel,QLineEdit,
+from PySide6.QtWidgets import (QApplication,QCheckBox,QComboBox,QFrame,QHBoxLayout,QLabel,QLineEdit,
     QMenu,QPushButton,QProgressBar,QStackedWidget,QToolButton,QVBoxLayout,QWidget)
 from ..editor import CodeEditor
 from ..icons import icon
@@ -12,12 +12,16 @@ from ..statement_view import NoticeLabel
 from .catalog import DZERO27,allowed_page
 from shiboken6 import isValid
 
+from ..window_controls import AppDialog as QDialog
+
+
 class OnlineWindow(QDialog):
     visibility_changed=Signal(bool)
     def __init__(self,main,problem=DZERO27,settings=None,session_root=None):
         super().__init__(main,Qt.WindowType.Tool|Qt.WindowType.WindowTitleHint|Qt.WindowType.WindowSystemMenuHint|Qt.WindowType.WindowCloseButtonHint|Qt.WindowType.WindowMaximizeButtonHint)
         self.main=main;self.problem=problem;self.settings=settings or QSettings('Mage','MagIDE-PySide6')
         self.session_root=Path(session_root)if session_root else Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))/'online'/'uniedu'
+        self.setProperty('popupInitialZoom',round(self.zoom_factor()*100))
         self.host=None;self.closing=False;self.resetting=False;self.selected_editor=None;self.copied=None;self.submit_url=None;self._sources_key=None;self.session_notice=''
         self.setObjectName('onlineWindow');self.setWindowTitle('Nộp online · UniEdu · '+problem.title);self.setMinimumSize(640,500)
         area=self.screen().availableGeometry();self.resize(min(1120,area.width()-50),min(860,area.height()-60))
@@ -29,6 +33,7 @@ class OnlineWindow(QDialog):
         badge=QLabel(problem.title);badge.setObjectName('problemCode');row.addWidget(badge);row.addStretch()
         self.compact=QToolButton();self.compact.setIcon(icon('minus'));self.compact.setToolTip('Thu về icon Online');self.compact.setAccessibleName('Thu nhỏ cửa sổ online');self.compact.clicked.connect(self.hide);row.addWidget(self.compact)
         self.expand=QToolButton();self.expand.setIcon(icon('expand'));self.expand.setToolTip('Mở rộng · F11');self.expand.setAccessibleName('Mở rộng cửa sổ online');self.expand.clicked.connect(self.toggle_maximized);row.addWidget(self.expand)
+        self.popup_toolbar_layout=row
         self.session_menu=QToolButton();self.session_menu.setIcon(icon('settings'));self.session_menu.setToolTip('Phiên website và cỡ trang');self.session_menu.setAccessibleName('Cài đặt phiên website');self.session_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu=QMenu(self.session_menu);self.remember_action=menu.addAction('Ghi nhớ đăng nhập');self.remember_action.setCheckable(True);self.remember_action.setChecked(str(self.settings.value('online/remember',False)).lower()=='true');self.remember_action.toggled.connect(self.remember_changed)
         self.clear_action=menu.addAction('Xóa đăng nhập và cache trên máy này',self.clear_session);menu.addSeparator()
@@ -101,7 +106,10 @@ class OnlineWindow(QDialog):
         except(ValueError,TypeError):return 1
     def zoom(self,delta=0,reset=False):
         value=1 if reset else max(.5,min(2,self.zoom_factor()+delta));self.settings.setValue('online/zoom',value)
-        if self.host:self.host.view.setZoomFactor(value)
+        if self.popup_controls is not None:self.popup_controls.set_zoom(round(value*100))
+        elif self.host:self.host.view.setZoomFactor(value)
+    def popup_zoom_changed(self,percent):
+        self.settings.setValue('online/zoom',percent/100)
     def remember_changed(self,value):
         self.settings.setValue('online/remember',value);self.settings.sync()
         self.update_session_status()
@@ -209,6 +217,9 @@ class OnlineWindow(QDialog):
             self.resetting=False;self.set_session_controls(True);self.submit_url=None;self.submit_button.setEnabled(False);self.session_notice='Đã xóa phiên website. Đăng nhập lại trên UniEdu khi cần.';self.create_host()
         self.release_host(lambda:QTimer.singleShot(0,self,clear))
     def toggle_maximized(self):
+        if self.popup_controls is not None:
+            self.popup_controls.toggle_maximized()
+            return
         if self.isMaximized():self.showNormal();self.expand.setIcon(icon('expand'))
         else:self.showMaximized();self.expand.setIcon(icon('collapse'))
     def keyPressEvent(self,event):

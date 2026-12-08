@@ -5,7 +5,7 @@ import uuid
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFontComboBox, QFormLayout,
+    QCheckBox, QComboBox, QDialogButtonBox, QFontComboBox, QFormLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
     QPushButton, QRadioButton, QSpinBox, QSplitter, QTabWidget, QVBoxLayout, QWidget,
 )
@@ -13,6 +13,9 @@ from PySide6.QtWidgets import (
 from .editor import CodeEditor
 from .icons import icon
 from .preferences import BUILTIN_TEMPLATES, DEFAULTS
+
+
+from .window_controls import AppDialog as QDialog
 
 
 class EditorSettingsDialog(QDialog):

@@ -179,7 +179,7 @@ class MarkdownView(QTextBrowser):
         self.update_active_heading()
 
     def set_text_size(self, value):
-        value = max(10, min(18, value))
+        value = max(8, min(36, value))
         if value == self.text_size:
             return
         bar = self.verticalScrollBar()

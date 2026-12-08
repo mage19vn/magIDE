@@ -7,7 +7,7 @@ import sys
 from PySide6.QtCore import QAbstractTableModel, QIODevice, QModelIndex, QSaveFile, Qt, Signal
 from PySide6.QtGui import QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QDialog, QDockWidget, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
+    QAbstractItemView, QComboBox, QDockWidget, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
     QLabel, QMenu, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QSplitter, QStackedWidget, QTabWidget,
     QTableView, QToolButton, QVBoxLayout, QWidget,
 )
@@ -17,6 +17,9 @@ from .icons import icon
 from .difficulty import stars_text
 from .theme_tokens import colors
 from .statement_view import ExamplesPage, MarkdownView, NoticeLabel, ReaderPage
+
+
+from .window_controls import AppDialog as QDialog
 
 
 def sample_problem_path():

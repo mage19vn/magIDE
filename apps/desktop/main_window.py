@@ -9,7 +9,7 @@ import uuid
 from PySide6.QtCore import QByteArray, QEvent, QIODevice, QPoint, QSaveFile, QSettings, QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QFontDatabase, QKeySequence, QTextCursor
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QDockWidget, QDoubleSpinBox, QFileDialog, QFileSystemModel, QFrame, QHBoxLayout, QLabel,
+    QApplication, QComboBox, QDockWidget, QDoubleSpinBox, QFileDialog, QFileSystemModel, QFrame, QHBoxLayout, QLabel,
     QInputDialog, QLineEdit, QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QSizePolicy, QTabWidget, QTextBrowser,
     QToolBar, QToolButton, QTreeView, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
@@ -31,6 +31,10 @@ from .problem_editor import ProblemEditor
 from .author_model import ProblemDraft
 from .theme_tokens import colors, theme_name
 from .panel_launchers import PanelLaunchers
+from .window_controls import PopupControls
+
+
+from .window_controls import AppDialog as QDialog
 
 
 class PanelHeader(QWidget):
@@ -49,6 +53,9 @@ class PanelHeader(QWidget):
         if not self.parentWidget().isFloating():
             event.ignore()
             return
+        if self.parentWidget().isMaximized():
+            event.accept()
+            return
         if self.drag_offset is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self.parentWidget().move(event.globalPosition().toPoint() - self.drag_offset)
         event.accept()
@@ -59,8 +66,7 @@ class PanelHeader(QWidget):
 
     def mouseDoubleClickEvent(self, event):
         host = self.parentWidget()
-        if host.allowedAreas() != Qt.DockWidgetArea.NoDockWidgetArea:
-            host.setFloating(not host.isFloating())
+        host.popup_controls.toggle_maximized()
         event.accept()
 
 
@@ -1381,6 +1387,8 @@ class MainWindow(QMainWindow):
         label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout.addWidget(label)
         layout.addStretch()
+        popup_controls = PopupControls(dock, content)
+        popup_controls.add_buttons(layout)
         compact = QToolButton(header)
         compact.setObjectName("compactPanel")
         compact.setIcon(icon("minus", "#99e9dc"))
@@ -1702,6 +1710,8 @@ class MainWindow(QMainWindow):
             return
         widgets = ([self] if include_window else []) + [dock for dock in [self.files_dock, self.workspace.run_dock, *self.panels.values()] if dock.isFloating()]
         for widget in widgets:
+            if widget.isMaximized() or widget.isMinimized():
+                continue
             if any(screen.availableGeometry().contains(widget.frameGeometry()) for screen in screens):
                 continue
             screen = QApplication.screenAt(widget.frameGeometry().center()) or self.screen() or screens[0]

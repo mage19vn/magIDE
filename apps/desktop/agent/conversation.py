@@ -48,17 +48,30 @@ class Bubble(QWidget):
         self.text.document().documentLayout().documentSizeChanged.connect(self.fit_height)
         self.effect=QGraphicsOpacityEffect(self);self.setGraphicsEffect(self.effect);self.effect.setOpacity(1)
 
+    def set_content_zoom(self, percent):
+        self.popup_zoom = percent
+        if self.entry is not None:
+            self.signature = None
+            self.measured = None
+            self.update_entry(self.entry)
+            self.measure(max(220, self.parentWidget().width()))
+        for widget in (self.name, self.text):
+            widget.setProperty('_popupAppliedZoom', percent)
+
     def update_entry(self, entry):
         self.entry=entry;signature=(entry["who"],entry["text"],entry.get("user",False),tuple(colors().items()))
         if signature==self.signature:return
         self.signature=signature;c=colors();outgoing=entry.get("user",False)
-        self.name.setText(entry["who"]);self.name.setFont(QFont("Segoe UI",8))
+        scale=getattr(self,'popup_zoom',100)/100
+        name_font=QFont("Segoe UI");name_font.setPointSizeF(8*scale)
+        self.name.setText(entry["who"]);self.name.setFont(name_font)
         background=c["accent"] if outgoing else c["raised"]
         foreground="#ffffff" if outgoing else c["text"]
         self.paper.setStyleSheet(f"QFrame#messageBubble{{background:{background};border:0;border-radius:17px;}} QLabel{{color:{foreground};background:transparent;border:0;}} QToolButton{{color:{foreground};background:transparent;border:0;padding:0 2px;}} QToolButton:hover{{background:{c['selection']};border-radius:4px;}}")
         self.text.setStyleSheet(f"QTextBrowser{{background:transparent;color:{foreground};border:0;padding:0;selection-background-color:{c['selection']};}}")
-        self.text.document().setDefaultFont(QFont("Segoe UI",10))
-        self.text.document().setDefaultStyleSheet("pre,code{font-family:Consolas;font-size:12px;} p{margin:0 0 5px;} h1,h2,h3{font-size:14px;}")
+        text_font=QFont("Segoe UI");text_font.setPointSizeF(10*scale)
+        self.text.setFont(text_font);self.text.document().setDefaultFont(text_font)
+        self.text.document().setDefaultStyleSheet("pre,code{font-family:Consolas;font-size:%gpx;} p{margin:0 0 5px;} h1,h2,h3{font-size:%gpx;}" % (12*scale,14*scale))
         content=public_text(entry["text"])
         if outgoing:self.text.setPlainText(content)
         else:self.text.setMarkdown(content)

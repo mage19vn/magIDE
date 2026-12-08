@@ -4,11 +4,14 @@ import tempfile
 
 from shiboken6 import isValid
 from PySide6.QtCore import QObject
-from PySide6.QtWidgets import QDialog, QFileDialog
+from PySide6.QtWidgets import QFileDialog
 
 from .contest_package import load_contest
 from .contest_ui import ContestBuilderDialog, ContestTask, letter
 from .problem_ui import atomic_write
+
+
+from .window_controls import AppDialog as QDialog
 
 
 class ContestController(QObject):

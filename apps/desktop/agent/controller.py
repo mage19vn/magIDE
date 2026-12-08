@@ -8,7 +8,7 @@ import uuid
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QSettings, QStandardPaths, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QMessageBox,
+    QApplication, QComboBox, QHBoxLayout, QLabel, QListWidget, QMessageBox,
     QPlainTextEdit, QPushButton, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -21,6 +21,9 @@ from .tools import ToolDispatcher
 from ..problem_editor import ProblemEditor
 from ..problem_ui import atomic_write
 from ..theme_tokens import events
+
+
+from ..window_controls import AppDialog as QDialog
 
 
 class GamController(QObject):
@@ -205,6 +208,8 @@ class GamController(QObject):
         self.position_chat()
 
     def position_chat(self):
+        if self.chat.isMaximized() or self.chat.isMinimized():
+            return
         screen = QApplication.screenAt(self.pet.geometry().center()) or self.pet.screen()
         area = screen.availableGeometry()
         # Adapt to short screens without losing the composer outside availableGeometry.

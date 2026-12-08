@@ -9,10 +9,13 @@ import re
 import weakref
 
 from PySide6.QtGui import QTextCursor
-from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QPlainTextEdit, QVBoxLayout
+from PySide6.QtWidgets import QDialogButtonBox, QLabel, QPlainTextEdit, QVBoxLayout
 
 from ..problem_editor import ProblemEditor
 from ..problem_ui import public_problem
+
+
+from ..window_controls import AppDialog as QDialog
 
 
 def digest(text):

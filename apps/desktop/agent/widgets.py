@@ -8,15 +8,19 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QBitmap, QColor, QCursor, QFont, QPainter, QPainterPath, QPen, QPixmap, QRegion, QTextCursor
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QFrame, QHBoxLayout, QLabel,
+    QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel,
     QMenu, QPlainTextEdit, QPushButton, QScrollArea, QSizeGrip, QSizePolicy,
     QTextBrowser, QToolButton, QVBoxLayout, QWidget,
 )
 
 from ..theme_tokens import colors, events
+from ..window_controls import PopupControls
 from ..icons import icon
 from .motion import ACTIVITIES, Bounds, Motion, pose_for
 from .conversation import Conversation
+
+
+from ..window_controls import AppDialog as QDialog
 
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets" / "gam"
@@ -314,6 +318,8 @@ class DragHeader(QFrame):
             self.offset = event.globalPosition().toPoint() - self.host.pos()
 
     def mouseMoveEvent(self, event):
+        if self.host.isMaximized():
+            return
         if self.offset is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self.host.move(clamp_position(event.globalPosition().toPoint() - self.offset, self.host.size()))
             self.dragged.emit()
@@ -360,6 +366,8 @@ class ChatWindow(QWidget):
         self.avatar=QLabel();self.avatar.setFixedSize(30,30);self.avatar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents);row.addWidget(self.avatar)
         name = QLabel("Gam"); name.setObjectName("gamName"); name.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         row.addWidget(name); row.addStretch()
+        self.popup_controls = PopupControls(self, surface)
+        self.popup_controls.add_buttons(row)
         for text, tooltip, callback in [("···", "Hội thoại, tác vụ và cài đặt", self.options), ("−", "Thu chat · tác vụ tiếp tục chạy", self.hide)]:
             button = QToolButton(); button.setText(text); button.setToolTip(tooltip); button.clicked.connect(callback); row.addWidget(button)
             if text == "⚙":

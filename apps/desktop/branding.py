@@ -4,7 +4,10 @@ from functools import lru_cache
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon, QPixmap
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
+
+
+from .window_controls import AppDialog as QDialog
 
 
 PANEL_PATH = Path(__file__).resolve().parent / "assets" / "branding" / "magide-panel.png"

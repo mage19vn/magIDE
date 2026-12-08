@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont,QKeySequence,QShortcut
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QFrame,
     QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton,
     QScrollArea, QSpinBox, QSplitter, QStackedWidget, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
@@ -17,6 +17,9 @@ from .math_input import HELP, MathInput, bounded_math
 from .icons import icon
 from .recipe_editor import RecipeDialog
 from .statement_view import NoticeLabel
+
+
+from .window_controls import AppDialog as QDialog
 
 
 class SourceDialog(QDialog):

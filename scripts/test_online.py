@@ -199,6 +199,23 @@ class OnlineTests(unittest.TestCase):
             result=subprocess.run([sys.executable,str(ROOT/'scripts/online_session_probe.py'),action,str(self.root/'process-probe'),self.problem.url],capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=35)
             self.assertEqual(result.returncode,0,result.stderr[-3000:])
             self.assertIn('"status": "ok"',result.stdout)
+    def test_popup_zoom_matches_page_and_existing_window_controls(self):
+        self.window.popup_controls.set_zoom(150)
+        self.assertAlmostEqual(self.window.zoom_factor(),1.5)
+        self.assertAlmostEqual(self.window.host.view.zoomFactor(),1.5)
+        self.window.zoom(-.1)
+        self.assertEqual(self.window.popup_controls.percent,140)
+        self.assertAlmostEqual(self.window.host.view.zoomFactor(),1.4)
+        QTest.keyClick(self.window.host.view,Qt.Key.Key_0,Qt.KeyboardModifier.ControlModifier)
+        self.assertEqual(self.window.popup_controls.percent,100)
+        self.assertAlmostEqual(self.window.host.view.zoomFactor(),1)
+        before=self.window.size()
+        self.window.expand.click();APP.processEvents()
+        self.assertTrue(self.window.isMaximized())
+        QTest.keyClick(self.window.host.view,Qt.Key.Key_Escape);APP.processEvents()
+        self.assertFalse(self.window.isMaximized())
+        self.assertEqual(self.window.size(),before)
+
     def test_window_reused_minimized_and_no_markdown_source(self):
         old=self.window.host;self.window.compact.click();self.assertFalse(self.window.isVisible());self.main.open_online();self.assertIs(self.window.host,old)
         self.main.new_problem_editor();self.window.refresh_sources();self.assertEqual(self.window.sources.count(),2)

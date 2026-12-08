@@ -6,13 +6,16 @@ import uuid
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+    QCheckBox, QComboBox, QDialogButtonBox, QFileDialog, QFormLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QMessageBox, QPushButton,
     QScrollArea, QSpinBox, QTabWidget, QVBoxLayout, QWidget, QMenu,
 )
 
 from .profiles import PRESETS, GROQ_MODEL, GROQ_MODELS, is_groq, validate_profile
 from .network import Transport
+
+
+from ..window_controls import AppDialog as QDialog
 
 
 def note(text):

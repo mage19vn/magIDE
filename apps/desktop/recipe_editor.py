@@ -4,7 +4,7 @@ import re
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QCompleter, QDialog, QFormLayout, QHBoxLayout, QHeaderView,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QCompleter, QFormLayout, QHBoxLayout, QHeaderView,
     QInputDialog, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QSpinBox, QSplitter, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget)
 
@@ -13,6 +13,9 @@ from .author_model import integer_bound_json, normalize_integer_bound
 from .generation_model import apply_input_template, check_references, description, input_template, layout_text, scalar, variables_before, walk
 from .math_input import HELP, MathInput, bounded_math, parse_math
 from .statement_view import NoticeLabel
+
+from .window_controls import AppDialog as QDialog
+
 
 TYPES = [("int", "Số nguyên"), ("array", "Dãy số"), ("string", "Chuỗi"), ("matrix", "Ma trận"),
          ("permutation", "Hoán vị"), ("tree", "Cây"), ("graph", "Đồ thị / DAG"),

@@ -8,7 +8,10 @@ from .toolchains import resolve_tools
 
 from PySide6.QtCore import QProcess, QSettings, QTimer
 from PySide6.QtGui import QTextCursor, QTextDocument
-from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
+from PySide6.QtWidgets import QCheckBox, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
+
+
+from .window_controls import AppDialog as QDialog
 
 
 def tool_defaults():

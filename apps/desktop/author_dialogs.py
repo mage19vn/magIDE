@@ -8,7 +8,7 @@ import uuid
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+    QCheckBox, QComboBox, QDialogButtonBox, QFileDialog, QFormLayout,
     QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
     QPlainTextEdit, QProgressBar, QPushButton, QSpinBox, QSplitter, QStackedWidget,
     QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
@@ -20,6 +20,9 @@ from .author_model import (MAX_INTEGER_TEXT, compact_bound, compare_integer_boun
 from .editor import CodeEditor
 from .statement_view import NoticeLabel
 from .icons import icon
+
+from .window_controls import AppDialog as QDialog
+
 
 PATTERNS = [
     ("random", "Ngẫu nhiên", "Lấy giá trị trong miền đã khai báo."),

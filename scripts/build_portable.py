@@ -15,6 +15,7 @@ DATA=[('apps/desktop/theme.qss','apps/desktop'),('apps/desktop/assets','apps/des
       ('docs/reports/M3.6.md','docs/reports'),('docs/features/M3.6-blockly.md','docs/features'),
       ('docs/online.md','docs'),('docs/reports/M4.1.md','docs/reports'),('docs/features/M4-online-submission.md','docs/features'),
       ('docs/workbench.md','docs'),('docs/reports/M4.2.md','docs/reports'),('docs/reports/M4.3.md','docs/reports'),('docs/reports/M4.4.md','docs/reports'),('docs/reports/M4.5.md','docs/reports'),('docs/reports/M4.6.md','docs/reports'),('docs/features/AG1-agent.md','docs/features'),('docs/features/M4.2-uiux-workbench.md','docs/features')]
+DATA += [('docs/popup-controls.md','docs')]
 DATA += [('docs/mgj.md','docs'),('docs/terminal.md','docs'),('docs/bundled-contests.md','docs'),('docs/contests.md','docs')]
 DATA += [('docs/gam.md', 'docs'), ('docs/reports/M4.7.md', 'docs/reports'),
          ('docs/reports/M4.8.md', 'docs/reports'),

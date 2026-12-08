@@ -4,6 +4,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QDockWidget, QHBoxLayout, QLabel, QPlainTextEdit, QSplitter, QTabWidget, QToolButton, QVBoxLayout, QWidget
 
 from .icons import icon
+from .window_controls import PopupControls
 
 
 class WorkspaceLayout(QObject):
@@ -30,6 +31,20 @@ class WorkspaceLayout(QObject):
         self.run_tabs.setObjectName("runTabs")
         self.run_tabs.setDocumentMode(True)
         self.run_dock.setWidget(self.run_tabs)
+        popup_header = QWidget(self.run_dock)
+        popup_row = QHBoxLayout(popup_header)
+        popup_row.setContentsMargins(6, 3, 4, 3)
+        popup_row.addWidget(QLabel("Chạy thử"))
+        popup_row.addStretch()
+        controls = PopupControls(self.run_dock, self.run_tabs)
+        controls.add_buttons(popup_row)
+        pin = QToolButton(popup_header)
+        pin.setIcon(icon('collapse'))
+        pin.setToolTip('Ghim lại khung Chạy thử')
+        pin.clicked.connect(self.toggle_float)
+        popup_row.addWidget(pin)
+        popup_header.hide()
+        self.run_dock.topLevelChanged.connect(lambda floating: self.run_dock.setTitleBarWidget(popup_header if floating else hidden_title))
         self.io = QSplitter(Qt.Orientation.Horizontal)
         self.io.setChildrenCollapsible(False)
         self.io.installEventFilter(self)

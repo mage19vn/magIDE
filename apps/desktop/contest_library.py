@@ -5,10 +5,13 @@ import re
 import sys
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QLabel, QLineEdit,
                               QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from .difficulty import add_star_options, matches_stars, stars_text, validate_stars
+
+
+from .window_controls import AppDialog as QDialog
 
 
 def library_root():

@@ -14,11 +14,14 @@ from urllib.parse import unquote, urlsplit
 from PySide6.QtCore import QObject, QStandardPaths, Qt, QTimer, QUrl, Signal
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 from PySide6.QtWidgets import (
-    QDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton,
+    QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton,
     QTextBrowser, QVBoxLayout,
 )
 
 from .version import APP_VERSION
+
+from .window_controls import AppDialog as QDialog
+
 
 REPOSITORY = "mage19vn/magIDE"
 LATEST_URL = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"

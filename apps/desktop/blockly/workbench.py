@@ -6,7 +6,7 @@ import re
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import (QCheckBox,QComboBox,QDialog,QFileDialog,QFormLayout,QHBoxLayout,QLabel,
+from PySide6.QtWidgets import (QCheckBox,QComboBox,QFileDialog,QFormLayout,QHBoxLayout,QLabel,
     QListWidget,QListWidgetItem,QMenu,QPlainTextEdit,QPushButton,QScrollArea,QSplitter,QStackedWidget,QTabWidget,QToolButton,QTreeWidget,
     QTreeWidgetItem,QVBoxLayout,QWidget)
 
@@ -20,6 +20,9 @@ from ..statement_view import NoticeLabel
 from .compiler import CompileError, compile_workspace
 from .catalog import BY_TYPE
 from .model import EXAMPLES, check_settings, defaults, example, from_nocode,unsupported_blocks
+
+
+from ..window_controls import AppDialog as QDialog
 
 
 class BlockWorkbench(QWidget):

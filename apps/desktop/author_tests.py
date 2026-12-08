@@ -4,13 +4,16 @@ from copy import deepcopy
 from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, QSortFilterProxyModel, Qt, Signal
 from PySide6.QtGui import QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QDialog, QFileDialog, QHBoxLayout, QHeaderView,
+    QAbstractItemView, QComboBox, QFileDialog, QHBoxLayout, QHeaderView,
     QLabel, QMenu, QPushButton, QTableView, QVBoxLayout,
 )
 
 from .author_dialogs import TestDialog
 from .author_model import import_pairs
 from .statement_view import NoticeLabel
+
+
+from .window_controls import AppDialog as QDialog
 
 
 class TestTableModel(QAbstractTableModel):

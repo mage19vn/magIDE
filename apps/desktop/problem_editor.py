@@ -7,7 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QTimer, Signal, Qt
 from PySide6.QtGui import QFont, QFontMetricsF, QTextDocument
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
+    QCheckBox, QComboBox, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
     QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMenu, QPlainTextEdit, QProgressBar,
     QPushButton, QSizePolicy, QSpinBox, QSplitter, QToolBar, QVBoxLayout, QWidget,
 )
@@ -21,6 +21,9 @@ from .problem_ui import ProblemPanel, atomic_write, student_preview_document
 from .difficulty import add_star_options, stars_text
 from .markdown_source import MarkdownHighlighter
 from .statement_view import ReaderPage, NoticeLabel
+
+
+from .window_controls import AppDialog as QDialog
 
 
 class ProblemEditor(QWidget):
