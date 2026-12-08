@@ -1,0 +1,16 @@
+{
+  "format": "magide.contest",
+  "schema_version": 1,
+  "id": "intro-0-stars",
+  "title": "Khởi động · 0 sao",
+  "description": "Nhập hai số và in tổng: mốc 0 sao của thang độ khó. Làm quen Input/Output trước khi học thuật toán.",
+  "package": "intro.mgc",
+  "problems": [
+    {
+      "id": "SUM2",
+      "title": "Tổng hai số",
+      "file": "SUM2.mgj",
+      "difficulty_stars": 0
+    }
+  ]
+}

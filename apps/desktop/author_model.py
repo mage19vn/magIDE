@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 import re
 import uuid
+from math import isfinite
 from .math_input import normalize_math
+from .difficulty import validate_stars
 
 MAX_JSON = 16 * 1024 * 1024
 MAX_INTEGER_TEXT = 1024 * 1024
@@ -65,7 +67,7 @@ def preset_fields(kind):
 
 
 def default_document():
-    return dict(format="magide.problem", schema_version=1, kind="judge", id="bai_moi", title="Đề mới",
+    return dict(format="magide.problem", schema_version=1, kind="judge", id="bai_moi", title="Đề mới", difficulty_stars=None,
                 statement_md="## Mô tả\n\nViết nội dung bài toán tại đây.\n\n## Input\n\nMô tả dữ liệu vào.\n\n## Output\n\nMô tả kết quả cần in.\n",
                 languages=["cpp", "python"], limits=dict(wall_ms=1000, memory_mib=256, output_bytes=8388608),
                 checker=dict(type="tokens", version=1), io=dict(mode="stdio"), solutions=[], tests=[])
@@ -105,6 +107,7 @@ class ProblemDraft:
         for solution in self.document["solutions"]:
             if not isinstance(solution, dict) or solution.get("language") not in ("cpp", "python") or not isinstance(solution.get("source"), str):
                 raise ValueError("Lời giải trong bản soạn không hợp lệ.")
+        validate_stars(self.document.get("difficulty_stars"))
         self._check_tests(self.tests)
         defaults = ProblemDraft().payload if payload.get("generator_settings") is None else None
         if defaults:
@@ -275,6 +278,10 @@ class ProblemDraft:
             issues.append("Mã bài cần 1–64 chữ không dấu/số/_/-.")
         if not self.document["title"].strip() or not self.document["statement_md"].strip():
             issues.append("Điền tên bài và nội dung Markdown.")
+        if self.document.get("checker", {}).get("type") == "float":
+            tolerances=[self.document["checker"].get(key) for key in ("absolute_tolerance", "relative_tolerance")]
+            if any(type(value) not in (int,float) or not isfinite(value) or not 0 <= value <= 1 for value in tolerances) or not any(tolerances):
+                issues.append("Chấm số thực cần sai số hợp lệ trong 0..1; ít nhất một sai số phải dương.")
         if sum(t["visibility"] == "sample" for t in self.tests) != 3:
             issues.append("Chọn đúng 3 test mẫu trong bảng test.")
         pending = sum(not self.ready(t) for t in self.tests)

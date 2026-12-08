@@ -1,0 +1,160 @@
+{
+  "format": "magide.contest",
+  "schema_version": 1,
+  "id": "mag-bs-25",
+  "title": "Bò và Mây · 25 chuyện MAG_BS",
+  "description": "25 bài chặt nhị phân thông thường, từ 1 đến 3 sao; xen kẽ 5 bài toán cấp 2. Chọn bài để đọc, thử ví dụ và chấm offline.",
+  "package": "MAG_BS.mgc",
+  "problems": [
+    {
+      "id": "MAG_BS01",
+      "title": "Tiệm chuông đầu ngõ Đồi Cỏ",
+      "file": "MAG_BS01.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_BS02",
+      "title": "Bậc thang đủ để treo lá cờ",
+      "file": "MAG_BS02.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_BS03",
+      "title": "Ánh đèn phải sáng hơn nền trời",
+      "file": "MAG_BS03.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_BS04",
+      "title": "Miếng phô mai được ủ lâu nhất",
+      "file": "MAG_BS04.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_BS05",
+      "title": "Chai sữa mới nhất trong cửa hàng",
+      "file": "MAG_BS05.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_BS06",
+      "title": "Chiếc áo khoác vừa túi tiền",
+      "file": "MAG_BS06.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_BS07",
+      "title": "Khu vườn vuông sau tiệm sữa",
+      "file": "MAG_BS07.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS08",
+      "title": "Kiểm kho bánh trước giờ mở cửa",
+      "file": "MAG_BS08.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS09",
+      "title": "Tháp phô mai cho đêm hội",
+      "file": "MAG_BS09.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS10",
+      "title": "Phiếu sao cho các gian hàng",
+      "file": "MAG_BS10.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS11",
+      "title": "Tấm thảm vuông dưới vầng trăng",
+      "file": "MAG_BS11.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS12",
+      "title": "Cuộc hẹn ở trạm nghỉ gần nhất",
+      "file": "MAG_BS12.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS13",
+      "title": "Hàng rào ô vuông ở vườn phô mai",
+      "file": "MAG_BS13.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS14",
+      "title": "Cắt dây treo cờ theo vạch centimét",
+      "file": "MAG_BS14.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS15",
+      "title": "Đơn đặt huy hiệu trước giờ khai hội",
+      "file": "MAG_BS15.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS16",
+      "title": "Khối đèn pha lê và sợi dây phát sáng",
+      "file": "MAG_BS16.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS17",
+      "title": "Đóng gói bánh trước giờ mở quầy",
+      "file": "MAG_BS17.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS18",
+      "title": "Những dải cầu vồng buộc quà",
+      "file": "MAG_BS18.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_BS19",
+      "title": "Lối đi bao quanh vườn phô mai",
+      "file": "MAG_BS19.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_BS20",
+      "title": "Khu vườn hẹp nhất bên tiệm sữa",
+      "file": "MAG_BS20.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_BS21",
+      "title": "Sức chở cho những chuyến xe lên đồi",
+      "file": "MAG_BS21.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_BS22",
+      "title": "Những chiếc chuông không chen tiếng",
+      "file": "MAG_BS22.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_BS23",
+      "title": "Những số hiệu chưa từng được dùng",
+      "file": "MAG_BS23.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_BS24",
+      "title": "Bồn nước cuối cùng trước giờ khai hội",
+      "file": "MAG_BS24.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_BS25",
+      "title": "Ngày hẹn sữa và phô mai",
+      "file": "MAG_BS25.mgj",
+      "difficulty_stars": 3
+    }
+  ]
+}

@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 
 from .editor import CodeEditor
 from .icons import icon
+from .difficulty import stars_text
 from .theme_tokens import colors
 from .statement_view import ExamplesPage, MarkdownView, NoticeLabel, ReaderPage
 
@@ -43,6 +44,8 @@ def public_problem(document):
     """Allowlist public fields so seed/provenance/custom private data stays out."""
     result = {key: deepcopy(document[key]) for key in
               ("format", "schema_version", "id", "title", "statement_md", "languages", "limits", "checker", "io")}
+    if "difficulty_stars" in document:
+        result["difficulty_stars"] = document["difficulty_stars"]
     result.update(kind="statement", solutions=[], tests=[])
     for test in document["tests"]:
         if test["visibility"] == "sample":
@@ -157,6 +160,10 @@ class ProblemPanel(QWidget):
         self.problem_code.setObjectName("problemCode")
         self.problem_code.hide()
         row.addWidget(self.problem_code)
+        self.difficulty_label = QLabel()
+        self.difficulty_label.setObjectName("difficultyStars")
+        self.difficulty_label.setAccessibleName("Độ khó bài toán")
+        self.difficulty_label.hide()
         self.audience_label = QLabel()
         self.audience_label.setObjectName("readerCaption")
         row.addWidget(self.audience_label)
@@ -197,6 +204,7 @@ class ProblemPanel(QWidget):
         self.title.setTextFormat(Qt.TextFormat.PlainText)
         self.title.setMaximumHeight(90)
         heading.addWidget(self.title)
+        heading.addWidget(self.difficulty_label)
         self.limits_line = QLabel()
         self.limits_line.setObjectName("readerCaption")
         self.limits_line.setWordWrap(True)
@@ -352,6 +360,8 @@ class ProblemPanel(QWidget):
 
     def load_problem(self, problem, path):
         self.problem = deepcopy(problem)
+        self.difficulty_label.setText(stars_text(problem.get("difficulty_stars")))
+        self.difficulty_label.show()
         self.online_button.setVisible(not self.property('previewOnly') and problem['id'].casefold()=='dzero27')
         self.audience_label.setText("Đề luyện tập" if problem.get("audience") == "contest" else "Bản học sinh" if problem["kind"] == "statement" else "Bản giáo viên")
         self.solution_button.setVisible(bool(problem["solutions"]))
@@ -365,7 +375,9 @@ class ProblemPanel(QWidget):
         self.focus_button.setEnabled(True)
         limits = problem["limits"]
         languages = " / ".join("C++17" if language == "cpp" else "Python" for language in problem["languages"])
-        checker = "So token" if problem["checker"]["type"] == "tokens" else "So byte chính xác"
+        checker = {"tokens": "So token", "exact": "So byte chính xác", "float": "So số thực theo sai số"}[problem["checker"]["type"]]
+        if problem["checker"]["type"] == "float":
+            checker += f" · abs {problem['checker']['absolute_tolerance']:g} · rel {problem['checker']['relative_tolerance']:g}"
         self.time_value.setText(f"{limits['wall_ms'] / 1000:g} giây / test")
         self.time_value.setToolTip("Thời gian tính cả khởi động chương trình.")
         self.memory_value.setText(f"{limits['memory_mib']} MiB")
@@ -401,7 +413,9 @@ class ProblemPanel(QWidget):
 
     def toggle_focus(self):
         host = self.parentWidget()
-        if not isinstance(host, QDockWidget):
+        while host is not None and not isinstance(host, QDockWidget):
+            host = host.parentWidget()
+        if host is None:
             host = self.window()
         if host.isMaximized():
             self.leave_focus()
@@ -419,7 +433,9 @@ class ProblemPanel(QWidget):
 
     def leave_focus(self):
         host = self.parentWidget()
-        if not isinstance(host, QDockWidget):
+        while host is not None and not isinstance(host, QDockWidget):
+            host = host.parentWidget()
+        if host is None:
             host = self.window()
         if host.isMaximized():
             host.showNormal()

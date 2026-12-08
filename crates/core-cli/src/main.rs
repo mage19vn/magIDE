@@ -126,6 +126,29 @@ fn serve(mut input: impl BufRead) -> io::Result<()> {
 }
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
+        if mode == "--problem-validate" {
+            let result = (|| -> io::Result<()> {
+                let mut data = Vec::new();
+                io::stdin()
+                    .take((mgj::MAX_JSON + 1) as u64)
+                    .read_to_end(&mut data)?;
+                if data.len() > mgj::MAX_JSON {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "Problem exceeds 16 MiB",
+                    ));
+                }
+                let document = serde_json::from_slice(&data)
+                    .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+                problem::Problem::validate(document)?;
+                Ok(())
+            })();
+            if let Err(error) = result {
+                eprintln!("Problem: {error}");
+                std::process::exit(1);
+            }
+            return;
+        }
         if mode == "--mgj-encode" || mode == "--mgj-decode" {
             let result = (|| -> io::Result<()> {
                 let limit = if mode == "--mgj-encode" {

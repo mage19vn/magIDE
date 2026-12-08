@@ -588,6 +588,9 @@ pub fn export_document(document: Value, audience: &str) -> std::result::Result<V
     ] {
         public[key] = d[key].clone();
     }
+    if let Some(stars) = d.get("difficulty_stars") {
+        public["difficulty_stars"] = stars.clone();
+    }
     public["kind"] = json!("statement");
     public["solutions"] = json!([]);
     public["tests"] = json!(d["tests"]

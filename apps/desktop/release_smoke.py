@@ -39,7 +39,14 @@ def start(window,finish):
                 import pyte,winpty
                 assert Path(pyte.__file__).is_file()
                 report["terminal"]={"backend":"ConPTY","shell":"cmd","interactive":True,"pyte_source_present":True}
-                done(True)
+                timer.stop()
+                window.shell_terminal.shutdown()
+                window.core.problem_loaded.disconnect(loaded)
+                from .difficulty_smoke import start as start_difficulty
+                def finish_difficulty(ok,data):
+                    report.update(data)
+                    done(ok)
+                start_difficulty(window,finish_difficulty)
             elif state["sent"] and terminal.session is None:
                 done(False,terminal.status.text())
         except Exception:done(False,traceback.format_exc())

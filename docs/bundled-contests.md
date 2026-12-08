@@ -76,3 +76,7 @@ Thư mục `examples/contests` chỉ dùng để chứa các bộ luyện tập 
 bản soạn và gói giáo viên gốc ở thư mục nguồn riêng của bạn.
 
 Chức năng hiện đã kiểm tra ở local, chưa tạo hoặc đăng tải bản phát hành mới.
+
+## Bộ đề một file .mgc
+
+Có thể tạo/mở/sửa bộ đề trực tiếp trong app qua menu **Bộ đề**. Xem [hướng dẫn Contest .mgc](contests.md).

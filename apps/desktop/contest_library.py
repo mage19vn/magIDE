@@ -5,8 +5,10 @@ import re
 import sys
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit,
                               QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
+
+from .difficulty import add_star_options, matches_stars, stars_text, validate_stars
 
 
 def library_root():
@@ -50,11 +52,18 @@ def read_catalog(root=None):
                 if entry["id"].casefold() in seen:
                     raise ValueError("duplicate problem id")
                 seen.add(entry["id"].casefold())
-                problems.append(dict(id=entry["id"], title=entry["title"], path=path))
+                problems.append(dict(id=entry["id"], title=entry["title"], path=path, difficulty_stars=validate_stars(entry.get("difficulty_stars"))))
             description = value.get("description", "")
             if not isinstance(description,str):
                 raise ValueError("invalid description")
-            contests.append(dict(id=value["id"], title=value["title"], description=description, problems=problems))
+            package = None
+            if value.get("package") is not None:
+                if not isinstance(value["package"], str):
+                    raise ValueError("invalid contest package")
+                package = (directory / value["package"]).resolve()
+                if not package.is_relative_to(directory) or package.suffix.lower() != ".mgc" or not package.is_file():
+                    raise ValueError("missing contest package or path outside directory")
+            contests.append(dict(id=value["id"], title=value["title"], description=description, problems=problems, package=package))
         except (OSError, ValueError, TypeError, AttributeError, RecursionError) as error:
             errors.append(f"{manifest.parent.name}: {error}")
     return contests, errors
@@ -79,20 +88,25 @@ class ContestLibraryDialog(QDialog):
         self.search.setPlaceholderText("Tìm theo tên contest, mã hoặc tên bài…")
         self.search.setAccessibleName("Tìm đề trong thư viện")
         layout.addWidget(self.search)
+        self.star_filter=QComboBox()
+        add_star_options(self.star_filter, filtering=True)
+        self.star_filter.currentIndexChanged.connect(lambda *_:self.filter(self.search.text()))
+        layout.addWidget(self.star_filter)
         self.tree=QTreeWidget()
-        self.tree.setHeaderLabels(["Contest / Bài toán", "Mã bài"])
+        self.tree.setHeaderLabels(["Contest / Bài toán", "Mã bài", "Độ khó"])
         self.tree.setRootIsDecorated(True)
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.tree.setColumnWidth(0,590)
+        self.tree.setColumnWidth(0,440)
         layout.addWidget(self.tree,1)
         for contest in self.contests:
             group=QTreeWidgetItem(self.tree,[f"{contest['title']} ({len(contest['problems'])} đề)", ""])
             group.setData(0,Qt.ItemDataRole.UserRole,contest)
             group.setExpanded(True)
             for problem in contest["problems"]:
-                child=QTreeWidgetItem(group,[problem["title"],problem["id"]])
+                child=QTreeWidgetItem(group,[problem["title"],problem["id"],stars_text(problem.get("difficulty_stars"))])
                 child.setData(0,Qt.ItemDataRole.UserRole,problem["path"])
                 child.setToolTip(0,contest["description"])
+                child.setData(2,Qt.ItemDataRole.UserRole,problem.get("difficulty_stars"))
         self.summary=QLabel()
         self.summary.setTextFormat(Qt.TextFormat.PlainText)
         self.summary.setWordWrap(True)
@@ -130,6 +144,7 @@ class ContestLibraryDialog(QDialog):
             for row in range(group.childCount()):
                 child=group.child(row)
                 matches=query in (contest["title"]+" "+contest["id"]+" "+child.text(0)+" "+child.text(1)).casefold()
+                matches=matches and matches_stars(child.data(2,Qt.ItemDataRole.UserRole),self.star_filter.currentData())
                 child.setHidden(not matches)
                 count+=int(matches)
             group.setHidden(count==0)
@@ -139,10 +154,19 @@ class ContestLibraryDialog(QDialog):
 
     def selection_changed(self, *_):
         item=self.tree.currentItem()
-        self.open_button.setEnabled(item is not None and item.parent() is not None and not item.isHidden() and not item.parent().isHidden())
+        enabled = item is not None and not item.isHidden()
+        group = enabled and item.parent() is None
+        if group:
+            enabled = bool(item.data(0,Qt.ItemDataRole.UserRole).get("package"))
+        elif enabled:
+            enabled = not item.parent().isHidden()
+        self.open_button.setEnabled(enabled)
+        self.open_button.setText("Mở bộ đề" if group else "Mở đề")
 
     def choose(self):
         if not self.open_button.isEnabled():
             return
-        self.selected_path=self.tree.currentItem().data(0,Qt.ItemDataRole.UserRole)
+        item=self.tree.currentItem()
+        data=item.data(0,Qt.ItemDataRole.UserRole)
+        self.selected_path=data["package"] if item.parent() is None else data
         self.accept()

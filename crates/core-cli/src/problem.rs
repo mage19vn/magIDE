@@ -80,6 +80,9 @@ impl Problem {
             return Err(invalid("kind must be judge or statement"));
         }
         identifier(&d["id"])?;
+        if let Some(stars) = d.get("difficulty_stars").filter(|v| !v.is_null()) {
+            limit(stars, "difficulty_stars", 0, 6)?;
+        }
         text(&d["title"], "title", 512, false)?;
         text(&d["statement_md"], "statement_md", 2 * 1024 * 1024, false)?;
         let languages = d["languages"]
@@ -101,10 +104,13 @@ impl Problem {
             8 * 1024 * 1024,
         )?;
         limit(&d["limits"]["memory_mib"], "memory_mib", 1, 65_536)?;
-        if !["tokens", "exact"].contains(&d["checker"]["type"].as_str().unwrap_or(""))
+        if !["tokens", "exact", "float"].contains(&d["checker"]["type"].as_str().unwrap_or(""))
             || d["checker"]["version"].as_u64() != Some(1)
         {
-            return Err(invalid("Unsupported checker (tokens/exact, version 1)"));
+            return Err(invalid("Unsupported checker (tokens/exact/float, version 1)"));
+        }
+        if d["checker"]["type"] == "float" && float_tolerances(&d["checker"]).is_none() {
+            return Err(invalid("Float checker needs finite absolute/relative tolerances in 0..1, not both zero"));
         }
         match d["io"]["mode"].as_str().unwrap_or("") {
             "stdio" => (),
@@ -212,6 +218,37 @@ pub fn check(actual: &[u8], answer: &[u8], kind: &str) -> bool {
     }
 }
 
+fn float_tolerances(config: &Value) -> Option<(f64, f64)> {
+    let absolute = config["absolute_tolerance"].as_f64()?;
+    let relative = config["relative_tolerance"].as_f64()?;
+    if absolute.is_finite() && relative.is_finite()
+        && (0.0..=1.0).contains(&absolute) && (0.0..=1.0).contains(&relative)
+        && (absolute > 0.0 || relative > 0.0) {
+        Some((absolute, relative))
+    } else { None }
+}
+pub fn check_with_config(actual: &[u8], answer: &[u8], config: &Value) -> bool {
+    if config["type"] != "float" {
+        return check(actual, answer, config["type"].as_str().unwrap_or("tokens"));
+    }
+    let Some((absolute, relative)) = float_tolerances(config) else { return false; };
+    let mut actual = actual.split(u8::is_ascii_whitespace).filter(|s| !s.is_empty());
+    let mut answer = answer.split(u8::is_ascii_whitespace).filter(|s| !s.is_empty());
+    loop {
+        match (actual.next(), answer.next()) {
+            (None, None) => return true,
+            (Some(a), Some(b)) => {
+                let parse = |bytes: &[u8]| std::str::from_utf8(bytes).ok()?.parse::<f64>().ok();
+                let (Some(a), Some(b)) = (parse(a), parse(b)) else { return false; };
+                if !a.is_finite() || !b.is_finite() || (a-b).abs() > absolute.max(relative*b.abs()) {
+                    return false;
+                }
+            }
+            _ => return false,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -224,6 +261,29 @@ mod tests {
         let mut d = fixture();
         d["tests"][0].as_object_mut().unwrap().remove("answer");
         assert!(Problem::validate(d).is_err());
+    }
+    #[test]
+    fn difficulty_rating_and_float_checker() {
+        for stars in [json!(0), json!(6), Value::Null] {
+            let mut d = fixture(); d["difficulty_stars"] = stars;
+            assert!(Problem::validate(d).is_ok());
+        }
+        for stars in [json!(-1), json!(7), json!(true), json!(2.5), json!("3")] {
+            let mut d = fixture(); d["difficulty_stars"] = stars;
+            assert!(Problem::validate(d).is_err());
+        }
+        let config = json!({"type":"float","version":1,"absolute_tolerance":0.00001,"relative_tolerance":0});
+        let mut d = fixture(); d["checker"] = config.clone();
+        assert!(Problem::validate(d.clone()).is_ok());
+        assert!(check_with_config(b"1.41421356237\n 0", b"1.414214 0.000000", &config));
+        for bad in [b"1.4143 0".as_slice(), b"NaN 0", b"inf 0", b"1e999 0", b"1.414214", b"1.414214 0 5"] {
+            assert!(!check_with_config(bad, b"1.414214 0.000000", &config));
+        }
+        d["checker"]["absolute_tolerance"] = json!(0);
+        assert!(Problem::validate(d).is_err());
+        let relative = json!({"type":"float","version":1,"absolute_tolerance":0,"relative_tolerance":0.000001});
+        assert!(check_with_config(b"1000000.1", b"1000000", &relative));
+        assert!(!check_with_config(b"1000002", b"1000000", &relative));
     }
     #[test]
     fn checker_semantics() {

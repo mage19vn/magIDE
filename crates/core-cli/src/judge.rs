@@ -1,6 +1,6 @@
 use crate::{
     digest::sha256,
-    problem::{check, preview, Problem},
+    problem::{check_with_config, preview, Problem},
     runner::{add_cpp_include_dir, add_tool_path, supervise, tool, Policy, Workspace},
     EventSink,
 };
@@ -252,10 +252,10 @@ fn execute(
             "output_limit" => "OLE",
             "runtime_error" => "RE",
             "ok" if !missing_file
-                && check(
+                && check_with_config(
                     &actual,
                     test["answer"].as_str().unwrap().as_bytes(),
-                    d["checker"]["type"].as_str().unwrap(),
+                    &d["checker"],
                 ) =>
             {
                 "AC"

@@ -4643,5 +4643,6 @@
       "visibility": "private"
     }
   ],
-  "title": "A + B"
+  "title": "A + B",
+  "difficulty_stars": 0
 }

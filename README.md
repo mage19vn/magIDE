@@ -1,13 +1,13 @@
 # MagIDE — PySide6 + Rust
 
-**[Tải bộ cài MagIDE 0.9.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.9.0/MagIDE-Setup-0.9.0-windows-x64.exe)**
-· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.9.0)
+**[Tải bộ cài MagIDE 0.10.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.10.0/MagIDE-Setup-0.10.0-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.10.0)
 
 Tải EXE rồi mở để cài đặt theo tài khoản Windows. Không cần cài Python hoặc Rust để
 mở ứng dụng. Các bản 0.7.2 trở về trước cần cài bản này một lần để nhận updater.
 Các lần sau có thể kiểm tra tại **Trợ giúp → Kiểm tra cập nhật…**.
 
-**Cập nhật tự động / 0.9.0:** phát hành bộ cài Windows theo tài khoản người dùng,
+**Cập nhật tự động / 0.10.0:** phát hành bộ cài Windows theo tài khoản người dùng,
 kiểm tra phiên bản từ `mage19vn/magIDE` trên GitHub Releases và nút **Update** để tải,
 xác minh SHA-256, cài nâng cấp rồi mở lại. Menu **Trợ giúp → Kiểm tra cập nhật…**;
 có thể tắt tự kiểm tra. Bản cũ cần cài bộ cài mới một lần.
@@ -17,6 +17,10 @@ Xem [hướng dẫn cài đặt, phát hành và cập nhật](docs/auto-update.
 **Gam mới (M4.8 / MagIDE 0.7.1):** chat bong bóng như Bầy Mo, Markdown/code/copy, phần ngữ cảnh thu gọn; đi dưới đáy, cụng cạnh, leo rồi rơi và tùy chọn **Pet đứng yên**. Chưa cấu hình AI thì có sẵn Groq, nhập API key của bạn để dùng. Xem [hướng dẫn Gam](docs/gam.md) và [báo cáo](docs/reports/M4.8.md). Bản chạy mới: `dist/MagIDE-m48/MagIDE/MagIDE.exe` (giữ cả thư mục); thoát bản cũ trước khi mở để dùng chung hồ sơ. Bầy Mo 1.4.4 chính thức giữ nguyên.
 
 **Bản sửa Groq M4.8.1 / 0.7.2:** `dist/MagIDE-m481/MagIDE/MagIDE.exe`. Chuẩn hóa URL API, kiểm tra URL trang docs/giao thức sai, thay model khi đổi preset, hiển thị URL yêu cầu và lấy danh sách model từ Groq bằng key của người dùng. HTTP trực tiếp, không cần SDK cài riêng. [Chi tiết](docs/reports/M4.8.1.md).
+
+**Độ khó theo sao (0.10.0):** thang 0–6 sao, có lọc trong thư viện/Contest; bộ Bò và Mây MAG_BS01–25 đi kèm gồm 6 bài 1 sao, 12 bài 2 sao và 7 bài 3 sao, có chấm offline và kiểm tra sai số số thực. Mở trong menu **Bộ đề**.
+
+**Bộ đề .mgc (0.10.0):** menu **Bộ đề** để tạo/mở nhiều bài trong một file có nén, tổng quan dạng thẻ, điều hướng A/B/C và code riêng mỗi bài. Xem [hướng dẫn Contest](docs/contests.md).
 
 Ứng dụng desktop chạy trực tiếp bằng Python. M1 thêm editor nhiều tab, chạy C++17/Python,
 Input/Output, Dừng, giới hạn thời gian/output và Debug Python/C++ qua core Rust.

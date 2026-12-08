@@ -30,7 +30,13 @@ inline; không giải nén archive hay đọc tài nguyên theo đường dẫn 
   solution/test private và không được chấm. `solutions` bắt buộc là mảng, có thể rỗng.
 - Ngôn ngữ: `cpp` (C++17), `python`; không trùng. Mỗi ngôn ngữ có tối đa một solution.
 - `checker.type`: `tokens` tách bằng ASCII whitespace rồi so byte từng token;
-  `exact` so byte nguyên trạng (LF/CRLF khác nhau). Cả hai dùng `version: 1`.
+  `exact` so byte nguyên trạng (LF/CRLF khác nhau). `float` so từng token số thực,
+  dùng `absolute_tolerance` và `relative_tolerance` hữu hạn trong 0..1, ít nhất một giá trị dương.
+  Chấp nhận khi `abs(actual - expected) <= max(absolute_tolerance, relative_tolerance * abs(expected))`;
+  số token phải bằng nhau, NaN/vô cực và token không phải số đều bị từ chối.
+  Cả ba dùng `version: 1`.
+- `difficulty_stars`: số nguyên 0–6; bỏ trường hoặc `null` nghĩa là chưa xếp sao.
+  Mức 0 sao khác với chưa xếp sao. Trường được giữ khi xuất MGJ và đóng gói MGC.
   Test v1 là văn bản UTF-8, không có encoding nhị phân riêng. Output chương trình là raw bytes;
   ký tự không UTF-8 chỉ được thay khi preview, không thay khi so đáp án.
 - `input` và `answer` bắt buộc là chuỗi, **chuỗi rỗng hợp lệ**, thiếu trường là lỗi.

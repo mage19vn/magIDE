@@ -17,6 +17,8 @@ from PySide6.QtWidgets import (
 from .toolchains import resolve_tools
 from .core_client import CoreClient
 from .contest_library import ContestLibraryDialog
+from .contest_ui import ContestReader
+from .contest_controller import ContestController
 from .terminal_ui import TerminalWidget, TerminalTabs
 from .dialogs import FindDialog, ToolchainDialog, tool_defaults
 from .editor import CodeEditor
@@ -214,6 +216,8 @@ class MainWindow(QMainWindow):
         problem_menu.addSeparator()
         self.open_problem_action = self.action(problem_menu, "Mở đề MGJ / JSON…", self.open_problem, "Ctrl+Alt+O")
         self.library_action = self.action(problem_menu, "Thư viện đề / Contest…", self.open_contest_library)
+        self.new_contest_action = self.action(problem_menu, "Tạo bộ đề (Contest)…", lambda: self.contests.build())
+        self.open_contest_action = self.action(problem_menu, "Mở bộ đề .mgc…", lambda: self.contests.open(), "Ctrl+Alt+C")
         self.sample_problem_action = self.action(problem_menu, "Mở đề mẫu DZERO27", lambda: self.open_problem(sample_problem_path()))
         self.online_action = self.action(problem_menu, 'Mở DZERO27 trên UniEdu…', self.open_online)
         self.online_action.setIcon(icon('globe'))
@@ -223,6 +227,13 @@ class MainWindow(QMainWindow):
         self.solution_action = self.action(problem_menu, "Xem lời giải mẫu…", self.show_solution)
         self.copy_problem_action = self.action(problem_menu, "Lưu bản sao gói đầy đủ…", self.save_problem_copy)
         self.export_problem_action = self.action(problem_menu, "Xuất đề công khai…", lambda: self.save_problem_copy(export_public=True))
+        contest_menu = self.menuBar().addMenu("&Bộ đề")
+        contest_menu.addAction(self.new_contest_action)
+        contest_menu.addAction(self.open_contest_action)
+        self.action(contest_menu, "Mở bộ đề mẫu", lambda: self.contests.open(self.contests.sample_path()))
+        self.mag_bs_action = self.action(contest_menu, "Bò và Mây · 25 bài MAG_BS (1–3 sao)", lambda: self.contests.open(self.contests.binary_search_path()))
+        contest_menu.addSeparator()
+        self.contest_overview_action = self.action(contest_menu, "Tổng quan bộ đề đang mở", self.show_contest_overview)
         view_menu = self.menuBar().addMenu("&Hiển thị")
         self.wrap_action = self.action(view_menu, "Ngắt dòng tự động", self.toggle_word_wrap, "Alt+Z")
         self.wrap_action.setCheckable(True)
@@ -329,7 +340,9 @@ class MainWindow(QMainWindow):
         self.problem_widget.online_requested.connect(self.open_online)
         self.problem_widget.solution_requested.connect(self.show_solution)
         self.problem_widget.sample_input_requested.connect(self.use_sample_input)
-        self.add_panel("statement", "Đề bài", self.problem_widget)
+        self.contest_reader = ContestReader(self.problem_widget)
+        self.contests = ContestController(self)
+        self.add_panel("statement", "Đề bài", self.contest_reader)
         self.panels["statement"].resize(980, 780)
         self.online_chip=QToolButton(self.panel_bar);self.online_chip.setObjectName('panelBubble');self.online_chip.setIcon(icon('globe','#99e9dc'));self.online_chip.setIconSize(QSize(24,24));self.online_chip.setFixedSize(52,52);self.online_chip.setCheckable(True);self.online_chip.setAccessibleName('Online · UniEdu');self.online_chip.setToolTip('Mở / thu nhỏ UniEdu · DZERO27');self.online_chip.clicked.connect(self.toggle_online);self.panel_layout.addWidget(self.online_chip)
         self.terminal = QPlainTextEdit()
@@ -532,6 +545,7 @@ class MainWindow(QMainWindow):
         self.core.close()
         self.recovery.close()
         self.session_outputs.cleanup()
+        self.contests.shutdown()
         if self.recovery_temp:
             self.recovery_temp.cleanup()
 
@@ -810,7 +824,7 @@ class MainWindow(QMainWindow):
 
     def update_run_actions(self, *_):
         busy = self.core.active_job is not None
-        loading = self.core.pending_problem is not None
+        loading = self.core.pending_problem is not None or (hasattr(self, "contests") and self.contests.task is not None)
         code_tab = not isinstance(self.editor, ProblemEditor)
         self.panel_bar.setVisible(code_tab and self.workspace.legacy)
         self.code_tools_action.setVisible(code_tab)
@@ -834,11 +848,21 @@ class MainWindow(QMainWindow):
         self.open_problem_action.setEnabled(can_open)
         self.sample_problem_action.setEnabled(can_open)
         self.library_action.setEnabled(can_open)
+        self.new_contest_action.setEnabled(can_open)
+        self.open_contest_action.setEnabled(can_open)
+        self.mag_bs_action.setEnabled(can_open)
+        self.contest_overview_action.setEnabled(self.contests.contest is not None)
+        self.contest_reader.set_busy(not can_open)
         self.submit_action.setEnabled(can_submit)
         self.solution_action.setEnabled(has_solution)
         self.copy_problem_action.setEnabled(self.problem is not None and not loading)
         self.export_problem_action.setEnabled(self.problem is not None and not loading)
         self.problem_widget.set_actions(can_open, can_submit, has_solution)
+
+    def show_contest_overview(self):
+        if self.contests.contest is not None:
+            self.contest_reader.stack.setCurrentIndex(0)
+            self.show_panel("statement")
 
     def open_contest_library(self):
         if not self.library_action.isEnabled():
@@ -848,13 +872,18 @@ class MainWindow(QMainWindow):
             return self.open_problem(dialog.selected_path)
         return False
 
-    def open_problem(self, path=None):
+    def open_problem(self, path=None, *, contest_index=None):
         if not path:
-            path, _ = QFileDialog.getOpenFileName(self, "Mở đề offline", "", "Đề MagIDE (*.mgj *.json)")
+            path, _ = QFileDialog.getOpenFileName(self, "Mở đề offline", "", "Đề / Bộ đề MagIDE (*.mgc *.mgj *.json)")
         if not path:
+            return False
+        if Path(path).suffix.lower() == ".mgc":
+            return self.contests.open(path)
+        if self.contests.task or self.core.active_job or self.core.pending_problem:
             return False
         try:
             self.core.load_problem(path)
+            self.contests.pending_index = contest_index
         except (ValueError, RuntimeError) as error:
             self.problem_load_error(str(error))
             return False
@@ -867,12 +896,17 @@ class MainWindow(QMainWindow):
         self.problem, self.problem_path = problem, Path(path)
         self.judge_editor = None
         self.problem_widget.load_problem(problem, path)
+        self.contests.problem_loaded()
         self.show_panel("statement")
         self.update_run_actions()
 
     def problem_load_error(self, message):
         if self._closing:
             return
+        self.contests.pending_index = None
+        if self.contests.current >= 0:
+            self.contest_reader.show_problem(self.contests.current)
+        self.statusBar().showMessage("Không mở được đề: " + message, 10000)
         self.problem_widget.message.setText("Không mở được đề: " + message)
         self.show_panel("statement")
         self.update_run_actions()
@@ -1051,6 +1085,7 @@ class MainWindow(QMainWindow):
                 if result.get("diagnostic"):
                     self.terminal.appendPlainText(result["diagnostic"])
                 self.judging = False
+                self.contest_reader.record_result(result)
                 self.update_run_actions()
                 self.update_title()
             return
@@ -1445,7 +1480,7 @@ class MainWindow(QMainWindow):
         for index in range(self.tabs.count()):
             editor = self.tabs.widget(index)
             path = editor.property("filePath")
-            title = Path(path).name if path else "Chưa đặt tên"
+            title = Path(path).name if path else editor.property("contestTitle") or "Chưa đặt tên"
             if isinstance(editor, ProblemEditor):
                 title = "Đề · " + (Path(path).name if path else editor.draft.document["title"] or "Chưa đặt tên")
             self.tabs.setTabText(index, title + (" •" if editor.document().isModified() else ""))
@@ -1595,6 +1630,8 @@ class MainWindow(QMainWindow):
             path, _ = QFileDialog.getOpenFileName(self, "Mở mã nguồn hoặc bản soạn đề")
         if not path:
             return False
+        if Path(path).suffix.lower() == ".mgc":
+            return self.contests.open(path)
         resolved = Path(path).resolve()
         for index in range(self.tabs.count()):
             existing = self.tabs.widget(index).property("filePath")
@@ -1682,6 +1719,10 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event):
         if self._closing:
             event.accept()
+            return
+        if self.contests.task is not None:
+            self.statusBar().showMessage("Đang xử lý bộ đề, đợi hoàn tất trước khi đóng.", 4000)
+            event.ignore()
             return
         protected = self.autosave_now() if self.preferences["auto_save"] else False
         discarded = []

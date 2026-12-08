@@ -45,7 +45,10 @@ def build_contest(identifier,title,sources,output,core,description=""):
                 seen.add(problem_id.casefold())
                 filename=problem_id+".mgj"
                 artifact.rename(staging/filename)
-                entries.append(dict(id=problem_id,title=document["title"],file=filename))
+                entry=dict(id=problem_id,title=document["title"],file=filename)
+                if "difficulty_stars" in document:
+                    entry["difficulty_stars"]=document["difficulty_stars"]
+                entries.append(entry)
             manifest=dict(format="magide.contest",schema_version=1,id=identifier,title=title,description=description,problems=entries)
             (staging/"contest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
             # Both directory move targets must be direct children of the chosen output root.

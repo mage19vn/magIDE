@@ -1,2 +1,3 @@
 # MGJ markers and line endings are part of the package format.
 *.mgj binary
+*.mgc binary

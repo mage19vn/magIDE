@@ -18,6 +18,7 @@ from .author_model import MAX_JSON, ProblemDraft
 from .author_tests import TestManager
 from .icons import icon
 from .problem_ui import ProblemPanel, atomic_write, student_preview_document
+from .difficulty import add_star_options, stars_text
 from .markdown_source import MarkdownHighlighter
 from .statement_view import ReaderPage, NoticeLabel
 
@@ -83,7 +84,18 @@ class ProblemEditor(QWidget):
         self.memory = QSpinBox(); self.memory.setRange(1, 65536); self.memory.setSuffix(" MiB")
         self.memory.setValue(self.draft.document["limits"]["memory_mib"])
         self.memory.setToolTip("Thông tin của đề; hiện chưa thực thi giới hạn bộ nhớ/MLE.")
-        self.checker = QComboBox(); self.checker.addItem("So token", "tokens"); self.checker.addItem("So byte chính xác", "exact")
+        self.difficulty = QComboBox()
+        add_star_options(self.difficulty)
+        self.difficulty.setCurrentIndex(self.difficulty.findData(self.draft.document.get("difficulty_stars")))
+        self.abs_tolerance = QDoubleSpinBox()
+        self.rel_tolerance = QDoubleSpinBox()
+        for tolerance in (self.abs_tolerance, self.rel_tolerance):
+            tolerance.setRange(0, 1)
+            tolerance.setDecimals(10)
+            tolerance.setSingleStep(0.00001)
+        self.abs_tolerance.setValue(self.draft.document["checker"].get("absolute_tolerance", 0.00001))
+        self.rel_tolerance.setValue(self.draft.document["checker"].get("relative_tolerance", 0))
+        self.checker = QComboBox(); self.checker.addItem("So token", "tokens"); self.checker.addItem("So byte chính xác", "exact"); self.checker.addItem("Số thực · theo sai số", "float")
         self.checker.setCurrentIndex(self.checker.findData(self.draft.document["checker"]["type"]))
         self.io_mode = QComboBox()
         for label, key in [("stdin / stdout", "stdio"), ("Tệp hoặc stdin/stdout", "auto"), ("Bắt buộc tệp INP/OUT", "files")]:
@@ -100,7 +112,10 @@ class ProblemEditor(QWidget):
         options.setVerticalSpacing(16)
         options.addRow("Thời gian mỗi test", self.wall_time)
         options.addRow("Bộ nhớ theo đề", self.memory)
+        options.addRow("Độ khó", self.difficulty)
         options.addRow("So sánh đáp án", self.checker)
+        options.addRow("Sai số tuyệt đối", self.abs_tolerance)
+        options.addRow("Sai số tương đối", self.rel_tolerance)
         options.addRow("Input / Output", self.io_mode)
         options.addRow("Tên file Input", self.io_input)
         options.addRow("Tên file Output", self.io_output)
@@ -176,9 +191,9 @@ class ProblemEditor(QWidget):
         self.statement_editor.textChanged.connect(self.markdown_changed)
         for widget in (self.identity, self.title, self.io_input, self.io_output):
             widget.textChanged.connect(self.metadata_changed)
-        for widget in (self.wall_time, self.memory):
+        for widget in (self.wall_time, self.memory, self.abs_tolerance, self.rel_tolerance):
             widget.valueChanged.connect(self.metadata_changed)
-        for widget in (self.io_mode, self.checker):
+        for widget in (self.io_mode, self.checker, self.difficulty):
             widget.currentIndexChanged.connect(self.metadata_changed)
         for widget in (self.cpp, self.python):
             widget.toggled.connect(self.metadata_changed)
@@ -274,11 +289,13 @@ class ProblemEditor(QWidget):
         form = self.options_panel.layout()
         form.setRowVisible(self.io_input, show)
         form.setRowVisible(self.io_output, show)
+        for tolerance in (self.abs_tolerance, self.rel_tolerance):
+            form.setRowVisible(tolerance, self.checker.currentData() == "float")
 
     def update_options_summary(self):
         d = self.draft.document
         io = "stdin/stdout" if d["io"]["mode"] == "stdio" else "tệp INP/OUT" if d["io"]["mode"] == "files" else "tệp hoặc stdin/stdout"
-        self.options_summary.setText(f"{d['limits']['wall_ms']/1000:g} s/test · {d['limits']['memory_mib']} MiB theo đề · {io}")
+        self.options_summary.setText(stars_text(d.get("difficulty_stars")) + " · " + f"{d['limits']['wall_ms']/1000:g} s/test · {d['limits']['memory_mib']} MiB theo đề · {io}")
 
     def show_options(self):
         dialog = QDialog(self)
@@ -303,7 +320,10 @@ class ProblemEditor(QWidget):
         d.update(id=self.identity.text(), title=self.title.text(), languages=(["cpp"] if self.cpp.isChecked() else []) + (["python"] if self.python.isChecked() else []))
         d["limits"]["wall_ms"] = round(self.wall_time.value() * 1000)
         d["limits"]["memory_mib"] = self.memory.value()
+        d["difficulty_stars"] = self.difficulty.currentData()
         d["checker"] = dict(type=self.checker.currentData(), version=1)
+        if self.checker.currentData() == "float":
+            d["checker"].update(absolute_tolerance=self.abs_tolerance.value(), relative_tolerance=self.rel_tolerance.value())
         d["io"] = dict(mode=self.io_mode.currentData())
         if d["io"]["mode"] != "stdio":
             d["io"].update(input_file=self.io_input.text(), output_file=self.io_output.text())
