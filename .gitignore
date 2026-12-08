@@ -11,3 +11,13 @@
 __pycache__/
 *.pyc
 
+
+.env
+.env.*
+!.env.example
+/Bầy Mo*/
+/BayMo-*.zip
+/tst.cpp
+/examples/contest-drafts/
+
+/.vscode/

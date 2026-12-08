@@ -14,9 +14,9 @@ có thể tắt tự kiểm tra. Bản cũ cần cài bộ cài mới một lầ
 Build bộ cài: `dev.cmd release`, sau đó `dev.cmd installer` (cần Inno Setup).
 Xem [hướng dẫn cài đặt, phát hành và cập nhật](docs/auto-update.md).
 
-**Gam mới (M4.8 / MagIDE 0.7.1):** chat bong bóng như Bầy Mo, Markdown/code/copy, phần ngữ cảnh thu gọn; đi dưới đáy, cụng cạnh, leo rồi rơi và tùy chọn **Pet đứng yên**. Chưa cấu hình AI thì có sẵn Groq, nhập API key của bạn để dùng. Xem [hướng dẫn Gam](docs/gam.md) và [báo cáo](docs/reports/M4.8.md). Bản chạy mới: `dist/MagIDE-m48/MagIDE/MagIDE.exe` (giữ cả thư mục); thoát bản cũ trước khi mở để dùng chung hồ sơ. Bầy Mo 1.4.4 chính thức giữ nguyên.
+**Gam:** chat bong bóng, Markdown/code/copy, AI qua API và chuyển động pet với tùy chọn **Pet đứng yên**. Xem [hướng dẫn Gam](docs/gam.md). Gam thuộc MagIDE; Bầy Mo đã tách sang [repository riêng](https://github.com/mage19vn/BayMo).
 
-**Bản sửa Groq M4.8.1 / 0.7.2:** `dist/MagIDE-m481/MagIDE/MagIDE.exe`. Chuẩn hóa URL API, kiểm tra URL trang docs/giao thức sai, thay model khi đổi preset, hiển thị URL yêu cầu và lấy danh sách model từ Groq bằng key của người dùng. HTTP trực tiếp, không cần SDK cài riêng. [Chi tiết](docs/reports/M4.8.1.md).
+**Kết nối Groq:** chuẩn hóa URL API, kiểm tra giao thức, thay model theo preset và lấy danh sách model bằng API key của người dùng. HTTP trực tiếp; xem [chi tiết](docs/reports/M4.8.1.md).
 
 **Độ khó theo sao (0.10.0):** thang 0–6 sao, có lọc trong thư viện/Contest; bộ Bò và Mây MAG_BS01–25 đi kèm gồm 6 bài 1 sao, 12 bài 2 sao và 7 bài 3 sao, có chấm offline và kiểm tra sai số số thực. Mở trong menu **Bộ đề**.
 
@@ -89,7 +89,7 @@ và **Dùng Input** để đưa ví dụ vào khung chạy thử; nhấn **Ctrl+
 Ví dụ đã thu gọn sẽ không cho sao chép/dùng dữ liệu thiếu.
 
 Gói mẫu: [`examples/problems/DZERO27.json`](examples/problems/DZERO27.json), chuyển từ
-`SampleDe.png`: số 0 tận cùng của N!, N ≤ 10¹⁸, lấy dư 10⁹+7. JSON có đề Markdown,
+ảnh đề gốc (giữ trong thư mục lưu trữ cục bộ): số 0 tận cùng của N!, N ≤ 10¹⁸, lấy dư 10⁹+7. JSON có đề Markdown,
 hai lời giải, 115 test đã sinh sẵn và đáp án. Trong đó 3 test mẫu, còn lại là test biên/ngẫu nhiên
 với seed 2027. Sinh lại đúng gói mẫu bằng:
 
@@ -354,3 +354,8 @@ hoặc nhấn **Ctrl+K**, rồi **Ctrl+O** để chọn. Hộp chọn lần đ�
 Mở **Hiển thị → Terminal** hoặc **Ctrl+`** để dùng PowerShell/CMD, nhập stdin cho chương trình,
 Ctrl+C, copy/paste và màu ANSI. Tab **Nhật ký** riêng giữ thông báo Run/chấm bài.
 Xem [hướng dẫn terminal](docs/terminal.md).
+
+## Cấu trúc dự án
+
+MagIDE chỉ gồm `apps/desktop`, Rust core, công cụ build/test và tài liệu tương ứng.
+Bầy Mo ở dự án độc lập `../BayMo`; xem [biên bản dọn dự án](docs/project-cleanup.md).
