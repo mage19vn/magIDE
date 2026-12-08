@@ -210,7 +210,7 @@ class OnlineTests(unittest.TestCase):
         self.assertEqual(self.window.popup_controls.percent,100)
         self.assertAlmostEqual(self.window.host.view.zoomFactor(),1)
         before=self.window.size()
-        self.window.expand.click();APP.processEvents()
+        QTest.keyClick(self.window,Qt.Key.Key_F11);APP.processEvents()
         self.assertTrue(self.window.isMaximized())
         QTest.keyClick(self.window.host.view,Qt.Key.Key_Escape);APP.processEvents()
         self.assertFalse(self.window.isMaximized())
@@ -220,7 +220,7 @@ class OnlineTests(unittest.TestCase):
         old=self.window.host;self.window.compact.click();self.assertFalse(self.window.isVisible());self.main.open_online();self.assertIs(self.window.host,old)
         self.main.new_problem_editor();self.window.refresh_sources();self.assertEqual(self.window.sources.count(),2)
         self.window.resize(800,650);QTest.qWait(150);self.assertTrue(self.window.copy_button.isVisible());self.assertGreater(self.window.host.view.height(),250)
-        self.window.expand.click();self.assertTrue(self.window.isMaximized())
+        QTest.keyClick(self.window,Qt.Key.Key_F11);self.assertTrue(self.window.isMaximized())
         self.window.toggle_maximized();self.assertFalse(self.window.isMaximized())
         if os.environ.get('MAGIDE_ONLINE_CAPTURE'):
             self.window.resize(1120,860);QTest.qWait(600);self.window.grab().save(str(ROOT/'docs/screenshots/m41-online-fixture.png'))

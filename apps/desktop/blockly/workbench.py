@@ -48,7 +48,6 @@ class BlockWorkbench(QWidget):
         self.settings_button=QPushButton('Cấu hình');self.settings_button.setIcon(icon('settings'));self.settings_button.setCheckable(True);self.settings_button.setToolTip('Số test, seed, nhóm phủ và tùy chọn chạy');row.addWidget(self.settings_button)
         self.toggle_preview=QPushButton('Kết quả');self.toggle_preview.setIcon(icon('output'));self.toggle_preview.setCheckable(True);self.toggle_preview.setToolTip('Mở Input, biến, lỗi và mã Python');row.addWidget(self.toggle_preview)
         self.preview_button=QPushButton('Chạy thử');self.preview_button.setIcon(icon('play'));self.preview_button.setObjectName('blocklyRun');self.preview_button.setToolTip('Sinh tối đa 3 Input để xem trước');self.preview_button.clicked.connect(self.preview_requested);row.addWidget(self.preview_button)
-        self.focus_button=QToolButton();self.focus_button.setIcon(icon('expand'));self.focus_button.setCheckable(True);self.focus_button.setToolTip('Phóng to cửa sổ ghép khối');self.focus_button.setAccessibleName('Phóng to cửa sổ Blockly');self.focus_button.toggled.connect(self.toggle_maximized);row.addWidget(self.focus_button)
         layout.addWidget(toolbar)
         self.hint=QLabel('Kéo khối từ thư viện vào chương trình. Nhập công thức như 2^64 hoặc n-1.');self.hint.hide()
         self.splitter=QSplitter(Qt.Orientation.Horizontal);self.splitter.setObjectName('blocklySplitter');self.splitter.setChildrenCollapsible(False);self.splitter.setHandleWidth(6);layout.addWidget(self.splitter,1)
@@ -129,11 +128,6 @@ class BlockWorkbench(QWidget):
             if self.preview_panel.width()<310:self.splitter.setSizes([max(420,self.width()-366),360])
         self.state.update(inspector_open=visible,inspector_tab=section or self.state.get('inspector_tab','results'),preview_hidden=not visible)
         self.settings_changed.emit()
-    def toggle_maximized(self,enabled):
-        window=self.window()
-        if enabled:window.showMaximized()
-        else:window.showNormal()
-        self.focus_button.setIcon(icon('collapse'if enabled else'expand'));self.focus_button.setToolTip('Khôi phục cửa sổ'if enabled else'Phóng to cửa sổ ghép khối')
     def host_error(self,message):
         self.message.setText(message)
     def compile_now(self):

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QFont,QKeySequence,QShortcut
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QFrame,
     QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton,
     QScrollArea, QSpinBox, QSplitter, QStackedWidget, QTabWidget, QToolButton, QVBoxLayout, QWidget)
@@ -203,8 +203,6 @@ class GenerationDialog(QDialog):
         self.modes.addTab(QWidget(),'Blockly');self.modes.tabBar().hide()
         self.mode_selector.currentIndexChanged.connect(lambda:self.modes.setCurrentIndex(self.mode_selector.currentData()))
         self.finished.connect(self.release_blockly)
-        self.expand_shortcut=QShortcut(QKeySequence('F11'),self)
-        self.expand_shortcut.activated.connect(lambda:self.blockly_workbench.focus_button.toggle()if self.modes.currentIndex()==2 and self.blockly_workbench else None)
         self.recipe.currentIndexChanged.connect(self.choose_recipe);self.strategy.currentIndexChanged.connect(self.refresh)
         self.total_count.valueChanged.connect(self.refresh);self.seed.textChanged.connect(self.refresh);self.distribution.currentIndexChanged.connect(self.refresh)
         self.timeout.valueChanged.connect(self.refresh);self.validator_enabled.toggled.connect(self.refresh)
@@ -337,8 +335,11 @@ class GenerationDialog(QDialog):
         blockly=index==2;self.heading_caption.setVisible(not blockly)
         self.heading_title.setText('Sinh test · Blockly'if blockly else'Sinh bộ test')
         self.heading_title.setStyleSheet('font-size:14pt;padding:0;'if blockly else'')
-        self.layout().setContentsMargins(12 if blockly else 18,10 if blockly else 16,12 if blockly else 18,10 if blockly else 16)
-        self.layout().setSpacing(6 if blockly else 12)
+        # AppDialog wraps the form in a scroll area after first show. Change the
+        # form padding, not the outer chrome, to avoid applying both margins.
+        body_layout = self.popup_controls.content.layout() if self.popup_controls else self.layout()
+        body_layout.setContentsMargins(12 if blockly else 18,10 if blockly else 16,12 if blockly else 18,10 if blockly else 16)
+        body_layout.setSpacing(6 if blockly else 12)
         self.mode_selector.setCurrentIndex(self.mode_selector.findData(index))
         if index==2:
             if self._last_mode in (0,1):
@@ -393,11 +394,6 @@ class GenerationDialog(QDialog):
 
     def release_blockly(self,*_):
         if self.blockly_workbench:self.blockly_workbench.release()
-
-    def keyPressEvent(self,event):
-        if event.key()==Qt.Key.Key_Escape and self.modes.currentIndex()==2 and self.blockly_workbench and self.blockly_workbench.focus_button.isChecked():
-            self.blockly_workbench.focus_button.setChecked(False);event.accept();return
-        super().keyPressEvent(event)
 
     def template_changed(self):
         if self.loading or self.modes.currentIndex()!=0:return

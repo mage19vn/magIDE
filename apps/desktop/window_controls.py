@@ -5,7 +5,6 @@ from PySide6.QtWidgets import (
     QApplication, QDialog, QDockWidget, QFrame, QHBoxLayout, QLabel, QMenu,
     QPlainTextEdit, QScrollArea, QTextEdit, QToolButton, QVBoxLayout, QWidget,
 )
-from .icons import icon
 
 
 def fit_window(window, area=None):
@@ -36,14 +35,13 @@ class PopupControls(QObject):
         self.normal_geometry = None
         self._changing_state = False
         self.zoom_button = None
-        self.maximize_button = None
         host.popup_controls = self
         app = QApplication.instance()
         if not hasattr(app, '_popup_events'):
             app._popup_events = PopupEvents(app)
             app.installEventFilter(app._popup_events)
 
-    def add_buttons(self, layout, maximize=True):
+    def add_buttons(self, layout):
         self.zoom_button = QToolButton(self.host)
         self.zoom_button.setObjectName('popupZoom')
         self.zoom_button.setFont(QApplication.font())
@@ -61,13 +59,16 @@ class PopupControls(QObject):
             action.triggered.connect(lambda checked=False, value=value: self.set_zoom(value))
         self.zoom_button.setMenu(menu)
         layout.addWidget(self.zoom_button)
-        if maximize:
-            self.maximize_button = QToolButton(self.host)
-            self.maximize_button.setObjectName('popupMaximize')
-            self.maximize_button.setFont(QApplication.font())
-            self.maximize_button.clicked.connect(self.toggle_maximized)
-            layout.addWidget(self.maximize_button)
-        self.update_state()
+        self.zoom_button.setProperty('popupChrome', True)
+        self.zoom_button.setFixedSize(58, 30)
+
+    def resize_window(self, width, height):
+        """Choose a comfortable size without entering maximized/full-screen state."""
+        if self.host.isMaximized():
+            self.host.setProperty("popupRedock", False)
+            self.toggle_maximized()
+        self.host.resize(width, height)
+        fit_window(self.host)
 
     def toggle_maximized(self):
         self._changing_state = True
@@ -88,21 +89,6 @@ class PopupControls(QObject):
                 self.host.setFloating(False)
         finally:
             self._changing_state = False
-        self.update_state()
-
-    def update_state(self):
-        expanded = self.host.isMaximized()
-        if self.maximize_button is not None:
-            self.maximize_button.setIcon(icon('collapse' if expanded else 'expand'))
-            text = 'Khôi phục kích thước · F11 / Esc' if expanded else 'Phóng to cửa sổ · F11'
-            self.maximize_button.setToolTip(text)
-            self.maximize_button.setAccessibleName(text)
-        for widget in self.host.findChildren(QWidget):
-            button = getattr(widget, 'focus_button', None)
-            if button is not None:
-                button.setChecked(expanded)
-                button.setIcon(icon('collapse' if expanded else 'expand'))
-                button.setToolTip('Thu về kích thước trước · Esc' if expanded else 'Mở rộng khung đọc đề')
 
     def set_zoom(self, percent):
         percent = max(75, min(200, int(percent)))
@@ -134,7 +120,7 @@ class PopupControls(QObject):
             if widget.window() is not self.host.window():
                 continue
             # Chrome keeps its normal size so reset stays reachable at every zoom.
-            if widget.property('popupChrome') or widget is self.zoom_button or widget is self.maximize_button:
+            if widget.property('popupChrome') or widget is self.zoom_button:
                 continue
             if widget.property('_popupAppliedZoom') == self.percent:
                 continue
@@ -202,7 +188,6 @@ class PopupEvents(QObject):
         if kind == QEvent.Type.WindowStateChange and watched is control.host:
             if watched.isMaximized() and not control._changing_state and not event.oldState() & Qt.WindowState.WindowMaximized:
                 control.normal_geometry = QRect(watched.normalGeometry())
-            control.update_state()
         elif kind == QEvent.Type.Show:
             if watched is control.host and not control._changing_state:
                 QTimer.singleShot(0, watched, lambda: fit_window(watched))
@@ -235,7 +220,8 @@ class PopupEvents(QObject):
 
 class AppDialog(QDialog):
     def __init__(self, parent=None, flags=Qt.WindowType.Dialog):
-        flags |= (Qt.WindowType.WindowMinMaxButtonsHint | Qt.WindowType.WindowCloseButtonHint)
+        flags |= (Qt.WindowType.WindowMinimizeButtonHint | Qt.WindowType.WindowCloseButtonHint)
+        flags &= ~Qt.WindowType.WindowMaximizeButtonHint
         flags &= ~Qt.WindowType.WindowContextHelpButtonHint
         super().__init__(parent, flags)
         self.setSizeGripEnabled(True)
@@ -252,17 +238,19 @@ class AppDialog(QDialog):
             scroll.setWidget(content)
             outer = QVBoxLayout(self)
             outer.setContentsMargins(4, 4, 4, 4)
+            outer.setSpacing(4)
             control = PopupControls(self, content)
             custom_row = getattr(self, 'popup_toolbar_layout', None)
             if custom_row is None:
                 row = QHBoxLayout()
+                caption = QLabel('Hiển thị')
+                caption.setObjectName('popupToolbarCaption')
+                row.addWidget(caption)
                 row.addStretch()
                 control.add_buttons(row)
                 outer.addLayout(row)
             else:
-                control.add_buttons(custom_row, maximize=False)
-                control.maximize_button = getattr(self, 'expand', None)
-                control.update_state()
+                control.add_buttons(custom_row)
             outer.addWidget(scroll, 1)
             # Scroll the form instead of forcing the top-level beyond the screen.
             self.setMinimumSize(280, 180)

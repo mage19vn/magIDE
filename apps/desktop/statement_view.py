@@ -253,14 +253,14 @@ class ReaderPage(QWidget):
         tools = QWidget()
         tools.setObjectName("readingTools")
         row = QHBoxLayout(tools)
-        row.setContentsMargins(18, 9, 18, 9)
+        row.setContentsMargins(16, 5, 16, 5)
         self.jump = QComboBox()
         self.jump.setAccessibleName("Đi đến mục trong đề")
         self.jump.setMinimumWidth(0)
         self.jump.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.jump.addItem("Đi đến mục…")
+        self.jump.addItem("Mục lục · chọn mục…")
         row.addWidget(self.jump, 1)
-        self.reading_label = QLabel("Nội dung đề")
+        self.reading_label = QLabel("Cỡ chữ")
         self.reading_label.setObjectName("readerCaption")
         row.addWidget(self.reading_label, 1)
         self.smaller = QToolButton()
@@ -299,7 +299,7 @@ class ReaderPage(QWidget):
         self.jump.blockSignals(True)
         self.outline.clear()
         self.jump.clear()
-        self.jump.addItem("Đi đến mục…")
+        self.jump.addItem("Mục lục · chọn mục…")
         for heading in headings:
             item = QListWidgetItem(heading["title"])
             item.setToolTip(heading["title"])
@@ -319,10 +319,9 @@ class ReaderPage(QWidget):
         self.jump.blockSignals(False)
 
     def update_navigation(self):
-        wide = self.width() >= 920 and self._has_headings
-        self.sidebar.setVisible(wide)
-        self.jump.setVisible(not wide and self._has_headings)
-        self.reading_label.setVisible(wide or not self._has_headings)
+        self.sidebar.hide()
+        self.jump.setVisible(self._has_headings)
+        self.reading_label.setVisible(not self._has_headings)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

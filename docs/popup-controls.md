@@ -1,19 +1,34 @@
-# Thu/phóng cửa sổ và nội dung
+# Khung công cụ và popup
 
-Các hộp thoại của MagIDE, khung nổi Input/Output/Đề bài/Terminal/Debug,
-khung Chạy thử khi tách cửa sổ, trang Online và chat Gam dùng chung điều khiển:
+Input, Output, Đề bài, Terminal, Debug và khung Chạy thử tách cửa sổ giữ nội dung đang dùng khi thu/mở lại hoặc đổi bố cục.
 
-- Nút mở rộng hoặc **F11** phóng to cửa sổ. Bấm lại hoặc **Esc** để trở về
-  vị trí và kích thước trước. Esc tiếp theo giữ hành vi đóng/hủy của hộp thoại.
-- Nút **100%** mở danh sách mức nội dung **75–200%**, tăng/giảm và đặt lại.
-- **Ctrl +**, **Ctrl -**, **Ctrl 0** lần lượt tăng, giảm và đặt lại mức nội dung.
-  Có thể giữ **Ctrl** và cuộn chuột trong popup.
-- Mức nội dung áp dụng riêng cho cửa sổ đang thao tác. Hộp thoại con và editor
-  chính không bị thay đổi theo. Nội dung nhập, bản nháp và code được giữ nguyên.
-- Hộp thoại dài có thanh cuộn; cửa sổ được đặt trong vùng làm việc của màn hình.
-  Có thể kéo cạnh/góc để đổi kích thước. Nút **−** của khung nổi/chat vẫn thu về icon.
+## Điều khiển khung
 
-Trang Online dùng cùng mức cho chữ giao diện và webview; menu cỡ trang hiện có
-được đồng bộ với mức này. Chat Gam giữ mức chữ khi có tin nhắn mới hoặc đang streaming.
+- Thanh tiêu đề có tên, mô tả ngắn, cỡ nội dung, menu **Kích thước và bố cục**, nút **Thu khung**. Mô tả tự ẩn ở chiều ngang nhỏ.
+- Đã bỏ nút hình vuông phóng to, nút mở rộng riêng trang đề và nút mở rộng trang Online/Blockly. Double-click tiêu đề không phóng to nữa.
+- Kéo thanh tiêu đề để di chuyển; kéo cạnh/góc để đổi kích thước. Thả khung sẽ đưa lại vào vùng màn hình làm việc.
+- Menu có **Gọn**, **Thoải mái**, **Đọc rộng**. Đây là kích thước cửa sổ thường, tự giới hạn theo màn hình.
+- **Tách / ghim** chuyển vào menu, chỉ dùng ở bố cục Viết code / Giải bài / Soạn đề. Kích thước có sẵn chỉ áp dụng cho khung nổi.
+- Nút **−** thu khung; mở lại bằng icon hoặc menu Hiển thị. Không đóng tài liệu hoặc dừng tác vụ.
+- F11 / Esc vẫn là lựa chọn bàn phím để vào/thoát chế độ phóng to; không có nút vuông trên giao diện. Esc trong hộp thoại bình thường giữ hành vi hủy/đóng.
 
-Chạy kiểm thử: `.venv/Scripts/python.exe -B scripts/test_popup_controls.py`.
+## Dữ liệu và khả năng đọc
+
+- Input: bộ đếm dòng, **Sao chép**, **Xóa**; Ctrl+Z hoàn tác thao tác Xóa.
+- Output: bộ đếm dòng, **Sao chép**, bật/tắt **Ngắt dòng**; thông tin lần chạy và **Lưu stdout…** nằm ở chân khung.
+- Các thao tác sao chép/ngắt dòng/đổi kích thước không sửa dữ liệu gốc, selection hoặc vị trí cuộn khi sao chép.
+- Menu **100%** giữ mức 75–200%; Ctrl + / Ctrl − / Ctrl 0 và Ctrl+cuộn áp dụng riêng cho popup đang dùng. Chrome không phình theo chữ nội dung.
+- Hộp thoại dài vẫn cuộn bên trong; nút maximize trên thanh cửa sổ hệ thống của AppDialog được bỏ.
+- Tương phản và đường viền dùng chung token theme sáng/tối. Nút có tên truy cập, tooltip, trạng thái focus và vùng bấm tối thiểu 30px.
+
+Kiểm tra: `scripts/test_popup_controls.py`, `scripts/test_workbench.py`, `scripts/test_m2.py`, `scripts/test_online.py`.
+
+## Ảnh giao diện thật
+
+- [Input hẹp](screenshots/popups-input-compact.png)
+- [Output nền tối](screenshots/popups-output-dark.png)
+- [Trang đọc đề nền sáng](screenshots/popups-reader-light.png)
+
+## Kiểm chứng thay đổi
+
+181 test trong 9 bộ kiểm tra đều qua; startup smoke và release smoke dùng Rust core thật cũng qua. Log ở `build/popup-redesign`. Đã xem ảnh widget thật ở theme sáng/tối và chiều rộng hẹp. Bản macOS mới là tài liệu yêu cầu trong `mac.md`, chưa được triển khai/kiểm thử trên Mac.

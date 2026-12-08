@@ -6,13 +6,12 @@ thứ tự bằng **Lên / Xuống**, rồi **Lưu bộ đề .mgc…**. Mã bà
 Bản soạn `.magide.json` cần xuất thành gói đề trước khi thêm.
 
 **Mở bộ đề .mgc…** hoặc **Ctrl+Alt+C** mở tổng quan các bài. Cũng có thể dùng Ctrl+O.
-Mỗi thẻ hiển thị tên, mã bài, giới hạn và trạng thái trong phiên. Chọn thẻ hoặc dùng
-thanh danh sách A/B/C, nút Bài trước/Bài sau để đổi bài; mỗi bài có tab code riêng.
+Danh sách gọn hiển thị ký hiệu A/B/C, tên, mã, độ khó và trạng thái từng bài. Chọn một dòng để đọc; dùng ô chọn bài hoặc mũi tên trước/sau để chuyển bài. **Danh sách** đưa về tổng quan và giữ bộ lọc đang dùng. Mỗi bài vẫn có tab code riêng.
 Trình đọc giữ Markdown, mục lục, cỡ chữ, ví dụ/copy Input và chấm offline như khi mở
 một gói `.mgj`. Kết quả AC được giữ trên tổng quan trong phiên hiện tại; thời lượng
 chỉ là thông tin dự kiến, không tự chạy đồng hồ hoặc tính bảng xếp hạng.
 
-**Xuất bài .mgj** lấy nguyên gói của bài đang đọc. **Sửa bộ đề** mở lại danh sách để
+Menu **···** cạnh ô chuyển bài có **Xuất riêng bài đang đọc…**, **Sửa bộ đề…** và mở nguồn khác. Xuất riêng giữ nguyên gói bài; Sửa bộ đề mở lại danh sách để
 thêm/bỏ/sắp xếp bài và lưu file. Muốn chỉnh nội dung một bài, xuất riêng `.mgj`,
 mở bằng trình soạn đề hiện có rồi xuất lại, thay gói đó trong bộ đề. Những file
 `.mgj` nguồn không bị thay đổi khi đóng gói. Bộ đề giữ đúng bản nguồn đã chọn,
@@ -58,7 +57,7 @@ rỗng/không có trường này và hiện **Chưa xếp sao**; không tự đ�
 **Giới hạn / Input-Output → Độ khó**. Mức sao được lưu trong bản soạn, gói MGJ,
 bản học sinh, bản giáo viên và bộ MGC.
 
-Trình đọc hiển thị sao dưới tên bài. Tổng quan Contest và Thư viện có bộ lọc theo
+Trình đọc hiển thị độ khó cạnh mã bài; thông số bổ sung nằm trong **Thông tin**. Tổng quan Contest và Thư viện có bộ lọc theo
 0–6 sao hoặc Chưa xếp sao. Chọn dòng tên bộ đề trong thư viện để mở cả MGC;
 chọn dòng bài con để mở riêng MGJ.
 
@@ -94,3 +93,16 @@ Tạo lại và đối chiếu toàn bộ bộ đề:
 với đáp án tính độc lập trước khi ghi gói, rồi cập nhật manifest và MGC.
 `verify_mag_bs.py` chấm lại cả hai ngôn ngữ bằng core. Các báo cáo lưu tại
 `build/mag-bs-integration/`. Tính năng được đóng gói trong MagIDE 0.10.0, kèm bộ contest MAG_BS để mở và chấm offline.
+
+## Luồng đọc và mở đề
+
+- **Chọn bài / Đổi bài** mở thư viện; menu bên cạnh có **Mở bài / bộ đề từ máy…** cho `.mgc`, `.mgj`, `.json`.
+- Thư viện bắt đầu ở cấp bộ đề. **Mở bộ đề** mở toàn bộ nếu có file `.mgc`; bộ chỉ có bài riêng dùng **Xem các bài**, sau đó **Mở bài này**.
+- Tìm kiếm hoặc lọc độ khó tự mở danh sách kết quả. Mục bị ẩn bởi bộ lọc không thể mở bằng nút chính.
+- Khi mở Contest, khung hiển thị tiến trình kiểm tra ngay tại chỗ. Nếu thất bại, nội dung/bộ đề đang làm được giữ và lỗi hiện trong khung.
+- Khi đọc, chỉ có một hàng điều hướng; tiến độ chung nằm ở tổng quan. Mục lục dùng menu trong trang đọc, không có hai sidebar cạnh nhau.
+- Đề bài / Ví dụ / Bài nộp giữ vai trò riêng. Nút **Thông tin** chứa bộ test, giới hạn và cách nhập/xuất; **Nộp bài** ở chân khung.
+
+Ảnh giao diện: [Thư viện](screenshots/reading-library.png), [Tổng quan Contest](screenshots/reading-contest-list.png), [Đọc đề](screenshots/reading-problem.png), [Khung hẹp](screenshots/reading-problem-narrow.png).
+
+Kiểm chứng UI mới: 73 test trong 8 bộ kiểm tra đều qua, cùng startup smoke và release smoke dùng Rust core thật. Log: `build/reading-redesign`. [Thư viện khung rộng](screenshots/reading-library-wide.png).

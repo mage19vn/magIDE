@@ -1,9 +1,8 @@
 # Đề và contest đi kèm bản tải về
 
-Người dùng mở **Bài toán → Thư viện đề / Contest…**, tìm theo tên contest hoặc mã bài,
-chọn đề rồi bấm **Mở đề**. Nút **Thư viện đề / Contest** cũng xuất hiện ở màn hình
-chưa mở đề. Nội dung đề được cài cùng ứng dụng, không cần tải từng file từ Internet.
-Chạy/chấm code vẫn sử dụng công cụ C++/Python đã cấu hình trên máy.
+Mở **Bài toán → Thư viện đề / Contest…** hoặc nút **Chọn bài / Đổi bài** trong khung đọc. Chọn bộ đề trước; **Mở bộ đề** mở toàn bộ, hoặc mở danh sách con và **Mở bài này** để luyện riêng một bài. Thư viện có tìm kiếm/lọc độ khó và nút **Mở từ máy…** cho tệp của bạn.
+
+Nội dung có sẵn được cài cùng ứng dụng, không cần tải từng file từ Internet. Chạy/chấm code sử dụng công cụ C++/Python đã cấu hình trên máy.
 
 Bộ mẫu đầu tiên: **Đề luyện tập mẫu 2027**, gồm DZERO27 với 135 test.
 Đây là thư viện các bộ đề để luyện tập offline; thông tin contest được tổ chức theo từng bộ.

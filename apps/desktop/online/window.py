@@ -32,7 +32,6 @@ class OnlineWindow(QDialog):
         row=QHBoxLayout();title=QLabel('UniEdu');title.setObjectName('onlineTitle');row.addWidget(title)
         badge=QLabel(problem.title);badge.setObjectName('problemCode');row.addWidget(badge);row.addStretch()
         self.compact=QToolButton();self.compact.setIcon(icon('minus'));self.compact.setToolTip('Thu về icon Online');self.compact.setAccessibleName('Thu nhỏ cửa sổ online');self.compact.clicked.connect(self.hide);row.addWidget(self.compact)
-        self.expand=QToolButton();self.expand.setIcon(icon('expand'));self.expand.setToolTip('Mở rộng · F11');self.expand.setAccessibleName('Mở rộng cửa sổ online');self.expand.clicked.connect(self.toggle_maximized);row.addWidget(self.expand)
         self.popup_toolbar_layout=row
         self.session_menu=QToolButton();self.session_menu.setIcon(icon('settings'));self.session_menu.setToolTip('Phiên website và cỡ trang');self.session_menu.setAccessibleName('Cài đặt phiên website');self.session_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         menu=QMenu(self.session_menu);self.remember_action=menu.addAction('Ghi nhớ đăng nhập');self.remember_action.setCheckable(True);self.remember_action.setChecked(str(self.settings.value('online/remember',False)).lower()=='true');self.remember_action.toggled.connect(self.remember_changed)
@@ -220,8 +219,8 @@ class OnlineWindow(QDialog):
         if self.popup_controls is not None:
             self.popup_controls.toggle_maximized()
             return
-        if self.isMaximized():self.showNormal();self.expand.setIcon(icon('expand'))
-        else:self.showMaximized();self.expand.setIcon(icon('collapse'))
+        if self.isMaximized():self.showNormal()
+        else:self.showMaximized()
     def keyPressEvent(self,event):
         if event.key()==Qt.Key.Key_Escape and self.isMaximized():self.toggle_maximized();event.accept();return
         super().keyPressEvent(event)

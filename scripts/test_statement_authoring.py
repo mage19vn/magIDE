@@ -83,7 +83,7 @@ class ReaderAuthoringTests(unittest.TestCase):
             self.assertFalse(panel.solution_button.isVisible())
             self.assertFalse(panel.submit_button.isVisible())
             self.assertNotEqual(panel.message.text(),'')
-            self.assertIn('DZERO27.INP',panel.limits_line.text())
+            self.assertIn('DZERO27.INP',panel.io_details.text())
             dialog.resize(520,650);APP.processEvents()
             self.assertFalse(panel.online_button.isVisible())
             self.assertFalse(panel.reader_page.sidebar.isVisible())

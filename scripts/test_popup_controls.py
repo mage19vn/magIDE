@@ -144,9 +144,79 @@ class PopupTests(unittest.TestCase):
         dialog=ToolchainDialog(dict(cpp='g++',python=sys.executable,gdb='gdb'))
         dialog.show();APP.processEvents()
         self.assertTrue(dialog.windowFlags() & Qt.WindowType.WindowMinimizeButtonHint)
-        self.assertTrue(dialog.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint)
+        self.assertFalse(dialog.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint)
+        self.assertIsNone(dialog.findChild(type(dialog.popup_controls.zoom_button), "popupMaximize"))
         self.assertIsNotNone(dialog.popup_controls)
         self.assertTrue(dialog.isSizeGripEnabled());dialog.close()
+
+    def test_text_panel_copy_clear_undo_and_wrap_preserve_document(self):
+        from apps.desktop.panel_widgets import TextPanel
+        from PySide6.QtWidgets import QApplication
+        edit = QPlainTextEdit('1 2 3\n4 5 6')
+        panel = TextPanel(edit, editable=True)
+        panel.show(); APP.processEvents()
+        try:
+            original = edit.toPlainText()
+            document = edit.document()
+            panel.copy_button.click()
+            self.assertEqual(QApplication.clipboard().text(), original)
+            self.assertEqual(edit.toPlainText(), original)
+            panel.clear_button.click()
+            self.assertEqual(edit.toPlainText(), '')
+            self.assertFalse(panel.copy_button.isEnabled())
+            edit.undo()
+            self.assertEqual(edit.toPlainText(), original)
+            self.assertIs(edit.document(), document)
+            self.assertEqual(panel.counter.text(), '2 dòng')
+        finally:
+            panel.close()
+        output = QPlainTextEdit('a long result' * 40)
+        output.setReadOnly(True)
+        output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        panel = TextPanel(output)
+        original = output.toPlainText()
+        panel.wrap_button.click()
+        self.assertEqual(output.lineWrapMode(), QPlainTextEdit.LineWrapMode.WidgetWidth)
+        panel.wrap_button.click()
+        self.assertEqual(output.lineWrapMode(), QPlainTextEdit.LineWrapMode.NoWrap)
+        self.assertEqual(output.toPlainText(), original)
+        panel.close()
+
+    def test_panel_header_size_hide_reopen_and_narrow_layout(self):
+        from PySide6.QtWidgets import QToolButton
+        from apps.desktop.panel_widgets import PanelHeader
+        window = MainWindow(CORE, test_mode=True)
+        window.show(); wait_for(lambda: window.core.ready)
+        try:
+            window.input_box.setPlainText('keep stdin')
+            window.show_panel('input'); APP.processEvents()
+            dock = window.panels['input']
+            header = dock.titleBarWidget()
+            self.assertIsInstance(header, PanelHeader)
+            self.assertIsNone(dock.findChild(QToolButton, 'popupMaximize'))
+            self.assertTrue(all(button.accessibleName() for button in header.findChildren(QToolButton)))
+            header.size_actions[1].trigger(); APP.processEvents()
+            self.assertFalse(dock.isMaximized())
+            self.assertEqual(window.input_box.toPlainText(), 'keep stdin')
+            dock.resize(340, 300); APP.processEvents()
+            self.assertTrue(header.caption.isHidden())
+            button_size = window.input_surface.copy_button.size()
+            dock.popup_controls.set_zoom(200); APP.processEvents()
+            self.assertEqual(window.input_surface.copy_button.size(), button_size)
+            self.assertTrue(dock.rect().contains(window.input_surface.copy_button.mapTo(dock, QPoint(0, 0))))
+            dock.popup_controls.set_zoom(100); APP.processEvents()
+            QTest.mouseDClick(header, Qt.MouseButton.LeftButton); APP.processEvents()
+            self.assertFalse(dock.isMaximized())
+            header.compact.click(); APP.processEvents()
+            self.assertTrue(dock.isHidden())
+            window.show_panel('input'); APP.processEvents()
+            self.assertEqual(window.input_box.toPlainText(), 'keep stdin')
+            window.workspace.set_preset('code')
+            window.workspace.set_preset('legacy')
+            self.assertIs(window.input_surface.editor, window.input_box)
+            self.assertEqual(window.input_box.toPlainText(), 'keep stdin')
+        finally:
+            window.close(); window.deleteLater(); APP.processEvents()
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

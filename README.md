@@ -1,7 +1,7 @@
 # MagIDE — PySide6 + Rust
 
-**[Tải bộ cài MagIDE 0.10.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.10.0/MagIDE-Setup-0.10.0-windows-x64.exe)**
-· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.10.0)
+**[Tải bộ cài MagIDE 0.11.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.11.0/MagIDE-Setup-0.11.0-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.11.0)
 
 Tải EXE rồi mở để cài đặt theo tài khoản Windows. Không cần cài Python hoặc Rust để
 mở ứng dụng. Các bản 0.7.2 trở về trước cần cài bản này một lần để nhận updater.
@@ -13,6 +13,8 @@ xác minh SHA-256, cài nâng cấp rồi mở lại. Menu **Trợ giúp → Ki�
 có thể tắt tự kiểm tra. Bản cũ cần cài bộ cài mới một lần.
 Build bộ cài: `dev.cmd release`, sau đó `dev.cmd installer` (cần Inno Setup).
 Xem [hướng dẫn cài đặt, phát hành và cập nhật](docs/auto-update.md).
+
+**Giao diện mới / 0.11.0:** popup có viền và thanh điều khiển gọn, bỏ nút vuông phóng to; Input/Output có thao tác riêng. Trang đọc đề và mở Contest được sắp lại: thư viện theo bộ đề, danh sách bài gọn, một hàng chuyển bài, thông tin phụ thu gọn. Giữ code riêng từng bài và hiển thị tiến trình/lỗi mở bộ đề ngay trong khung. Xem [hướng dẫn](docs/contests.md), [điều khiển popup](docs/popup-controls.md) và [kế hoạch thiết kế macOS](mac.md) (chưa có bản macOS).
 
 **Gam:** chat bong bóng, Markdown/code/copy, AI qua API và chuyển động pet với tùy chọn **Pet đứng yên**. Xem [hướng dẫn Gam](docs/gam.md). Gam thuộc MagIDE; Bầy Mo đã tách sang [repository riêng](https://github.com/mage19vn/BayMo).
 

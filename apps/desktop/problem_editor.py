@@ -272,7 +272,7 @@ class ProblemEditor(QWidget):
         pending = sum(not self.draft.ready(test) for test in self.draft.tests if test["visibility"] == "sample")
         if pending:
             panel.message.setText(f"{pending} ví dụ thiếu Output hoặc Output cũ. Tạo lại Output trước khi xuất.")
-        for widget in (panel.open_button, panel.online_button, panel.focus_button, panel.submit_button, panel.solution_button):
+        for widget in (panel.open_button, panel.online_button, panel.submit_button, panel.solution_button):
             widget.hide()
         for card in panel.samples.cards:
             card.use_button.hide()

@@ -395,9 +395,10 @@ class UiTests(unittest.TestCase):
 
     def test_maximized_canvas_restores_with_escape_without_closing(self):
         from PySide6.QtTest import QTest
-        self.blocks.focus_button.click();APP.processEvents();self.assertTrue(self.dialog.isMaximized())
+        self.assertFalse(hasattr(self.blocks, "focus_button"))
+        QTest.keyClick(self.dialog,Qt.Key.Key_F11);APP.processEvents();self.assertTrue(self.dialog.isMaximized())
         QTest.keyClick(self.dialog,Qt.Key.Key_Escape);APP.processEvents()
-        self.assertTrue(self.dialog.isVisible());self.assertFalse(self.dialog.isMaximized());self.assertFalse(self.blocks.focus_button.isChecked())
+        self.assertTrue(self.dialog.isVisible());self.assertFalse(self.dialog.isMaximized())
 
     def test_unknown_blocks_remain_intact_and_cached_python_is_rebuilt(self):
         state=defaults();state['workspace']['blocks']['blocks'][1]['type']='future_block'

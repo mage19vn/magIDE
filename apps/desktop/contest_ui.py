@@ -6,11 +6,12 @@ from PySide6.QtGui import QColor, QFont, QPen
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialogButtonBox, QFileDialog,
     QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QPlainTextEdit, QProgressBar, QPushButton, QSpinBox, QSplitter, QStackedWidget,
-    QVBoxLayout, QWidget, QStyledItemDelegate, QStyle)
+    QVBoxLayout, QWidget, QStyledItemDelegate, QStyle, QToolButton, QMenu, QSizePolicy)
 
 from .contest_package import ContestPackage, encode_contest, read_problem, _check_problems
 from .problem_ui import atomic_write
 from .theme_tokens import colors, events
+from .icons import icon
 from .difficulty import add_star_options, stars_text, matches_stars
 
 
@@ -43,46 +44,39 @@ def letter(index):
 
 
 class ContestCardDelegate(QStyledItemDelegate):
+    """One readable row per problem; status stays separate from the title."""
     def sizeHint(self, option, index):
-        return QSize(260, 164)
+        return QSize(280, 76)
 
     def paint(self, painter, option, index):
         data = index.data(Qt.ItemDataRole.UserRole)
         if not data:
             return
         palette = colors()
-        rectangle = option.rect.adjusted(5, 5, -5, -5)
+        rect = option.rect.adjusted(0, 0, -1, -1)
         selected = bool(option.state & QStyle.StateFlag.State_Selected)
+        hovered = bool(option.state & QStyle.StateFlag.State_MouseOver)
         painter.save()
         painter.setClipRect(option.rect)
-        painter.setRenderHint(painter.RenderHint.Antialiasing)
-        painter.setBrush(QColor(palette["selection"] if selected else palette["raised"]))
-        painter.setPen(QPen(QColor(palette["accent"] if selected else palette["line"]), 1))
-        painter.drawRoundedRect(QRectF(rectangle), 9, 9)
-        x, y, width = rectangle.x(), rectangle.y(), rectangle.width()
-        painter.setBrush(QColor(palette["selection"]))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.drawRoundedRect(QRectF(x + 12, y + 12, 30, 30), 7, 7)
+        painter.fillRect(rect, QColor(palette['selection'] if selected else palette['surface'] if hovered else palette['bg']))
+        painter.setPen(QColor(palette['line']))
+        painter.drawLine(rect.bottomLeft(), rect.bottomRight())
         font = QFont(option.font)
         font.setBold(True)
         painter.setFont(font)
-        painter.setPen(QColor(palette["accent"]))
-        painter.drawText(rectangle.adjusted(12, 12, -(width - 42), -(rectangle.height() - 42)), Qt.AlignmentFlag.AlignCenter, data["letter"])
-        painter.setPen(QColor(palette["text"]))
-        painter.drawText(rectangle.adjusted(52, 10, -12, -(rectangle.height() - 52)), Qt.TextFlag.TextWordWrap, data["title"])
+        painter.setPen(QColor(palette['accent']))
+        painter.drawText(QRectF(rect.x()+10,rect.y(),38,rect.height()),Qt.AlignmentFlag.AlignCenter,data['letter'])
+        painter.setPen(QColor(palette['text']))
+        width = max(20, rect.width()-168)
+        painter.drawText(rect.x()+60,rect.y()+29,option.fontMetrics.elidedText(data['title'],Qt.TextElideMode.ElideRight,width))
         font.setBold(False)
         painter.setFont(font)
-        painter.setPen(QColor(palette["muted"]))
-        painter.drawText(x + 14, y + 72, option.fontMetrics.elidedText(data["meta"], Qt.TextElideMode.ElideRight, width - 28))
-        painter.setPen(QColor(palette["accent"]))
-        painter.drawText(x + 14, y + 94, data["stars"])
-        painter.setPen(QColor(palette["muted"]))
-        painter.drawText(x + 14, y + 116, data["limits"])
-        status_color = palette["success"] if data["status"] == "AC" else palette["muted"] if data["status"] == "Chưa nộp" else palette["warning"]
-        painter.setPen(QColor(status_color))
-        font.setBold(True)
-        painter.setFont(font)
-        painter.drawText(x + 14, y + 146, "●  " + data["status"])
+        painter.setPen(QColor(palette['muted']))
+        detail = data['meta'].split(' · ')[0] + ' · ' + data['stars'] + ' · ' + data['limits']
+        painter.drawText(rect.x()+60,rect.y()+53,option.fontMetrics.elidedText(detail,Qt.TextElideMode.ElideRight,max(20,rect.width()-78)))
+        status = data['status']
+        painter.setPen(QColor(palette['success'] if status=='AC' else palette['muted'] if status=='Chưa nộp' else palette['warning']))
+        painter.drawText(QRectF(rect.right()-101,rect.y()+12,90,24),Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter,status)
         painter.restore()
 
 
@@ -90,107 +84,194 @@ class ContestReader(QWidget):
     problem_requested = Signal(int)
     edit_requested = Signal()
     export_requested = Signal()
+    open_requested = Signal()
 
     def __init__(self, reader, parent=None):
         super().__init__(parent)
+        self.reader = reader
         self.contest = None
         self.current = -1
         self.results = {}
         self.can_navigate = True
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(0,0,0,0)
+        layout.setSpacing(0)
+        self.opening_notice = QLabel()
+        self.opening_notice.setTextFormat(Qt.TextFormat.PlainText)
+        self.opening_notice.setObjectName('problemMessage')
+        self.opening_notice.setWordWrap(True)
+        self.opening_notice.hide()
+        layout.addWidget(self.opening_notice)
         self.header = QWidget()
+        self.header.setObjectName('contestReaderHeader')
         header = QVBoxLayout(self.header)
-        header.setContentsMargins(12, 10, 12, 8)
+        header.setContentsMargins(14,10,14,10)
+        header.setSpacing(8)
+        top = QHBoxLayout()
+        self.overview_button = QPushButton('Danh sách')
+        self.overview_button.setIcon(icon('back'))
+        self.overview_button.clicked.connect(lambda: self.stack.setCurrentIndex(0))
+        top.addWidget(self.overview_button)
         self.title = QLabel()
         self.title.setTextFormat(Qt.TextFormat.PlainText)
-        self.title.setObjectName("dialogHeading")
-        self.title.setWordWrap(True)
-        header.addWidget(self.title)
-        self.caption = QLabel()
-        self.caption.setObjectName("readerCaption")
-        header.addWidget(self.caption)
-        row = QHBoxLayout()
-        self.overview_button = QPushButton("Tổng quan")
-        self.overview_button.clicked.connect(lambda: self.stack.setCurrentIndex(0))
-        row.addWidget(self.overview_button)
-        self.previous = QPushButton("← Bài trước")
-        self.previous.clicked.connect(lambda: self.request(self.current - 1))
+        self.title.setObjectName('contestReaderTitle')
+        self.title.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
+        top.addWidget(self.title,1)
+        self.options = QToolButton()
+        self.options.setIcon(icon('more'))
+        self.options.setToolTip('Tùy chọn bộ đề')
+        self.options.setAccessibleName('Tùy chọn bộ đề')
+        self.options.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(self.options)
+        self.open_action = menu.addAction('Mở bài / bộ đề khác…',lambda checked=False:self.open_requested.emit())
+        menu.addSeparator()
+        self.edit_button = menu.addAction('Sửa bộ đề…',lambda checked=False:self.edit_requested.emit())
+        self.export_button = menu.addAction('Xuất riêng bài đang đọc…',lambda checked=False:self.export_requested.emit())
+        self.options.setMenu(menu)
+        top.addWidget(self.options)
+        header.addLayout(top)
+        self.navigation = QWidget()
+        row = QHBoxLayout(self.navigation)
+        row.setContentsMargins(0,0,0,0)
+        row.setSpacing(6)
+        self.problem_choice = QComboBox()
+        self.problem_choice.setMinimumWidth(0)
+        self.problem_choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.problem_choice.setAccessibleName('Chọn bài trong bộ đề')
+        self.problem_choice.activated.connect(self.request)
+        row.addWidget(self.problem_choice,1)
+        self.previous = QPushButton()
+        self.previous.setIcon(icon('back'))
+        self.previous.setToolTip('Bài trước')
+        self.previous.setAccessibleName('Bài trước')
+        self.previous.setFixedWidth(32)
+        self.previous.clicked.connect(lambda: self.request(self.current-1))
         row.addWidget(self.previous)
-        self.next = QPushButton("Bài sau →")
-        self.next.clicked.connect(lambda: self.request(self.current + 1))
+        self.next = QPushButton()
+        self.next.setIcon(icon('forward'))
+        self.next.setToolTip('Bài tiếp theo')
+        self.next.setAccessibleName('Bài tiếp theo')
+        self.next.setFixedWidth(32)
+        self.next.clicked.connect(lambda: self.request(self.current+1))
         row.addWidget(self.next)
-        row.addStretch()
-        self.edit_button = QPushButton("Sửa bộ đề")
-        self.edit_button.clicked.connect(self.edit_requested)
-        row.addWidget(self.edit_button)
-        self.export_button = QPushButton("Xuất bài .mgj")
-        self.export_button.clicked.connect(self.export_requested)
-        row.addWidget(self.export_button)
-        header.addLayout(row)
+        top.insertWidget(1,self.navigation,1)
+        self.caption = QLabel()
+        self.caption.setObjectName('readerCaption')
+        self.caption.setWordWrap(True)
+        header.addWidget(self.caption)
         self.progress = QProgressBar()
-        self.progress.setMaximumHeight(20)
+        self.progress.setFixedHeight(4)
+        self.progress.setTextVisible(False)
         header.addWidget(self.progress)
         layout.addWidget(self.header)
         self.stack = QStackedWidget()
-        layout.addWidget(self.stack, 1)
+        layout.addWidget(self.stack,1)
         overview = QWidget()
+        overview.setObjectName('contestOverview')
         page = QVBoxLayout(overview)
+        page.setContentsMargins(14,14,14,10)
+        page.setSpacing(10)
         self.description = QLabel()
         self.description.setTextFormat(Qt.TextFormat.PlainText)
         self.description.setWordWrap(True)
-        self.description.setMaximumHeight(110)
+        self.description.setObjectName('readerCaption')
+        self.description.setMaximumHeight(76)
         page.addWidget(self.description)
+        filters = QHBoxLayout()
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Tìm tên hoặc mã bài trong bộ đề…")
-        self.search.setAccessibleName("Tìm bài trong bộ đề")
+        self.search.setClearButtonEnabled(True)
+        self.search.setPlaceholderText('Tìm tên hoặc mã bài…')
+        self.search.setAccessibleName('Tìm bài trong bộ đề')
         self.search.textChanged.connect(self.filter)
-        page.addWidget(self.search)
+        filters.addWidget(self.search,1)
         self.star_filter = QComboBox()
-        add_star_options(self.star_filter, filtering=True)
-        self.star_filter.currentIndexChanged.connect(lambda *_: self.filter(self.search.text()))
-        page.addWidget(self.star_filter)
+        self.star_filter.setAccessibleName('Lọc độ khó bài trong bộ đề')
+        add_star_options(self.star_filter,filtering=True)
+        self.star_filter.currentIndexChanged.connect(lambda *_:self.filter(self.search.text()))
+        self.star_filter.setMaximumWidth(200)
+        self.star_filter.setMinimumContentsLength(10)
+        self.star_filter.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        filters.addWidget(self.star_filter)
+        page.addLayout(filters)
         self.cards = QListWidget()
-        self.cards.setViewMode(QListWidget.ViewMode.IconMode)
-        self.cards.setResizeMode(QListWidget.ResizeMode.Adjust)
-        self.cards.setMovement(QListWidget.Movement.Static)
-        self.cards.setWordWrap(True)
-        self.cards.setSpacing(8)
-        self.cards.setGridSize(QSize(270, 174))
+        self.cards.setObjectName('contestProblemList')
+        self.cards.setUniformItemSizes(True)
+        self.cards.setMouseTracking(True)
+        self.cards.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.cards.setItemDelegate(ContestCardDelegate(self.cards))
-        self.cards.setAccessibleName("Các bài toán trong bộ đề")
+        self.cards.setAccessibleName('Danh sách bài trong bộ đề')
         self.cards.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.cards.itemClicked.connect(lambda item: self.request(self.cards.row(item)))
-        self.cards.itemActivated.connect(lambda item: self.request(self.cards.row(item)))
-        page.addWidget(self.cards, 1)
-        self.empty = QLabel("Không tìm thấy bài phù hợp.")
+        self.cards.itemClicked.connect(lambda item:self.request(self.cards.row(item)))
+        self.cards.itemActivated.connect(lambda item:self.request(self.cards.row(item)))
+        page.addWidget(self.cards,1)
+        self.empty = QLabel('Không tìm thấy bài. Thử tên khác hoặc bỏ lọc độ khó.')
+        self.empty.setWordWrap(True)
+        self.empty.setObjectName('readerCaption')
         page.addWidget(self.empty)
         self.stack.addWidget(overview)
-        split = QSplitter()
-        self.sidebar = QListWidget()
-        self.sidebar.setMinimumWidth(135)
-        self.sidebar.setMaximumWidth(290)
-        self.sidebar.setWordWrap(True)
-        self.sidebar.setSpacing(4)
-        self.sidebar.setAccessibleName("Chuyển bài trong bộ đề")
-        self.sidebar.itemClicked.connect(lambda item: self.request(self.sidebar.row(item)))
-        self.sidebar.itemActivated.connect(lambda item: self.request(self.sidebar.row(item)))
-        split.addWidget(self.sidebar)
-        split.addWidget(reader)
-        split.setStretchFactor(1, 1)
-        split.setSizes([190, 700])
-        self.stack.addWidget(split)
+        self.stack.addWidget(reader)
+        loading = QWidget()
+        loading_layout = QVBoxLayout(loading)
+        loading_layout.setContentsMargins(24,24,24,24)
+        loading_layout.addStretch()
+        loading_title = QLabel('Đang mở bộ đề…')
+        loading_title.setObjectName('dialogHeading')
+        loading_layout.addWidget(loading_title)
+        self.loading_message = QLabel('Đang kiểm tra nội dung. Bộ đề nhiều bài có thể mất một chút thời gian.')
+        self.loading_message.setTextFormat(Qt.TextFormat.PlainText)
+        self.loading_message.setWordWrap(True)
+        self.loading_message.setObjectName('readerCaption')
+        loading_layout.addWidget(self.loading_message)
+        loading_bar = QProgressBar()
+        loading_bar.setRange(0,0)
+        loading_bar.setTextVisible(False)
+        loading_bar.setMaximumHeight(6)
+        loading_layout.addWidget(loading_bar)
+        loading_layout.addStretch()
+        self.stack.addWidget(loading)
+        self.stack.currentChanged.connect(self.sync_navigation)
         events.changed.connect(self.refresh)
         self.clear()
 
+    def show_loading(self):
+        self._previous_page = self.stack.currentIndex()
+        self.opening_notice.hide()
+        self.header.hide()
+        self.loading_message.setText('Đang kiểm tra nội dung. Bộ đề nhiều bài có thể mất một chút thời gian.')
+        self.stack.setCurrentIndex(2)
+
+    def fail_loading(self, message):
+        self.stack.setCurrentIndex(getattr(self,'_previous_page',1))
+        self.header.setVisible(self.contest is not None)
+        self.opening_notice.setText('Không mở được bộ đề: '+message)
+        self.opening_notice.show()
+
+    def sync_navigation(self, *_):
+        reading = self.stack.currentIndex()==1 and self.contest is not None
+        self.navigation.setVisible(reading)
+        self.overview_button.setVisible(reading)
+        self.title.setVisible(not reading)
+        self.caption.setVisible(not reading)
+        self.progress.setVisible(not reading)
+
+    def set_reader_context(self, active):
+        self.reader.setProperty('contestContext',active)
+        button = getattr(self.reader,'open_button',None)
+        if button is not None:
+            button.setVisible(not active and not self.reader.property('previewOnly'))
+
     def clear(self):
+        self.set_reader_context(False)
         self.contest = None
         self.header.hide()
-        self.sidebar.hide()
+        self.opening_notice.hide()
         self.stack.setCurrentIndex(1)
+        self.sync_navigation()
 
     def load(self, contest):
+        self.set_reader_context(True)
         self.contest = contest
+        self.opening_notice.hide()
         self.current = -1
         self.results = {}
         self.search.blockSignals(True)
@@ -200,86 +281,88 @@ class ContestReader(QWidget):
         self.star_filter.setCurrentIndex(0)
         self.star_filter.blockSignals(False)
         self.cards.clear()
-        self.sidebar.clear()
+        self.problem_choice.clear()
         self.title.setText(contest.title)
-        self.description.setText(contest.description or "Chọn một bài để bắt đầu đọc đề và làm bài.")
+        self.title.setToolTip(contest.title)
+        self.overview_button.setToolTip("Danh sách bài · "+contest.title)
+        self.description.setText(contest.description or 'Chọn một bài để đọc đề và bắt đầu luyện tập.')
         self.description.setToolTip(contest.description)
         self.header.show()
-        self.sidebar.show()
         for problem in contest.problems:
             self.cards.addItem(QListWidgetItem())
-            self.sidebar.addItem(QListWidgetItem())
+            self.problem_choice.addItem('')
         self.refresh()
         self.stack.setCurrentIndex(0)
+        self.sync_navigation()
 
     def refresh(self, *_):
         if self.contest is None:
             return
-        solved = sum(result.get("verdict") == "AC" for result in self.results.values())
+        solved = sum(result.get('verdict')=='AC' for result in self.results.values())
         total = len(self.contest.problems)
-        duration = f" · {self.contest.duration_minutes} phút" if self.contest.duration_minutes else ""
-        self.caption.setText(f"BỘ ĐỀ · {total} bài{duration} · Kết quả trong phiên này")
-        self.progress.setRange(0, total)
+        duration = f' · {self.contest.duration_minutes} phút' if self.contest.duration_minutes else ''
+        self.caption.setText(f'{total} bài{duration} · Đã hoàn thành {solved}/{total} trong phiên này')
+        self.progress.setRange(0,total)
         self.progress.setValue(solved)
-        self.progress.setFormat(f"{solved}/{total} bài đã đạt AC")
-        for index, problem in enumerate(self.contest.problems):
+        self.progress.setToolTip(f'{solved}/{total} bài đạt AC trong phiên này')
+        for index,problem in enumerate(self.contest.problems):
             info = problem.info
-            result = self.results.get(index, {})
-            status = result.get("verdict") or ("Lỗi công cụ" if result else "Chưa nộp")
-            mode = "Chấm offline" if info["kind"] == "judge" else "Đọc đề"
-            limits = info["limits"]
+            result = self.results.get(index,{})
+            status = result.get('verdict') or ('Lỗi công cụ' if result else 'Chưa nộp')
+            limits = info['limits']
             title = f"{letter(index)} · {info['title']}"
-            rating = stars_text(info.get("difficulty_stars"))
-            text = f"{title}\n{rating}\n{info['id']} · {mode}\n{limits['wall_ms'] / 1000:g}s · {limits['memory_mib']} MiB\n{status}"
-            self.cards.item(index).setText(text)
-            self.cards.item(index).setData(Qt.ItemDataRole.UserRole, dict(
-                letter=letter(index), title=info["title"], stars=rating, meta=info["id"] + " · " + mode,
-                limits=f"{limits['wall_ms'] / 1000:g} giây · {limits['memory_mib']} MiB", status=status))
-            self.cards.item(index).setToolTip(text)
-            self.sidebar.item(index).setText(f"{title}\n{rating}\n{status}")
-            self.sidebar.item(index).setToolTip(info["id"])
-            color = colors()["success"] if status == "AC" else colors()["warning"] if result else colors()["text"]
-            for item in (self.cards.item(index), self.sidebar.item(index)):
-                item.setForeground(QColor(color))
+            rating = f"{info['difficulty_stars']} sao" if info.get('difficulty_stars') is not None else 'Chưa xếp sao'
+            data = dict(letter=letter(index),title=info['title'],stars=rating,meta=info['id'],
+                        limits=f"{limits['wall_ms']/1000:g} giây · {limits['memory_mib']} MiB",status=status)
+            item = self.cards.item(index)
+            item.setText(title+'\n'+rating+' · '+status)
+            item.setData(Qt.ItemDataRole.UserRole,data)
+            item.setToolTip(title+'\n'+info['id']+' · '+rating+' · '+status)
+            self.problem_choice.setItemText(index,title)
+            self.problem_choice.setItemData(index,status,Qt.ItemDataRole.ToolTipRole)
+        self.cards.viewport().update()
         self.set_busy(not self.can_navigate)
         self.filter(self.search.text())
 
-    def filter(self, text):
+    def filter(self,text):
         if self.contest is None:
             return
         count = 0
-        for index, problem in enumerate(self.contest.problems):
-            match = text.strip().casefold() in (letter(index) + " " + problem.info["title"] + " " + problem.info["id"]).casefold()
-            match = match and matches_stars(problem.info.get("difficulty_stars"), self.star_filter.currentData())
+        for index,problem in enumerate(self.contest.problems):
+            match = text.strip().casefold() in (letter(index)+' '+problem.info['title']+' '+problem.info['id']).casefold()
+            match = match and matches_stars(problem.info.get('difficulty_stars'),self.star_filter.currentData())
             self.cards.item(index).setHidden(not match)
             count += match
-        self.empty.setVisible(count == 0)
+        self.empty.setVisible(count==0)
+        self.cards.setVisible(count>0)
 
-    def set_busy(self, busy):
+    def set_busy(self,busy):
         self.can_navigate = not busy
         self.cards.setEnabled(not busy)
-        self.sidebar.setEnabled(not busy)
+        self.open_action.setEnabled(not busy)
+        self.problem_choice.setEnabled(not busy)
         self.edit_button.setEnabled(not busy)
-        self.export_button.setEnabled(not busy and self.current >= 0)
+        self.export_button.setEnabled(not busy and self.current>=0)
         total = len(self.contest.problems) if self.contest else 0
-        self.previous.setEnabled(not busy and self.current > 0)
-        self.next.setEnabled(not busy and 0 <= self.current < total - 1)
+        self.previous.setEnabled(not busy and self.current>0)
+        self.next.setEnabled(not busy and 0<=self.current<total-1)
 
-    def request(self, index):
-        if self.contest and self.can_navigate and 0 <= index < len(self.contest.problems):
+    def request(self,index):
+        if self.contest and self.can_navigate and 0<=index<len(self.contest.problems):
             self.problem_requested.emit(index)
+            if self.current >= 0 and self.current != index:
+                self.problem_choice.setCurrentIndex(self.current)
 
-    def show_problem(self, index):
+    def show_problem(self,index):
         self.current = index
-        self.sidebar.setCurrentRow(index)
+        self.problem_choice.setCurrentIndex(index)
         self.cards.setCurrentRow(index)
         self.stack.setCurrentIndex(1)
         self.set_busy(not self.can_navigate)
 
-    def record_result(self, result):
-        if self.contest and self.current >= 0:
-            # Keep the best AC while allowing later attempts to be reviewed in results.
-            if self.results.get(self.current, {}).get("verdict") != "AC":
+    def record_result(self,result):
+        if self.contest and self.current>=0:
+            if self.results.get(self.current,{}).get('verdict')!='AC':
                 self.results[self.current] = dict(result)
             self.refresh()
 

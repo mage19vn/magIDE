@@ -64,6 +64,7 @@ class ContestController(QObject):
                 raise
         task = self.task = ContestTask(operation, self)
         task.progress.connect(lambda message: window.statusBar().showMessage(message))
+        task.progress.connect(window.contest_reader.loading_message.setText)
         def loaded(result):
             contest, folder, paths = result
             if self.folder:
@@ -79,11 +80,14 @@ class ContestController(QObject):
             window.statusBar().showMessage(f"Đã mở {contest.title} · {len(paths)} bài. Chọn bài để bắt đầu.", 6000)
         task.succeeded.connect(loaded)
         task.failed.connect(lambda message: window.statusBar().showMessage("Không mở được bộ đề: " + message, 15000))
+        task.failed.connect(window.contest_reader.fail_loading)
         def finished():
             self.task = None
             window.update_run_actions()
             task.deleteLater()
         task.finished.connect(finished)
+        window.contest_reader.show_loading()
+        window.show_panel("statement")
         window.statusBar().showMessage("Đang giải nén và kiểm tra bộ đề…")
         window.update_run_actions()
         task.start()

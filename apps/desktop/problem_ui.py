@@ -5,16 +5,15 @@ from pathlib import Path
 import sys
 
 from PySide6.QtCore import QAbstractTableModel, QIODevice, QModelIndex, QSaveFile, Qt, Signal
-from PySide6.QtGui import QColor, QKeySequence, QShortcut
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QDockWidget, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
+    QAbstractItemView, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
     QLabel, QMenu, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QSplitter, QStackedWidget, QTabWidget,
     QTableView, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .editor import CodeEditor
 from .icons import icon
-from .difficulty import stars_text
 from .theme_tokens import colors
 from .statement_view import ExamplesPage, MarkdownView, NoticeLabel, ReaderPage
 
@@ -153,8 +152,8 @@ class ProblemPanel(QWidget):
         header = QWidget()
         header.setObjectName("problemHeading")
         heading = QVBoxLayout(header)
-        heading.setContentsMargins(12, 8, 12, 8)
-        heading.setSpacing(6)
+        heading.setContentsMargins(16, 12, 16, 12)
+        heading.setSpacing(8)
         row = QHBoxLayout()
         self.eyebrow = QLabel("BÀI TOÁN OFFLINE")
         self.eyebrow.setObjectName("readerCaption")
@@ -167,6 +166,7 @@ class ProblemPanel(QWidget):
         self.difficulty_label.setObjectName("difficultyStars")
         self.difficulty_label.setAccessibleName("Độ khó bài toán")
         self.difficulty_label.hide()
+        row.addWidget(self.difficulty_label)
         self.audience_label = QLabel()
         self.audience_label.setObjectName("readerCaption")
         row.addWidget(self.audience_label)
@@ -174,32 +174,21 @@ class ProblemPanel(QWidget):
         self.online_button=QPushButton('Mở online');self.online_button.setIcon(icon('globe'));self.online_button.setToolTip('Mở DZERO27 trên UniEdu và sao chép code để tự nộp');self.online_button.clicked.connect(self.online_requested);self.online_button.hide();row.addWidget(self.online_button)
         self.open_button = QToolButton()
         self.open_button.setObjectName("openProblemButton")
-        self.open_button.setText("Mở đề")
+        self.open_button.setText("Chọn bài")
         self.open_button.setIcon(icon("folder"))
         self.open_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.open_button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
-        self.open_button.clicked.connect(self.open_requested)
+        self.open_button.clicked.connect(self.library_requested)
         menu = QMenu(self.open_button)
-        choose = menu.addAction(icon("folder"), "Mở đề MGJ / JSON…")
-        choose.triggered.connect(self.open_requested)
-        self.library_button = menu.addAction(icon("folder"), "Thư viện đề / Contest…")
+        self.library_button = menu.addAction(icon("folder"), "Chọn từ thư viện…")
         self.library_button.triggered.connect(self.library_requested)
-        self.sample_button = menu.addAction(icon("statement"), "Mở đề mẫu DZERO27")
+        choose = menu.addAction(icon("folder"), "Mở bài / bộ đề từ máy…")
+        choose.triggered.connect(self.open_requested)
+        menu.addSeparator()
+        self.sample_button = menu.addAction(icon("statement"), "Thử đề mẫu DZERO27")
         self.sample_button.triggered.connect(self.sample_requested)
         self.open_button.setMenu(menu)
         row.addWidget(self.open_button)
-        self.focus_button = QToolButton()
-        self.focus_button.setObjectName("readerFocusButton")
-        self.focus_button.setIcon(icon("expand"))
-        self.focus_button.setToolTip("Mở rộng khung đọc đề")
-        self.focus_button.setAccessibleName(self.focus_button.toolTip())
-        self.focus_button.setCheckable(True)
-        self.focus_button.setEnabled(False)
-        self.focus_button.clicked.connect(self.toggle_focus)
-        row.addWidget(self.focus_button)
-        self.escape_focus = QShortcut(QKeySequence("Escape"), self)
-        self.escape_focus.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        self.escape_focus.activated.connect(self.leave_focus)
         heading.addLayout(row)
         self.title = QLabel("Bài toán offline")
         self.title.setObjectName("problemTitle")
@@ -207,11 +196,21 @@ class ProblemPanel(QWidget):
         self.title.setTextFormat(Qt.TextFormat.PlainText)
         self.title.setMaximumHeight(90)
         heading.addWidget(self.title)
-        heading.addWidget(self.difficulty_label)
         self.limits_line = QLabel()
         self.limits_line.setObjectName("readerCaption")
         self.limits_line.setWordWrap(True)
-        heading.addWidget(self.limits_line)
+        metadata = QHBoxLayout()
+        metadata.setSpacing(8)
+        metadata.addWidget(self.limits_line, 1)
+        self.details_button = QToolButton()
+        self.details_button.setText('Thông tin')
+        self.details_button.setObjectName('readerDetailsButton')
+        self.details_button.setToolTip('Giới hạn, bộ test và cách nhập/xuất')
+        self.details_button.setAccessibleName('Hiện thông tin chi tiết bài toán')
+        self.details_button.setCheckable(True)
+        self.details_button.hide()
+        metadata.addWidget(self.details_button)
+        heading.addLayout(metadata)
         self.stats = QFrame()
         self.stats.setObjectName("problemStats")
         self.stats_grid = QGridLayout(self.stats)
@@ -239,7 +238,13 @@ class ProblemPanel(QWidget):
             self.stats_grid.addWidget(item, 0, index)
         self.time_value, self.memory_value, self.tests_value, self.languages_value = values
         self._stat_columns = 4
+        self.io_details = QLabel()
+        self.io_details.setObjectName('readerCaption')
+        self.io_details.setWordWrap(True)
+        self.io_details.setTextFormat(Qt.TextFormat.PlainText)
+        self.stats_grid.addWidget(self.io_details, 2, 0, 1, 4)
         self.stats.hide()
+        self.details_button.toggled.connect(self.stats.setVisible)
         heading.addWidget(self.stats)
         self.message = NoticeLabel()
         heading.addWidget(self.message)
@@ -259,20 +264,20 @@ class ProblemPanel(QWidget):
         mark = QLabel()
         mark.setPixmap(icon("statement", "#7cd6bd").pixmap(46, 46))
         empty_layout.addWidget(mark, alignment=Qt.AlignmentFlag.AlignHCenter)
-        empty_title = QLabel("Mở đề bạn muốn giải")
+        empty_title = QLabel("Chọn bài để bắt đầu")
         empty_title.setObjectName("emptyProblemTitle")
         empty_layout.addWidget(empty_title, alignment=Qt.AlignmentFlag.AlignHCenter)
-        hint = QLabel("Chọn gói đề trên máy hoặc mở thư viện đi kèm.\nĐọc đề, thử ví dụ và nộp code trong cùng một khung.")
+        hint = QLabel("Tìm một bài trong thư viện, mở cả bộ đề\nhoặc chọn tệp đã lưu trên máy.")
         hint.setObjectName("readerCaption")
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hint.setWordWrap(True)
         empty_layout.addWidget(hint)
         empty_actions = QHBoxLayout()
         empty_actions.addStretch()
-        self.empty_open = QPushButton("Chọn đề MGJ / JSON…")
+        self.empty_open = QPushButton("Mở từ máy…")
         self.empty_open.clicked.connect(self.open_requested)
         empty_actions.addWidget(self.empty_open)
-        self.empty_sample = QPushButton("Thư viện đề / Contest")
+        self.empty_sample = QPushButton("Chọn từ thư viện")
         self.empty_sample.setObjectName("primaryButton")
         self.empty_sample.clicked.connect(self.library_requested)
         empty_actions.addWidget(self.empty_sample)
@@ -330,11 +335,11 @@ class ProblemPanel(QWidget):
         self.solution_button.clicked.connect(self.solution_requested)
         footer_layout.addWidget(self.solution_button)
         footer_layout.addStretch()
-        self.submit_hint = QLabel("Nộp code ở tab đang chọn\nCtrl+Alt+Enter")
+        self.submit_hint = QLabel("Code ở tab hiện tại · Ctrl+Alt+Enter")
         self.submit_hint.setObjectName("readerCaption")
         self.submit_hint.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         footer_layout.addWidget(self.submit_hint)
-        self.submit_button = QPushButton("Nộp offline")
+        self.submit_button = QPushButton("Nộp bài")
         self.submit_button.setObjectName("primaryButton")
         self.submit_button.setIcon(icon("play", "#b9f6e8"))
         self.submit_button.setToolTip("Chấm code ở tab đang chọn · Ctrl+Alt+Enter")
@@ -363,7 +368,7 @@ class ProblemPanel(QWidget):
 
     def load_problem(self, problem, path):
         self.problem = deepcopy(problem)
-        self.difficulty_label.setText(stars_text(problem.get("difficulty_stars")))
+        self.difficulty_label.setText(f"{problem['difficulty_stars']} sao" if problem.get("difficulty_stars") is not None else "Chưa xếp sao")
         self.difficulty_label.show()
         self.online_button.setVisible(not self.property('previewOnly') and problem['id'].casefold()=='dzero27')
         self.audience_label.setText("Đề luyện tập" if problem.get("audience") == "contest" else "Bản học sinh" if problem["kind"] == "statement" else "Bản giáo viên")
@@ -375,7 +380,6 @@ class ProblemPanel(QWidget):
         self.problem_code.setText(problem["id"] if len(problem["id"]) <= 20 else problem["id"][:19] + "…")
         self.problem_code.setToolTip(problem["id"])
         self.problem_code.show()
-        self.focus_button.setEnabled(True)
         limits = problem["limits"]
         languages = " / ".join("C++17" if language == "cpp" else "Python" for language in problem["languages"])
         checker = {"tokens": "So token", "exact": "So byte chính xác", "float": "So số thực theo sai số"}[problem["checker"]["type"]]
@@ -392,18 +396,23 @@ class ProblemPanel(QWidget):
         self.languages_value.setToolTip(f"Chế độ Input / Output: {problem['io']['mode']}")
         self.stats.hide()
         info = f"{limits['wall_ms'] / 1000:g} giây · {limits['memory_mib']} MiB · {languages} · {samples} ví dụ"
-        if problem["io"]["mode"] != "stdio":
-            info += f"\nInput: {problem['io']['input_file']} → Output: {problem['io']['output_file']}"
-            if problem["io"]["mode"] == "auto":
-                info += " (hoặc stdin/stdout)"
+        io = 'Nhập/xuất qua stdin và stdout.'
+        if problem['io']['mode'] != 'stdio':
+            io = f"Input: {problem['io']['input_file']} → Output: {problem['io']['output_file']}"
+            if problem['io']['mode'] == 'auto':
+                io += ' (hoặc stdin/stdout)'
+        self.io_details.setText(io)
+        self.details_button.setChecked(False)
+        self.details_button.show()
+        self.open_button.setText('Đổi bài')
         self.limits_line.setText(info)
-        self.limits_line.setToolTip(f"{languages}\n{len(problem['tests'])} test · {checker}\nBộ nhớ theo đề; xem khả năng thực thi của core.")
+        self.limits_line.setToolTip(f"{languages}\n{len(problem['tests'])} test · {checker}\n{io}\nBộ nhớ theo đề; hiện chưa chấm MLE.")
         self.message.setText("Đề công khai chỉ để đọc; cần gói đầy đủ có test để chấm." if problem["kind"] == "statement" else "")
         self.statement.show_markdown(problem["statement_md"], hide_title=problem["title"])
         self.statement_stack.setCurrentIndex(1)
         self.samples.set_tests(problem["tests"])
         self.tabs.setTabText(1, f"Ví dụ ({samples})")
-        self.submit_hint.setText("Chỉ đọc đề" if problem["kind"] == "statement" else "Nộp code ở tab đang chọn\nCtrl+Alt+Enter")
+        self.submit_hint.setText("Chỉ đọc đề" if problem["kind"] == "statement" else "Code ở tab hiện tại · Ctrl+Alt+Enter")
         self.model.reset_tests(problem["tests"])
         self.result = None
         self.export_button.setEnabled(False)
@@ -413,47 +422,18 @@ class ProblemPanel(QWidget):
         self.base_summary = "Chưa có bài nộp"
         self.mark_stale(False)
         self.tabs.setCurrentIndex(0)
-
-    def toggle_focus(self):
-        host = self.parentWidget()
-        while host is not None and not isinstance(host, QDockWidget):
-            host = host.parentWidget()
-        if host is None:
-            host = self.window()
-        if host.isMaximized():
-            self.leave_focus()
-        else:
-            self._focus_was_docked = isinstance(host, QDockWidget) and not host.isFloating()
-            if self._focus_was_docked:
-                host.setFloating(True)
-            host.showMaximized()
-            host.raise_()
-            host.activateWindow()
-            self.statement.setFocus()
-            self.focus_button.setChecked(True)
-            self.focus_button.setIcon(icon("collapse"))
-            self.focus_button.setToolTip("Thu về kích thước trước · Esc")
-
-    def leave_focus(self):
-        host = self.parentWidget()
-        while host is not None and not isinstance(host, QDockWidget):
-            host = host.parentWidget()
-        if host is None:
-            host = self.window()
-        if host.isMaximized():
-            host.showNormal()
-        if getattr(self, "_focus_was_docked", False):
-            host.setFloating(False)
-            self._focus_was_docked = False
-        self.focus_button.setChecked(False)
-        self.focus_button.setIcon(icon("expand"))
-        self.focus_button.setToolTip("Mở rộng khung đọc đề")
+        self.update_reader_layout()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self.update_reader_layout()
+
+    def update_reader_layout(self):
         self.eyebrow.hide()
         self.submit_hint.setVisible(self.width() >= 520)
-        self.online_button.setText("Online" if self.width() >= 520 else "")
+        self.audience_label.setVisible(self.width() >= 700)
+        self.difficulty_label.setVisible(self.problem is not None and self.width() >= 520)
+        self.online_button.setText("Online" if self.width() >= 700 else "")
         self.online_button.setAccessibleName("Mở DZERO27 trên UniEdu")
         self.online_button.setVisible(not self.property('previewOnly') and self.problem is not None and self.problem['id'].casefold() == 'dzero27')
         columns = 4 if self.width() >= 700 else 2

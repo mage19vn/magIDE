@@ -125,3 +125,51 @@ QLabel#onlineTitle { font-size: 13pt; font-weight: 600; }
 QFrame#onlineSource { background: @SURFACE@; border: 1px solid @LINE@; }
 QWidget#startupSplash { background: @BG@; border: 1px solid @LINE@; }
 QLabel#splashStatus { color: @MUTED@; }
+
+/* Floating work tools: a calm header, separate text tools and a stable result footer. */
+QWidget#popupPanelHeader { background: @SURFACE@; border-bottom: 1px solid @LINE@; }
+QLabel#popupPanelTitle { font-weight: 600; color: @TEXT@; }
+QLabel#popupPanelCaption, QLabel#popupTextCounter, QLabel#popupToolbarCaption { color: @MUTED@; font-size: 9pt; }
+QWidget#popupPanelHeader QToolButton { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 0; }
+QWidget#popupPanelHeader QToolButton:hover { background: @RAISED@; border-color: @LINE@; }
+QWidget#popupPanelHeader QToolButton:pressed { background: @SELECTION@; }
+QToolButton#popupZoom { background: @BG@; border: 1px solid @LINE@; border-radius: 6px; padding: 0 4px; }
+QToolButton#popupZoom::menu-indicator, QToolButton#popupPanelOptions::menu-indicator { image: none; width: 0; }
+QWidget#popupTextSurface { background: @BG@; }
+QWidget#popupTextToolbar { background: @BG@; border-bottom: 1px solid @LINE@; }
+QWidget#popupTextToolbar QToolButton { background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 0 6px; }
+QWidget#popupTextToolbar QToolButton:hover { background: @SURFACE@; border-color: @LINE@; }
+QWidget#popupTextToolbar QToolButton:checked { background: @SELECTION@; color: @ACCENT@; }
+QPlainTextEdit#popupTextEditor { background: @BG@; border: none; padding: 12px; }
+QWidget#popupResultBar { background: @SURFACE@; border-top: 1px solid @LINE@; }
+QWidget#popupResultBar QLabel { color: @MUTED@; font-size: 9pt; }
+QWidget#popupResultBar QPushButton { border-radius: 5px; padding: 5px 9px; }
+QWidget#popupPanelHeader QToolButton:focus, QWidget#popupTextToolbar QToolButton:focus, QToolButton#popupZoom:focus { border: 1px solid @ACCENT@; }
+QWidget#problemHeading { border-bottom: 1px solid @LINE@; }
+QWidget#problemFooter QPushButton { border-radius: 5px; }
+
+/* A continuous outline separates popup tools from the editor underneath. */
+QDockWidget[chatPanel="true"], QDockWidget#runWorkbenchDock { border: 1px solid @MUTED@; }
+QDialog { border: 1px solid @LINE@; }
+
+/* Reading and contest entry: one navigation level per task. */
+QWidget#contestReaderHeader { background: @SURFACE@; border-bottom: 1px solid @LINE@; }
+QLabel#contestReaderTitle { font-weight: 600; }
+QWidget#contestReaderHeader QToolButton { background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 5px; }
+QWidget#contestReaderHeader QToolButton:hover { background: @RAISED@; border-color: @LINE@; }
+QWidget#contestReaderHeader QPushButton { border-color: transparent; border-radius: 5px; }
+QWidget#contestReaderHeader QProgressBar { border: none; background: @LINE@; padding: 0; }
+QWidget#contestOverview, QListWidget#contestProblemList { background: @BG@; }
+QListWidget#contestProblemList { padding: 0; border: 1px solid @LINE@; }
+QListWidget#contestProblemList::item { padding: 0; margin: 0; border: none; }
+QTreeWidget#libraryTree { background: @BG@; border: 1px solid @LINE@; border-radius: 6px; }
+QTreeWidget#libraryTree::item { padding: 10px 8px; }
+QWidget#libraryPreview { background: @SURFACE@; border: 1px solid @LINE@; border-radius: 6px; }
+QLabel#libraryPreviewTitle { font-size: 13pt; font-weight: 600; }
+QWidget#libraryPreview QLabel { background: transparent; border: none; }
+QToolButton#readerDetailsButton { background: transparent; color: @MUTED@; border: 1px solid transparent; border-radius: 5px; padding: 4px 6px; }
+QToolButton#readerDetailsButton:hover, QToolButton#readerDetailsButton:checked { background: @SURFACE@; border-color: @LINE@; color: @TEXT@; }
+QWidget#problemHeading QToolButton#openProblemButton { border-radius: 5px; }
+QTabWidget#problemTabs > QTabBar::tab { min-width: 48px; padding: 9px 16px; }
+QTabWidget#problemTabs > QTabBar::tab:selected { border-top: none; border-bottom: 2px solid @ACCENT@; }
+QFrame#problemStats { background: @SURFACE@; border: 1px solid @LINE@; border-radius: 6px; }

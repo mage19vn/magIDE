@@ -31,43 +31,10 @@ from .problem_editor import ProblemEditor
 from .author_model import ProblemDraft
 from .theme_tokens import colors, theme_name
 from .panel_launchers import PanelLaunchers
-from .window_controls import PopupControls
+from .panel_widgets import PanelHeader, TextPanel
 
 
 from .window_controls import AppDialog as QDialog
-
-
-class PanelHeader(QWidget):
-    """Move the popup without invoking QDockWidget's docking gestures."""
-    drag_offset = None
-
-    def mousePressEvent(self, event):
-        if not self.parentWidget().isFloating():
-            event.ignore()
-            return
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.drag_offset = event.globalPosition().toPoint() - self.parentWidget().pos()
-        event.accept()
-
-    def mouseMoveEvent(self, event):
-        if not self.parentWidget().isFloating():
-            event.ignore()
-            return
-        if self.parentWidget().isMaximized():
-            event.accept()
-            return
-        if self.drag_offset is not None and event.buttons() & Qt.MouseButton.LeftButton:
-            self.parentWidget().move(event.globalPosition().toPoint() - self.drag_offset)
-        event.accept()
-
-    def mouseReleaseEvent(self, event):
-        self.drag_offset = None
-        event.accept()
-
-    def mouseDoubleClickEvent(self, event):
-        host = self.parentWidget()
-        host.popup_controls.toggle_maximized()
-        event.accept()
 
 
 class MainWindow(QMainWindow):
@@ -317,7 +284,8 @@ class MainWindow(QMainWindow):
         self.input_box = QPlainTextEdit()
         self.input_box.setFont(self.code_font)
         self.input_box.setPlaceholderText("Nhập dữ liệu stdin trước khi Chạy / Debug. EOF được gửi tự động.")
-        self.add_panel("input", "Input", self.input_box)
+        self.input_surface = TextPanel(self.input_box, editable=True)
+        self.add_panel("input", "Input", self.input_surface)
         self.output = QPlainTextEdit()
         self.output.setFont(self.code_font)
         self.output.setReadOnly(True)
@@ -327,16 +295,25 @@ class MainWindow(QMainWindow):
         output_host = QWidget()
         output_layout = QVBoxLayout(output_host)
         output_layout.setContentsMargins(0, 0, 0, 0)
+        output_layout.setSpacing(0)
         self.result_label = QLabel("Chưa chạy chương trình")
         self.result_label.setWordWrap(True)
-        result_row = QHBoxLayout()
+        result_bar = QWidget()
+        result_bar.setObjectName('popupResultBar')
+        result_row = QHBoxLayout(result_bar)
+        result_row.setContentsMargins(12, 8, 10, 8)
+        result_row.setSpacing(8)
         result_row.addWidget(self.result_label, 1)
         self.save_output_button = QPushButton("Lưu stdout…")
         self.save_output_button.setEnabled(False)
         self.save_output_button.clicked.connect(lambda: self.save_output())
         result_row.addWidget(self.save_output_button)
-        output_layout.addLayout(result_row)
-        output_layout.addWidget(self.output)
+        result_bar.setFont(QApplication.font())
+        for chrome in [result_bar, *result_bar.findChildren(QWidget)]:
+            chrome.setProperty('popupChrome', True)
+        self.output_surface = TextPanel(self.output)
+        output_layout.addWidget(self.output_surface, 1)
+        output_layout.addWidget(result_bar)
         self.add_panel("output", "Output", output_host)
         self.problem_widget = ProblemPanel()
         self.problem_widget.open_requested.connect(self.open_problem)
@@ -347,6 +324,7 @@ class MainWindow(QMainWindow):
         self.problem_widget.solution_requested.connect(self.show_solution)
         self.problem_widget.sample_input_requested.connect(self.use_sample_input)
         self.contest_reader = ContestReader(self.problem_widget)
+        self.contest_reader.open_requested.connect(self.open_contest_library)
         self.contests = ContestController(self)
         self.add_panel("statement", "Đề bài", self.contest_reader)
         self.panels["statement"].resize(980, 780)
@@ -1369,47 +1347,20 @@ class MainWindow(QMainWindow):
         dock.setAllowedAreas(Qt.DockWidgetArea.NoDockWidgetArea)
         dock.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable |
                          QDockWidget.DockWidgetFeature.DockWidgetClosable)
-        dock.setMinimumSize(280 if key == "statement" else 180, 140)
+        dock.setMinimumSize(320, 200)
         dock.setWidget(content)
-        header = PanelHeader(dock)
-        header.setObjectName("chatHeader")
-        header.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        header.setCursor(Qt.CursorShape.SizeAllCursor)
-        header.setToolTip("Kéo để di chuyển khung")
-        layout = QHBoxLayout(header)
-        layout.setContentsMargins(8, 3, 4, 3)
-        panel_icon = icon(key, "#99e9dc")
-        mark = QLabel(header)
-        mark.setPixmap(panel_icon.pixmap(QSize(20, 20), self.devicePixelRatioF()))
-        mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        layout.addWidget(mark)
-        label = QLabel(title, header)
-        label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        layout.addWidget(label)
-        layout.addStretch()
-        popup_controls = PopupControls(dock, content)
-        popup_controls.add_buttons(layout)
-        compact = QToolButton(header)
-        compact.setObjectName("compactPanel")
-        compact.setIcon(icon("minus", "#99e9dc"))
-        compact.setFixedSize(24, 24)
-        compact.setToolTip(f"Thu khung {title}")
-        compact.setAccessibleName(compact.toolTip())
-        compact.setCursor(Qt.CursorShape.PointingHandCursor)
-        layout.addWidget(compact)
-        compact.clicked.connect(dock.hide)
-        detach = QToolButton(header)
-        detach.setIcon(icon("expand"))
-        detach.setFixedSize(24, 24)
-        detach.setToolTip("Tách / ghim khung")
-        detach.setAccessibleName(detach.toolTip())
-        detach.clicked.connect(lambda: self.detach_panel(dock))
-        layout.insertWidget(layout.count() - 1, detach)
+        captions = {'input': 'Dữ liệu đầu vào · stdin', 'output': 'Kết quả chương trình · stdout',
+                    'statement': 'Đề bài, ví dụ và bài nộp', 'terminal': 'Dòng lệnh và thông báo',
+                    'debug': 'Biến, điểm dừng và từng bước chạy'}
+        header = PanelHeader(dock, title, captions[key], key, content,
+                             detach=lambda: self.detach_panel(dock))
+        compact = header.compact
+        panel_icon = icon(key)
         dock.setTitleBarWidget(header)
         dock.hide()
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
         dock.setFloating(True)
-        dock.resize(420, 360 if key == "statement" else 280)
+        dock.resize(480, 420 if key == "statement" else 340)
         chip = QToolButton(self.panel_bar)
         chip.setObjectName("panelBubble")
         chip.setIcon(panel_icon)
