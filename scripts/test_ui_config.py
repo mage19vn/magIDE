@@ -125,7 +125,7 @@ class ConfigTests(unittest.TestCase):
         image=QPixmap(8,8);image.fill(Qt.GlobalColor.red);image.save(str(self.path.parent/'copy.png'))
         apply_theme(APP,'dark')
         self.assertEqual(colors()['bg'],'#102030')
-        self.assertEqual(self.config.icon_path('copy'),self.path.parent/'copy.png')
+        self.assertTrue(self.config.icon_path('copy').samefile(self.path.parent/'copy.png'))
         from apps.desktop.icons import icon
         self.assertFalse(icon('copy').isNull())
 
