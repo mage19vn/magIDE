@@ -26,6 +26,10 @@ def validated_preferences(values):
             result[key] = value
     if result["line_ending"] not in ("LF", "CRLF"):
         result["line_ending"] = "LF"
+    from .ui_config import ui_config
+    font = ui_config().data['editor_font']
+    if font['family'] is not None: result['font_family'] = font['family']
+    if font['size'] is not None: result['font_size'] = font['size']
     return result
 
 

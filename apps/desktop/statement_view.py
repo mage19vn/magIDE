@@ -1,4 +1,5 @@
 """Readable, local-only Markdown and interactive sample inputs for offline problems."""
+from .ui_config import ui_caption, ui_text, ui_value
 from bisect import bisect_right
 
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -27,7 +28,7 @@ class NoticeLabel(QLabel):
         self.setVisible(bool(text))
 
     def clear(self):
-        self.setText("")
+        self.setText(ui_caption(self, ""))
 
 
 class MarkdownView(QTextBrowser):
@@ -43,7 +44,8 @@ class MarkdownView(QTextBrowser):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.source_markdown = ""
         self.title_to_hide = None
-        self.text_size = 12
+        from .ui_config import ui_config
+        self.text_size = ui_config().data['reader_font']['size']
         self.headings = []
         self._heading_tops = []
         self._margins_pending = False
@@ -92,7 +94,8 @@ class MarkdownView(QTextBrowser):
 
     def _render(self, parse=True):
         palette = colors()
-        font = QFont("Segoe UI")
+        from .ui_config import ui_config
+        font = QFont(ui_config().data['reader_font']['family'])
         font.setPointSizeF(self.text_size)
         self.setFont(font)
         document = self.document()
@@ -229,14 +232,14 @@ class ReaderPage(QWidget):
         super().__init__(parent)
         self.setObjectName("readerPage")
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        layout.setContentsMargins(ui_value('statement_view.ReaderPage.__init__.setContentsMargins.1.0'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.1.1'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.1.2'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.1.3'))
+        layout.setSpacing(ui_value('statement_view.ReaderPage.__init__.setSpacing.1.0'))
         self.sidebar = QWidget()
         self.sidebar.setObjectName("statementOutline")
-        self.sidebar.setFixedWidth(170)
+        self.sidebar.setFixedWidth(ui_value('statement_view.ReaderPage.__init__.setFixedWidth.1.0'))
         side = QVBoxLayout(self.sidebar)
-        side.setContentsMargins(8, 22, 14, 16)
-        caption = QLabel("TRONG ĐỀ NÀY")
+        side.setContentsMargins(ui_value('statement_view.ReaderPage.__init__.setContentsMargins.2.0'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.2.1'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.2.2'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.2.3'))
+        caption = QLabel(ui_text(ui_value('statement_view.ReaderPage.__init__.QLabel.1.0')))
         caption.setObjectName("readerCaption")
         side.addWidget(caption)
         self.outline = QListWidget()
@@ -248,33 +251,33 @@ class ReaderPage(QWidget):
         content = QWidget()
         content.setObjectName("readerSurface")
         center = QVBoxLayout(content)
-        center.setContentsMargins(0, 0, 0, 0)
-        center.setSpacing(0)
+        center.setContentsMargins(ui_value('statement_view.ReaderPage.__init__.setContentsMargins.3.0'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.3.1'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.3.2'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.3.3'))
+        center.setSpacing(ui_value('statement_view.ReaderPage.__init__.setSpacing.2.0'))
         tools = QWidget()
         tools.setObjectName("readingTools")
         row = QHBoxLayout(tools)
-        row.setContentsMargins(16, 5, 16, 5)
+        row.setContentsMargins(ui_value('statement_view.ReaderPage.__init__.setContentsMargins.4.0'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.4.1'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.4.2'), ui_value('statement_view.ReaderPage.__init__.setContentsMargins.4.3'))
         self.jump = QComboBox()
-        self.jump.setAccessibleName("Đi đến mục trong đề")
-        self.jump.setMinimumWidth(0)
+        self.jump.setAccessibleName(ui_text(ui_value('statement_view.ReaderPage.__init__.setAccessibleName.1.0')))
+        self.jump.setMinimumWidth(ui_value('statement_view.ReaderPage.__init__.setMinimumWidth.1.0'))
         self.jump.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.jump.addItem("Mục lục · chọn mục…")
         row.addWidget(self.jump, 1)
-        self.reading_label = QLabel("Cỡ chữ")
+        self.reading_label = QLabel(ui_text(ui_value('statement_view.ReaderPage.__init__.QLabel.2.0')))
         self.reading_label.setObjectName("readerCaption")
         row.addWidget(self.reading_label, 1)
         self.smaller = QToolButton()
         self.smaller.setIcon(icon("minus"))
-        self.smaller.setToolTip("Giảm cỡ chữ đề")
-        self.smaller.setAccessibleName(self.smaller.toolTip())
+        self.smaller.setToolTip(ui_text(ui_value('statement_view.ReaderPage.__init__.setToolTip.1.0')))
+        self.smaller.setAccessibleName(ui_text(self.smaller.toolTip()))
         row.addWidget(self.smaller)
-        self.size_label = QLabel("12")
+        self.size_label = QLabel(ui_text(ui_value('statement_view.ReaderPage.__init__.QLabel.3.0')))
         self.size_label.setObjectName("readingSize")
         row.addWidget(self.size_label)
         self.larger = QToolButton()
         self.larger.setIcon(icon("plus"))
-        self.larger.setToolTip("Tăng cỡ chữ đề")
-        self.larger.setAccessibleName(self.larger.toolTip())
+        self.larger.setToolTip(ui_text(ui_value('statement_view.ReaderPage.__init__.setToolTip.2.0')))
+        self.larger.setAccessibleName(ui_text(self.larger.toolTip()))
         row.addWidget(self.larger)
         center.addWidget(tools)
         self.view = MarkdownView()
@@ -290,7 +293,7 @@ class ReaderPage(QWidget):
 
     def change_size(self, delta):
         self.view.set_text_size(self.view.text_size + delta)
-        self.size_label.setText(str(self.view.text_size))
+        self.size_label.setText(ui_caption(self.size_label, str(self.view.text_size)))
         self.smaller.setEnabled(self.view.text_size > 10)
         self.larger.setEnabled(self.view.text_size < 18)
 
@@ -302,7 +305,7 @@ class ReaderPage(QWidget):
         self.jump.addItem("Mục lục · chọn mục…")
         for heading in headings:
             item = QListWidgetItem(heading["title"])
-            item.setToolTip(heading["title"])
+            item.setToolTip(ui_text(heading["title"]))
             self.outline.addItem(item)
             self.jump.addItem(heading["title"])
         self.outline.blockSignals(False)
@@ -334,22 +337,22 @@ class SampleBlock(QFrame):
         self.text = text
         self.truncated = truncated
         self.setObjectName("sampleCodeSurface")
-        self.setMinimumWidth(0)
+        self.setMinimumWidth(ui_value('statement_view.SampleBlock.__init__.setMinimumWidth.1.0'))
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(8, 7, 8, 8)
-        layout.setSpacing(9)
+        layout.setContentsMargins(ui_value('statement_view.SampleBlock.__init__.setContentsMargins.1.0'), ui_value('statement_view.SampleBlock.__init__.setContentsMargins.1.1'), ui_value('statement_view.SampleBlock.__init__.setContentsMargins.1.2'), ui_value('statement_view.SampleBlock.__init__.setContentsMargins.1.3'))
+        layout.setSpacing(ui_value('statement_view.SampleBlock.__init__.setSpacing.1.0'))
         top = QHBoxLayout()
-        label = QLabel(title)
+        label = QLabel(ui_text(title))
         label.setObjectName("sampleLabel")
         top.addWidget(label, 1)
         self.copy_button = QToolButton()
-        self.copy_button.setText("Sao chép")
+        self.copy_button.setText(ui_caption(self.copy_button, ui_value('statement_view.SampleBlock.__init__.setText.1.0')))
         self.copy_button.setIcon(icon("copy"))
         self.copy_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.copy_button.setObjectName("copySampleButton")
-        self.copy_button.setAccessibleName(f"Sao chép {title} của ví dụ {test_id}")
+        self.copy_button.setAccessibleName(ui_text(f"Sao chép {title} của ví dụ {test_id}"))
         self.copy_button.setEnabled(not truncated)
-        self.copy_button.setToolTip("Ví dụ đã thu gọn, không thể sao chép toàn bộ." if truncated else f"Sao chép {title}")
+        self.copy_button.setToolTip(ui_text("Ví dụ đã thu gọn, không thể sao chép toàn bộ." if truncated else f"Sao chép {title}"))
         self.copy_button.clicked.connect(self.copy_text)
         top.addWidget(self.copy_button)
         layout.addLayout(top)
@@ -357,16 +360,16 @@ class SampleBlock(QFrame):
         self.code.setObjectName("sampleCode")
         self.code.setReadOnly(True)
         self.code.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        font = QFont("Consolas", 11)
+        font = QFont(ui_value('statement_view.SampleBlock.__init__.QFont.1.0'), ui_value('statement_view.SampleBlock.__init__.QFont.1.1'))
         self.code.setFont(font)
         self.code.setPlainText(text)
-        self.code.setAccessibleName(f"{title} của ví dụ {test_id}")
+        self.code.setAccessibleName(ui_text(f"{title} của ví dụ {test_id}"))
         lines = min(8, max(2, self.code.blockCount()))
         self.code.setFixedHeight(lines * self.code.fontMetrics().lineSpacing() + 18)
-        self.code.setMinimumWidth(0)
+        self.code.setMinimumWidth(ui_value('statement_view.SampleBlock.__init__.setMinimumWidth.2.0'))
         layout.addWidget(self.code)
         if truncated:
-            label = QLabel("Nội dung ví dụ đã được thu gọn.")
+            label = QLabel(ui_text(ui_value('statement_view.SampleBlock.__init__.QLabel.2.0')))
             label.setWordWrap(True)
             label.setObjectName("readerCaption")
             layout.addWidget(label)
@@ -375,8 +378,8 @@ class SampleBlock(QFrame):
         if self.truncated:
             return
         QApplication.clipboard().setText(self.text)
-        self.copy_button.setText("Đã chép")
-        QTimer.singleShot(1400, self, lambda: self.copy_button.setText("Sao chép"))
+        self.copy_button.setText(ui_caption(self.copy_button, ui_value('statement_view.SampleBlock.copy_text.setText.2.0')))
+        QTimer.singleShot(1400, self, lambda: self.copy_button.setText(ui_caption(self.copy_button, ui_value('statement_view.SampleBlock.copy_text.setText.3.0'))))
 
 
 class SampleCard(QFrame):
@@ -385,33 +388,33 @@ class SampleCard(QFrame):
     def __init__(self, test, index, parent=None):
         super().__init__(parent)
         self.setObjectName("exampleCard")
-        self.setMinimumWidth(0)
+        self.setMinimumWidth(ui_value('statement_view.SampleCard.__init__.setMinimumWidth.1.0'))
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 10, 10, 10)
-        layout.setSpacing(14)
+        layout.setContentsMargins(ui_value('statement_view.SampleCard.__init__.setContentsMargins.1.0'), ui_value('statement_view.SampleCard.__init__.setContentsMargins.1.1'), ui_value('statement_view.SampleCard.__init__.setContentsMargins.1.2'), ui_value('statement_view.SampleCard.__init__.setContentsMargins.1.3'))
+        layout.setSpacing(ui_value('statement_view.SampleCard.__init__.setSpacing.1.0'))
         row = QHBoxLayout()
-        label = QLabel(f"Ví dụ {index}")
+        label = QLabel(ui_text(f"Ví dụ {index}"))
         label.setObjectName("sampleTitle")
         row.addWidget(label)
-        identity = QLabel(test["id"])
+        identity = QLabel(ui_text(test["id"]))
         identity.setTextFormat(Qt.TextFormat.PlainText)
         identity.setObjectName("readerCaption")
-        identity.setMinimumWidth(0)
+        identity.setMinimumWidth(ui_value('statement_view.SampleCard.__init__.setMinimumWidth.2.0'))
         identity.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        identity.setToolTip(test["id"])
+        identity.setToolTip(ui_text(test["id"]))
         row.addWidget(identity, 1)
         self.use_button = QToolButton()
-        self.use_button.setText("Dùng Input")
-        self.use_button.setIcon(icon("input", "#93dfc9"))
+        self.use_button.setText(ui_caption(self.use_button, ui_value('statement_view.SampleCard.__init__.setText.1.0')))
+        self.use_button.setIcon(icon("input", ui_value('statement_view.color.1')))
         self.use_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.use_button.setToolTip("Đưa ví dụ vào khung Input để chạy thử code.")
+        self.use_button.setToolTip(ui_text(ui_value('statement_view.SampleCard.__init__.setToolTip.2.0')))
         self.use_button.setEnabled(not test.get("input_truncated", False))
         self.use_button.clicked.connect(lambda: self.use_requested.emit(test["input"]))
         row.addWidget(self.use_button)
         layout.addLayout(row)
         self.blocks = QGridLayout()
-        self.blocks.setContentsMargins(0, 0, 0, 0)
-        self.blocks.setSpacing(12)
+        self.blocks.setContentsMargins(ui_value('statement_view.SampleCard.__init__.setContentsMargins.2.0'), ui_value('statement_view.SampleCard.__init__.setContentsMargins.2.1'), ui_value('statement_view.SampleCard.__init__.setContentsMargins.2.2'), ui_value('statement_view.SampleCard.__init__.setContentsMargins.2.3'))
+        self.blocks.setSpacing(ui_value('statement_view.SampleCard.__init__.setSpacing.2.0'))
         self.input = SampleBlock("Input", test["input"], test.get("input_truncated", False), test["id"])
         self.output = SampleBlock("Output", test["answer"], test.get("answer_truncated", False), test["id"])
         self.blocks.addWidget(self.input, 0, 0)
@@ -451,11 +454,11 @@ class ExamplesPage(QScrollArea):
         self.cards = []
         self.host = QWidget()
         self.host.setObjectName("examplesHost")
-        self.host.setMinimumWidth(0)
+        self.host.setMinimumWidth(ui_value('statement_view.ExamplesPage.set_tests.setMinimumWidth.1.0'))
         layout = QVBoxLayout(self.host)
-        layout.setContentsMargins(10, 10, 10, 12)
-        layout.setSpacing(18)
-        intro = QLabel("Sao chép dữ liệu hoặc đưa Input vào khung chạy thử.")
+        layout.setContentsMargins(ui_value('statement_view.ExamplesPage.set_tests.setContentsMargins.1.0'), ui_value('statement_view.ExamplesPage.set_tests.setContentsMargins.1.1'), ui_value('statement_view.ExamplesPage.set_tests.setContentsMargins.1.2'), ui_value('statement_view.ExamplesPage.set_tests.setContentsMargins.1.3'))
+        layout.setSpacing(ui_value('statement_view.ExamplesPage.set_tests.setSpacing.1.0'))
+        intro = QLabel(ui_text(ui_value('statement_view.ExamplesPage.set_tests.QLabel.1.0')))
         intro.setWordWrap(True)
         intro.setObjectName("readerCaption")
         layout.addWidget(intro)
@@ -465,7 +468,7 @@ class ExamplesPage(QScrollArea):
             self.cards.append(card)
             layout.addWidget(card)
         if not self.tests:
-            empty = QLabel("Đề này chưa có ví dụ công khai.")
+            empty = QLabel(ui_text(ui_value('statement_view.ExamplesPage.set_tests.QLabel.2.0')))
             empty.setObjectName("sampleTitle")
             empty.setWordWrap(True)
             layout.addWidget(empty)

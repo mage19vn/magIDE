@@ -1,7 +1,9 @@
 # MagIDE — PySide6 + Rust
 
-**[Tải bộ cài MagIDE 0.11.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.11.0/MagIDE-Setup-0.11.0-windows-x64.exe)**
-· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.11.0)
+Giao diện có thể chỉnh bằng JSON, QSS và CSS cho Blockly. Mở **Hiển thị → Giao diện → Mở file cấu hình giao diện…**, sửa rồi chọn **Tải lại cấu hình giao diện**. Xem [hướng dẫn config](docs/ui-config.md) và [mẫu cấu hình](config/ui.example.json).
+
+**[Tải bộ cài MagIDE 0.12.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.12.0/MagIDE-Setup-0.12.0-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.12.0)
 
 Tải EXE rồi mở để cài đặt theo tài khoản Windows. Không cần cài Python hoặc Rust để
 mở ứng dụng. Các bản 0.7.2 trở về trước cần cài bản này một lần để nhận updater.

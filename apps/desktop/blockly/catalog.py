@@ -1,13 +1,14 @@
 """Shared block catalogue consumed by the offline web editor and backend compiler."""
+from ..ui_config import ui_value
 GROUPS = [
-    ("program", "Bắt đầu & ghi Input", "#4f8e84"),
-    ("data", "Sinh dữ liệu", "#49769e"),
-    ("math", "Biến & phép toán", "#827249"),
-    ("bit", "Bit & mặt nạ", "#607f91"),
-    ("control", "Điều kiện & vòng lặp", "#78629a"),
-    ("collection", "Danh sách · Set · Map", "#98724f"),
-    ("constraint", "Ràng buộc & ngân sách", "#996573"),
-    ("function", "Hàm & nâng cao", "#687c95"),
+    ("program", "Bắt đầu & ghi Input", ui_value('blockly.catalog.color.1')),
+    ("data", "Sinh dữ liệu", ui_value('blockly.catalog.color.2')),
+    ("math", "Biến & phép toán", ui_value('blockly.catalog.color.3')),
+    ("bit", "Bit & mặt nạ", ui_value('blockly.catalog.color.4')),
+    ("control", "Điều kiện & vòng lặp", ui_value('blockly.catalog.color.5')),
+    ("collection", "Danh sách · Set · Map", ui_value('blockly.catalog.color.6')),
+    ("constraint", "Ràng buộc & ngân sách", ui_value('blockly.catalog.color.7')),
+    ("function", "Hàm & nâng cao", ui_value('blockly.catalog.color.8')),
 ]
 
 

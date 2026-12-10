@@ -1,4 +1,5 @@
 """One scoped dispatcher for all AI workers; staging precedes every test commit."""
+from ..ui_config import ui_caption
 from copy import deepcopy
 from dataclasses import replace
 import hashlib
@@ -378,7 +379,7 @@ class ToolDispatcher(QObject):
             outputs = {k: bytes(v).decode("utf-8", "replace") for k, v in self.outputs.items()}
             if self.core_request.get("source"):
                 self.window.output.setPlainText(outputs["stdout"])
-                self.window.result_label.setText("Gam · Core thực: " + result.get("status", "?"))
+                self.window.result_label.setText(ui_caption(self.window.result_label, "Gam · Core thực: " + result.get("status", "?")))
             elif result.get("diagnostic") and isinstance(owner, ProblemEditor):
                 owner.log.setPlainText(result["diagnostic"]); owner.log.show()
             if callback: callback(result, outputs)

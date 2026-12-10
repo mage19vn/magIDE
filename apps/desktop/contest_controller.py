@@ -1,4 +1,5 @@
 """Own contest sessions and temporary MGJ files without changing the judge protocol."""
+from .ui_config import ui_text
 from pathlib import Path
 import tempfile
 
@@ -137,7 +138,7 @@ class ContestController(QObject):
         window.tabs.setCurrentWidget(editor)
         window.update_title()
         window.contest_reader.show_problem(index)
-        window.problem_widget.title.setToolTip(f"{self.source.name} · {letter(index)} · {info['id']}")
+        window.problem_widget.title.setToolTip(ui_text(f"{self.source.name} · {letter(index)} · {info['id']}"))
 
     def export_problem(self, path=None):
         if self.current < 0 or self.contest is None or self.task or self.window.core.pending_problem or self.window.core.active_job:

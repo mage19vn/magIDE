@@ -1,10 +1,12 @@
 """A teacher problem document hosted beside ordinary code files."""
+from .ui_config import ui_caption, ui_format, ui_text, ui_value
 from copy import deepcopy
 import json
 from .package_io import MAX_MGJ
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, Signal, Qt
+from PySide6.QtCore import QTimer, Signal, Slot, Qt
+from shiboken6 import isValid
 from PySide6.QtGui import QFont, QFontMetricsF, QTextDocument
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
@@ -48,10 +50,10 @@ class ProblemEditor(QWidget):
         self.student_preview_dialog = None
         self.loading = True
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 12, 14, 10)
-        layout.setSpacing(10)
+        layout.setContentsMargins(ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.1.0'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.1.1'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.1.2'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.1.3'))
+        layout.setSpacing(ui_value('problem_editor.ProblemEditor.__init__.setSpacing.1.0'))
         row = QHBoxLayout()
-        title = QLabel("SOẠN ĐỀ")
+        title = QLabel(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QLabel.1.0')))
         title.setObjectName("authorEyebrow")
         row.addWidget(title)
         self.readiness = QLabel()
@@ -59,34 +61,34 @@ class ProblemEditor(QWidget):
         self.readiness.setWordWrap(True)
         self.readiness.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         row.addWidget(self.readiness, 1)
-        self.save_button = QPushButton("Lưu bản soạn")
+        self.save_button = QPushButton(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QPushButton.1.0')))
         self.save_button.setIcon(icon("save"))
-        self.save_button.setToolTip("Lưu bản soạn, kể cả khi chưa đủ test · Ctrl+S")
+        self.save_button.setToolTip(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setToolTip.1.0')))
         self.save_button.clicked.connect(self.save_requested)
         row.addWidget(self.save_button)
         layout.addLayout(row)
         self.metadata = QFrame()
         self.metadata.setObjectName("authorMetadata")
         grid = QGridLayout(self.metadata)
-        grid.setContentsMargins(12, 10, 12, 10)
-        grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(8)
+        grid.setContentsMargins(ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.2.0'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.2.1'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.2.2'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.2.3'))
+        grid.setHorizontalSpacing(ui_value('problem_editor.ProblemEditor.__init__.setHorizontalSpacing.1.0'))
+        grid.setVerticalSpacing(ui_value('problem_editor.ProblemEditor.__init__.setVerticalSpacing.1.0'))
         self.identity = QLineEdit(self.draft.document["id"])
         self.identity.setMaxLength(64)
-        self.identity.setPlaceholderText("Mã bài không dấu")
-        self.identity.setAccessibleName("Mã bài")
+        self.identity.setPlaceholderText(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setPlaceholderText.1.0')))
+        self.identity.setAccessibleName(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setAccessibleName.1.0')))
         self.title = QLineEdit(self.draft.document["title"])
-        self.title.setPlaceholderText("Tên bài toán")
-        self.title.setAccessibleName("Tên bài toán")
-        grid.addWidget(QLabel("Mã bài"), 0, 0)
+        self.title.setPlaceholderText(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setPlaceholderText.2.0')))
+        self.title.setAccessibleName(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setAccessibleName.2.0')))
+        grid.addWidget(QLabel(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QLabel.7.0'))), 0, 0)
         grid.addWidget(self.identity, 0, 1)
-        grid.addWidget(QLabel("Tên bài"), 0, 2)
+        grid.addWidget(QLabel(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QLabel.8.0'))), 0, 2)
         grid.addWidget(self.title, 0, 3, 1, 3)
         self.wall_time = QDoubleSpinBox(); self.wall_time.setRange(.1, 60); self.wall_time.setSuffix(" s")
         self.wall_time.setValue(self.draft.document["limits"]["wall_ms"] / 1000)
         self.memory = QSpinBox(); self.memory.setRange(1, 65536); self.memory.setSuffix(" MiB")
         self.memory.setValue(self.draft.document["limits"]["memory_mib"])
-        self.memory.setToolTip("Thông tin của đề; hiện chưa thực thi giới hạn bộ nhớ/MLE.")
+        self.memory.setToolTip(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setToolTip.2.0')))
         self.difficulty = QComboBox()
         add_star_options(self.difficulty)
         self.difficulty.setCurrentIndex(self.difficulty.findData(self.draft.document.get("difficulty_stars")))
@@ -106,30 +108,30 @@ class ProblemEditor(QWidget):
         self.io_mode.setCurrentIndex(self.io_mode.findData(self.draft.document["io"]["mode"]))
         self.io_input = QLineEdit(self.draft.document["io"].get("input_file", "TASK.INP"))
         self.io_output = QLineEdit(self.draft.document["io"].get("output_file", "TASK.OUT"))
-        self.io_input.setAccessibleName("Tên file Input"); self.io_output.setAccessibleName("Tên file Output")
-        self.cpp = QCheckBox("C++17"); self.cpp.setChecked("cpp" in self.draft.document["languages"])
-        self.python = QCheckBox("Python"); self.python.setChecked("python" in self.draft.document["languages"])
-        languages = QHBoxLayout(); languages.setSpacing(20); languages.addWidget(self.cpp); languages.addWidget(self.python); languages.addStretch()
+        self.io_input.setAccessibleName(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setAccessibleName.3.0'))); self.io_output.setAccessibleName(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setAccessibleName.4.0')))
+        self.cpp = QCheckBox(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QCheckBox.1.0'))); self.cpp.setChecked("cpp" in self.draft.document["languages"])
+        self.python = QCheckBox(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QCheckBox.2.0'))); self.python.setChecked("python" in self.draft.document["languages"])
+        languages = QHBoxLayout(); languages.setSpacing(ui_value('problem_editor.ProblemEditor.__init__.setSpacing.2.0')); languages.addWidget(self.cpp); languages.addWidget(self.python); languages.addStretch()
         self.options_panel = QWidget(self)
         options = QFormLayout(self.options_panel)
-        options.setVerticalSpacing(16)
-        options.addRow("Thời gian mỗi test", self.wall_time)
-        options.addRow("Bộ nhớ theo đề", self.memory)
-        options.addRow("Độ khó", self.difficulty)
-        options.addRow("So sánh đáp án", self.checker)
-        options.addRow("Sai số tuyệt đối", self.abs_tolerance)
-        options.addRow("Sai số tương đối", self.rel_tolerance)
-        options.addRow("Input / Output", self.io_mode)
-        options.addRow("Tên file Input", self.io_input)
-        options.addRow("Tên file Output", self.io_output)
-        options.addRow("Ngôn ngữ cho phép", languages)
+        options.setVerticalSpacing(ui_value('problem_editor.ProblemEditor.__init__.setVerticalSpacing.2.0'))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.1.0')), ui_text(self.wall_time))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.2.0')), ui_text(self.memory))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.3.0')), ui_text(self.difficulty))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.4.0')), ui_text(self.checker))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.5.0')), ui_text(self.abs_tolerance))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.6.0')), ui_text(self.rel_tolerance))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.7.0')), ui_text(self.io_mode))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.8.0')), ui_text(self.io_input))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.9.0')), ui_text(self.io_output))
+        options.addRow(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addRow.10.0')), ui_text(languages))
         self.options_panel.hide()
         self.options_summary = QLabel()
         self.options_summary.setObjectName("readerCaption")
         self.options_summary.setWordWrap(True)
         self.options_summary.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         grid.addWidget(self.options_summary, 1, 0, 1, 4)
-        self.options_button = QPushButton("Giới hạn / Input-Output…")
+        self.options_button = QPushButton(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QPushButton.2.0')))
         self.options_button.setIcon(icon("settings"))
         self.options_button.clicked.connect(self.show_options)
         grid.addWidget(self.options_button, 1, 4, 1, 2)
@@ -139,31 +141,31 @@ class ProblemEditor(QWidget):
         tools.setObjectName("authorToolbar")
         tools.setMovable(False)
         tools.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        tools.addAction(icon("folder"), "Nạp Markdown…", self.import_markdown)
-        tools.addAction(icon("code"), "Lời giải mẫu…", self.show_reference)
-        self.student_preview_action = tools.addAction(icon("statement"), "Xem bản học sinh", self.show_student_preview)
-        self.samples_action = tools.addAction(icon("statement"), "Test mẫu (0/3)…", self.show_samples)
-        self.tests_action = tools.addAction(icon("template"), "Bộ test (0)…", self.show_tests)
-        self.generate_action = tools.addAction(icon("plus", "#83dcc0"), "Sinh test…", self.show_generation)
+        tools.addAction(ui_text(icon("folder")), ui_text(ui_value('problem_editor.ProblemEditor.__init__.addAction.1.1')), ui_text(self.import_markdown))
+        tools.addAction(ui_text(icon("code")), ui_text(ui_value('problem_editor.ProblemEditor.__init__.addAction.2.1')), ui_text(self.show_reference))
+        self.student_preview_action = tools.addAction(ui_text(icon("statement")), ui_text(ui_value('problem_editor.ProblemEditor.__init__.addAction.3.1')), ui_text(self.show_student_preview))
+        self.samples_action = tools.addAction(ui_text(icon("statement")), ui_text(ui_value('problem_editor.ProblemEditor.__init__.addAction.4.1')), ui_text(self.show_samples))
+        self.tests_action = tools.addAction(ui_text(icon("template")), ui_text(ui_value('problem_editor.ProblemEditor.__init__.addAction.5.1')), ui_text(self.show_tests))
+        self.generate_action = tools.addAction(ui_text(icon("plus", "#83dcc0")), ui_text(ui_value('problem_editor.ProblemEditor.__init__.addAction.6.1')), ui_text(self.show_generation))
         self.tools = tools
         layout.addWidget(tools)
         self.message = NoticeLabel(); layout.addWidget(self.message)
         self.splitter = QSplitter()
         source_host = QWidget(); left = QVBoxLayout(source_host)
-        left.setContentsMargins(0, 0, 6, 0)
-        source_title = QLabel("MARKDOWN · NỘI DUNG ĐỀ"); source_title.setObjectName("readerCaption")
+        left.setContentsMargins(ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.3.0'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.3.1'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.3.2'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.3.3'))
+        source_title = QLabel(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QLabel.4.0'))); source_title.setObjectName("readerCaption")
         left.addWidget(source_title)
         self.statement_editor = QPlainTextEdit()
         self.statement_editor.setObjectName("authorMarkdown")
-        self.statement_editor.setAccessibleName("Soạn nội dung đề Markdown")
-        self.statement_editor.setPlaceholderText("Nhập nội dung đề bằng Markdown…")
+        self.statement_editor.setAccessibleName(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setAccessibleName.5.0')))
+        self.statement_editor.setPlaceholderText(ui_text(ui_value('problem_editor.ProblemEditor.__init__.setPlaceholderText.3.0')))
         self.statement_editor.setPlainText(self.draft.document["statement_md"])
         self.markdown_highlighter = MarkdownHighlighter(self.statement_editor.document())
         left.addWidget(self.statement_editor, 1)
         self.splitter.addWidget(source_host)
         preview_host = QWidget(); right = QVBoxLayout(preview_host)
-        right.setContentsMargins(6, 0, 0, 0)
-        preview_title = QLabel("XEM TRƯỚC · CẬP NHẬT KHI SOẠN"); preview_title.setObjectName("readerCaption")
+        right.setContentsMargins(ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.4.0'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.4.1'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.4.2'), ui_value('problem_editor.ProblemEditor.__init__.setContentsMargins.4.3'))
+        preview_title = QLabel(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QLabel.5.0'))); preview_title.setObjectName("readerCaption")
         right.addWidget(preview_title)
         self.preview_reader = ReaderPage()
         self.preview = self.preview_reader.view
@@ -171,21 +173,21 @@ class ProblemEditor(QWidget):
         self.splitter.addWidget(preview_host)
         self.splitter.setStretchFactor(0, 2)
         self.splitter.setStretchFactor(1, 3)
-        self.splitter.setSizes([400, 600])
+        self.splitter.setSizes(ui_value('problem_editor.ProblemEditor.__init__.setSizes.1.0'))
         layout.addWidget(self.splitter, 1)
-        self.log = QPlainTextEdit(); self.log.setReadOnly(True); self.log.setMaximumHeight(105); self.log.hide()
+        self.log = QPlainTextEdit(); self.log.setReadOnly(True); self.log.setMaximumHeight(ui_value('problem_editor.ProblemEditor.__init__.setMaximumHeight.1.0')); self.log.hide()
         layout.addWidget(self.log)
         self.progress = QProgressBar(); self.progress.setRange(0, 1); self.progress.hide()
         layout.addWidget(self.progress)
         footer = QHBoxLayout()
         self.test_summary = QLabel(); self.test_summary.setObjectName("readerCaption"); self.test_summary.setWordWrap(True)
         footer.addWidget(self.test_summary, 1)
-        self.export_button = QPushButton("Xuất MGJ…")
+        self.export_button = QPushButton(ui_text(ui_value('problem_editor.ProblemEditor.__init__.QPushButton.3.0')))
         self.export_button.setObjectName("primaryButton")
-        menu = QMenu(self.export_button)
-        menu.addAction("Bản học sinh · đề + đúng 3 ví dụ", lambda: self.request_export("student"))
-        menu.addAction("Bản giáo viên · đề + lời giải + tất cả test", lambda: self.request_export("teacher"))
-        menu.addAction("Bản luyện tập · chấm offline, không lời giải", lambda: self.request_export("contest"))
+        menu = QMenu(ui_text(self.export_button))
+        menu.addAction(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addAction.7.0')), ui_text(lambda: self.request_export("student")))
+        menu.addAction(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addAction.8.0')), ui_text(lambda: self.request_export("teacher")))
+        menu.addAction(ui_text(ui_value('problem_editor.ProblemEditor.__init__.addAction.9.0')), ui_text(lambda: self.request_export("contest")))
         self.export_button.setMenu(menu)
         footer.addWidget(self.export_button)
         layout.addLayout(footer)
@@ -234,7 +236,7 @@ class ProblemEditor(QWidget):
         font = QFont(preferences["font_family"], preferences["font_size"])
         self.statement_editor.setFont(font)
         family = preferences["font_family"].replace("\\", "\\\\").replace("'", "\\'")
-        self.statement_editor.setStyleSheet(f"QPlainTextEdit {{font-family:'{family}'; font-size:{preferences['font_size']}pt;}}")
+        self.statement_editor.setStyleSheet(ui_format('problem_editor.stylesheet.1', v0=family, v1=preferences['font_size']))
         self.statement_editor.setTabStopDistance(QFontMetricsF(font).horizontalAdvance(" ") * preferences["tab_size"])
 
     def mark_modified(self, refresh_counts=True):
@@ -260,8 +262,8 @@ class ProblemEditor(QWidget):
         if self.student_preview_dialog is not None:
             self.student_preview_dialog.close()
         dialog = QDialog(self)
-        dialog.setWindowTitle("Xem trước bản học sinh")
-        dialog.resize(1000, 760)
+        dialog.setWindowTitle(ui_text(ui_value('problem_editor.ProblemEditor.show_student_preview.setWindowTitle.1.0')))
+        dialog.resize(ui_value('problem_editor.ProblemEditor.show_student_preview.resize.1.0'), ui_value('problem_editor.ProblemEditor.show_student_preview.resize.1.1'))
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         layout = QVBoxLayout(dialog)
         panel = ProblemPanel(dialog)
@@ -271,15 +273,15 @@ class ProblemEditor(QWidget):
         panel.set_actions(False, False, False)
         pending = sum(not self.draft.ready(test) for test in self.draft.tests if test["visibility"] == "sample")
         if pending:
-            panel.message.setText(f"{pending} ví dụ thiếu Output hoặc Output cũ. Tạo lại Output trước khi xuất.")
+            panel.message.setText(ui_caption(panel.message, f"{pending} ví dụ thiếu Output hoặc Output cũ. Tạo lại Output trước khi xuất."))
         for widget in (panel.open_button, panel.online_button, panel.submit_button, panel.solution_button):
             widget.hide()
         for card in panel.samples.cards:
             card.use_button.hide()
-        panel.submit_hint.setText("Xem trước · chưa xuất file")
+        panel.submit_hint.setText(ui_caption(panel.submit_hint, ui_value('problem_editor.ProblemEditor.show_student_preview.setText.1.0')))
         layout.addWidget(panel, 1)
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        close.button(QDialogButtonBox.StandardButton.Close).setText("Đóng")
+        close.button(QDialogButtonBox.StandardButton.Close).setText(ui_value('problem_editor.ProblemEditor.show_student_preview.setText.2.0'))
         close.rejected.connect(dialog.close)
         layout.addWidget(close)
         dialog.reader = panel
@@ -298,19 +300,19 @@ class ProblemEditor(QWidget):
     def update_options_summary(self):
         d = self.draft.document
         io = "stdin/stdout" if d["io"]["mode"] == "stdio" else "tệp INP/OUT" if d["io"]["mode"] == "files" else "tệp hoặc stdin/stdout"
-        self.options_summary.setText(stars_text(d.get("difficulty_stars")) + " · " + f"{d['limits']['wall_ms']/1000:g} s/test · {d['limits']['memory_mib']} MiB theo đề · {io}")
+        self.options_summary.setText(ui_caption(self.options_summary, stars_text(d.get("difficulty_stars")) + " · " + f"{d['limits']['wall_ms']/1000:g} s/test · {d['limits']['memory_mib']} MiB theo đề · {io}"))
 
     def show_options(self):
         dialog = QDialog(self)
         dialog.allows_autosave = True
-        dialog.setWindowTitle("Giới hạn và Input / Output")
-        dialog.resize(570, 440)
+        dialog.setWindowTitle(ui_text(ui_value('problem_editor.ProblemEditor.show_options.setWindowTitle.1.0')))
+        dialog.resize(ui_value('problem_editor.ProblemEditor.show_options.resize.1.0'), ui_value('problem_editor.ProblemEditor.show_options.resize.1.1'))
         layout = QVBoxLayout(dialog)
-        heading = QLabel("Thiết lập bài toán"); heading.setObjectName("dialogHeading"); layout.addWidget(heading)
-        note = QLabel("Thay đổi được áp dụng và lưu cùng bản soạn."); layout.addWidget(note)
+        heading = QLabel(ui_text(ui_value('problem_editor.ProblemEditor.show_options.QLabel.1.0'))); heading.setObjectName("dialogHeading"); layout.addWidget(heading)
+        note = QLabel(ui_text(ui_value('problem_editor.ProblemEditor.show_options.QLabel.2.0'))); layout.addWidget(note)
         layout.addWidget(self.options_panel)
         self.options_panel.show()
-        close = QPushButton("Xong"); close.clicked.connect(dialog.accept); layout.addWidget(close, alignment=Qt.AlignmentFlag.AlignRight)
+        close = QPushButton(ui_text(ui_value('problem_editor.ProblemEditor.show_options.QPushButton.1.0'))); close.clicked.connect(dialog.accept); layout.addWidget(close, alignment=Qt.AlignmentFlag.AlignRight)
         dialog.exec()
         layout.removeWidget(self.options_panel)
         self.options_panel.setParent(self)
@@ -341,19 +343,19 @@ class ProblemEditor(QWidget):
         ready, missing, stale = (statuses.count(key) for key in ("ready", "missing", "stale"))
         samples = sum(t["visibility"] == "sample" for t in tests)
         issues = self.draft.export_issues()
-        self.readiness.setText("Sẵn sàng xuất MGJ" if not issues else f"Còn {len(issues)} mục cần kiểm tra")
-        self.readiness.setToolTip("\n".join(issues))
-        self.export_button.setToolTip("\n".join(issues) if issues else "Xuất bản học sinh hoặc giáo viên định dạng MGJ")
-        self.test_summary.setText(f"{len(tests)} test · {ready} sẵn sàng · {samples}/3 ví dụ" + (f" · {missing} thiếu Output" if missing else "") + (f" · {stale} Output cũ" if stale else ""))
-        self.tests_action.setText(f"Bộ test ({len(tests)})…")
-        self.samples_action.setText(f"Test mẫu ({samples}/3)…")
+        self.readiness.setText(ui_caption(self.readiness, "Sẵn sàng xuất MGJ" if not issues else f"Còn {len(issues)} mục cần kiểm tra"))
+        self.readiness.setToolTip(ui_text("\n".join(issues)))
+        self.export_button.setToolTip(ui_text("\n".join(issues) if issues else "Xuất bản học sinh hoặc giáo viên định dạng MGJ"))
+        self.test_summary.setText(ui_caption(self.test_summary, f"{len(tests)} test · {ready} sẵn sàng · {samples}/3 ví dụ" + (f" · {missing} thiếu Output" if missing else "") + (f" · {stale} Output cũ" if stale else "")))
+        self.tests_action.setText(ui_caption(self.tests_action, f"Bộ test ({len(tests)})…"))
+        self.samples_action.setText(ui_caption(self.samples_action, f"Test mẫu ({samples}/3)…"))
         if self.test_manager:
-            self.test_manager.summary.setText(self.test_summary.text())
+            self.test_manager.summary.setText(ui_caption(self.test_manager.summary, self.test_summary.text()))
 
     def notify(self, message):
-        self.message.setText(message)
+        self.message.setText(ui_caption(self.message, message))
         if self.test_manager and self.test_manager.isVisible():
-            self.test_manager.message.setText(message)
+            self.test_manager.message.setText(ui_caption(self.test_manager.message, message))
 
     def import_markdown(self):
         path, _ = QFileDialog.getOpenFileName(self, "Nạp nội dung Markdown", "", "Markdown (*.md *.markdown);;Text (*.txt)")
@@ -410,7 +412,11 @@ class ProblemEditor(QWidget):
         except ValueError as error:
             self.notify(str(error)); return False
 
+    @Slot(object)
     def remember_settings(self, settings):
+        # A webview can finish flushing its settings during parent teardown.
+        if not isValid(self) or not isValid(self.tests_action):
+            return
         if settings != self.draft.payload["generator_settings"]:
             self.draft.payload["generator_settings"] = deepcopy(settings)
             self.mark_modified()
@@ -490,13 +496,13 @@ class ProblemEditor(QWidget):
         if needs_reference and not self.draft.reference()["source"].strip():
             self.notify("Thêm lời giải mẫu để tạo Output trước.")
             if self.generation_dialog:
-                self.generation_dialog.message.setText("Bấm Lời giải mẫu… ở góc trên để thêm code tạo Output.")
+                self.generation_dialog.message.setText(ui_caption(self.generation_dialog.message, ui_value('problem_editor.ProblemEditor.begin_job.setText.1.0')))
             return False
         count = sum(g["count"] for g in request.get("config", {}).get("groups", [])) if request["mode"] in ("nocode","blockly") else request.get("count", 0) if request.get("file_mode") == "stdout" else 0
         if len(self.draft.tests) + count > 500:
             self.notify("Lô mới làm tổng số test vượt 500; giảm số test hoặc xóa bớt test cũ.")
             if self.generation_dialog:
-                self.generation_dialog.message.setText(self.message.text())
+                self.generation_dialog.message.setText(ui_caption(self.generation_dialog.message, self.message.text()))
             return False
         if request["mode"] not in ("export", "export_tests"):
             request.setdefault("reference", self.draft.reference())

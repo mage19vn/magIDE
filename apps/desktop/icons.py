@@ -4,6 +4,7 @@ from functools import lru_cache
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import QFileIconProvider
 from .theme_tokens import colors
+from .ui_config import ui_config, ui_value
 
 
 PATHS = {
@@ -43,6 +44,12 @@ PATHS = {
 _icon_names = {}
 
 def icon(name, color=None):
+    custom = ui_config().icon_path(name)
+    if custom and custom.is_file():
+        result = QIcon(str(custom))
+        if not result.isNull():
+            _icon_names[result.cacheKey()] = name
+            return result
     if name in ("code", "app"):
         from .branding import app_icon
         result = app_icon()
@@ -77,7 +84,7 @@ class FileIcons(QFileIconProvider):
     def icon(self, info):
         if hasattr(info, "isDir"):
             if info.isDir():
-                return icon("folder", "#84a9c4")
+                return icon("folder", ui_value('icons.color.2'))
             if info.suffix().lower() in ("cpp", "cc", "h", "hpp", "py"):
-                return icon("code", "#60d9c1")
-        return icon("file", "#8b97af")
+                return icon("code", ui_value('icons.color.3'))
+        return icon("file", ui_value('icons.color.1'))

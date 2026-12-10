@@ -16,7 +16,7 @@ from urllib.parse import parse_qs
 
 from test_m2 import APP,CORE,SLOT_ERRORS,wait_for,fixture
 from PySide6.QtCore import QCoreApplication,QEvent,QSettings,QUrl,QLockFile,Qt,QPoint
-from PySide6.QtGui import QTextCursor
+from PySide6.QtGui import QCloseEvent,QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from apps.desktop.main_window import MainWindow
@@ -217,6 +217,10 @@ class OnlineTests(unittest.TestCase):
         self.assertEqual(self.window.size(),before)
 
     def test_window_reused_minimized_and_no_markdown_source(self):
+        flags=self.window.windowFlags()
+        self.assertTrue(flags & Qt.WindowType.CustomizeWindowHint)
+        self.assertFalse(flags & Qt.WindowType.WindowCloseButtonHint)
+        self.assertFalse(flags & Qt.WindowType.WindowSystemMenuHint)
         old=self.window.host;self.window.compact.click();self.assertFalse(self.window.isVisible());self.main.open_online();self.assertIs(self.window.host,old)
         self.main.new_problem_editor();self.window.refresh_sources();self.assertEqual(self.window.sources.count(),2)
         self.window.resize(800,650);QTest.qWait(150);self.assertTrue(self.window.copy_button.isVisible());self.assertGreater(self.window.host.view.height(),250)
@@ -224,6 +228,40 @@ class OnlineTests(unittest.TestCase):
         self.window.toggle_maximized();self.assertFalse(self.window.isMaximized())
         if os.environ.get('MAGIDE_ONLINE_CAPTURE'):
             self.window.resize(1120,860);QTest.qWait(600);self.window.grab().save(str(ROOT/'docs/screenshots/m41-online-fixture.png'))
+
+    def test_native_close_and_escape_keep_live_form_when_reopened(self):
+        self.login();self.window.submit_button.click();self.loaded('/submit/dzero27')
+        self.js("document.getElementById('code').value='unsent draft';true")
+        host=self.window.host
+        for dismiss in ('event','close','escape'):
+            if dismiss=='event':
+                event=QCloseEvent();APP.sendEvent(self.window,event)
+                self.assertTrue(event.isAccepted())
+            elif dismiss=='close':self.assertTrue(self.window.close())
+            else:QTest.keyClick(self.window,Qt.Key.Key_Escape)
+            self.assertFalse(self.window.isVisible())
+            self.assertFalse(self.window.watch.isActive())
+            self.assertFalse(self.window.closing)
+            self.main.open_online();APP.processEvents()
+            self.assertIs(self.window.host,host)
+            self.assertTrue(self.window.watch.isActive())
+            self.assertEqual(self.js("document.getElementById('code').value"),'unsent draft')
+
+    def test_online_keeps_web_surface_opaque(self):
+        with patch('apps.desktop.window_controls.fade_in')as fade:
+            self.window.hide();self.window.open_for_editor(self.editor);APP.processEvents()
+            fade.assert_not_called()
+        self.assertEqual(self.window.windowOpacity(),1.0)
+
+    def test_first_open_defers_web_host_and_cancelled_open_skips_creation(self):
+        dialog=OnlineWindow(self.main,self.problem,self.settings,self.root/'deferred-session')
+        try:
+            with patch.object(dialog,'create_host')as create:
+                dialog.open_for_editor(self.editor)
+                create.assert_not_called()
+                dialog.close();APP.processEvents()
+                create.assert_not_called()
+        finally:dialog.shutdown();dialog.deleteLater()
 
     def test_public_menu_bubble_and_problem_button_use_the_same_window(self):
         self.window.shutdown();self.window.deleteLater();self.main.online_window=None

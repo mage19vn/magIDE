@@ -1,4 +1,5 @@
 """Docked workbench and reversible legacy layout, sharing the same live widgets."""
+from .ui_config import ui_value, ui_text
 from PySide6.QtCore import QByteArray, QEvent, QObject, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QDockWidget, QHBoxLayout, QLabel, QPlainTextEdit, QSplitter, QTabWidget, QToolButton, QVBoxLayout, QWidget
@@ -23,9 +24,9 @@ class WorkspaceLayout(QObject):
         self.run_dock = QDockWidget("Chạy thử", window)
         self.run_dock.setObjectName("runWorkbenchDock")
         self.run_dock.setAllowedAreas(Qt.DockWidgetArea.BottomDockWidgetArea)
-        self.run_dock.setMinimumSize(300, 135)
+        self.run_dock.setMinimumSize(ui_value('workspace_layout.WorkspaceLayout.__init__.setMinimumSize.1.0'), ui_value('workspace_layout.WorkspaceLayout.__init__.setMinimumSize.1.1'))
         hidden_title = QWidget()
-        hidden_title.setFixedHeight(0)
+        hidden_title.setFixedHeight(ui_value('workspace_layout.WorkspaceLayout.__init__.setFixedHeight.1.0'))
         self.run_dock.setTitleBarWidget(hidden_title)
         self.run_tabs = QTabWidget()
         self.run_tabs.setObjectName("runTabs")
@@ -40,13 +41,13 @@ class WorkspaceLayout(QObject):
         self.io.installEventFilter(self)
         self.input_host = QWidget()
         self.input_layout = QVBoxLayout(self.input_host)
-        self.input_layout.setContentsMargins(6, 3, 6, 4)
-        caption = QLabel("INPUT · stdin")
+        self.input_layout.setContentsMargins(ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.1.0'), ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.1.1'), ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.1.2'), ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.1.3'))
+        caption = QLabel(ui_text(ui_value('workspace_layout.WorkspaceLayout.__init__.QLabel.1.0')))
         caption.setObjectName("sectionCaption")
         self.input_layout.addWidget(caption)
         self.output_host = QWidget()
         self.output_layout = QVBoxLayout(self.output_host)
-        self.output_layout.setContentsMargins(6, 3, 6, 4)
+        self.output_layout.setContentsMargins(ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.2.0'), ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.2.1'), ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.2.2'), ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.2.3'))
         self.io.addWidget(self.input_host)
         self.io.addWidget(self.output_host)
         self.io.setStretchFactor(0, 2)
@@ -55,22 +56,22 @@ class WorkspaceLayout(QObject):
         self.compilation.setReadOnly(True)
         self.compilation.setFont(window.code_font)
         self.compilation.setMaximumBlockCount(1500)
-        self.compilation.setPlaceholderText("Thông báo biên dịch sẽ xuất hiện ở đây.")
+        self.compilation.setPlaceholderText(ui_text(ui_value('workspace_layout.WorkspaceLayout.__init__.setPlaceholderText.1.0')))
         self.compilation.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self.run_tabs.addTab(self.io, "Chạy thử")
-        self.run_tabs.addTab(self.compilation, "Biên dịch")
+        self.run_tabs.addTab(ui_text(self.io), ui_text(ui_value('workspace_layout.WorkspaceLayout.__init__.addTab.1.1')))
+        self.run_tabs.addTab(ui_text(self.compilation), ui_text(ui_value('workspace_layout.WorkspaceLayout.__init__.addTab.2.1')))
         self.run_tabs.currentChanged.connect(self.sync_actions)
         corner = QWidget()
         corner.setObjectName("runCorner")
         row = QHBoxLayout(corner)
-        row.setContentsMargins(0, 0, 2, 0)
-        row.setSpacing(0)
+        row.setContentsMargins(ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.3.0'), ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.3.1'), ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.3.2'), ui_value('workspace_layout.WorkspaceLayout.__init__.setContentsMargins.3.3'))
+        row.setSpacing(ui_value('workspace_layout.WorkspaceLayout.__init__.setSpacing.1.0'))
         for name, title, callback in [("external", "Tách / ghim khung chạy thử", self.toggle_float),
                                        ("minus", "Thu khung dưới", self.run_dock.hide)]:
             button = QToolButton()
             button.setIcon(icon(name))
-            button.setToolTip(title)
-            button.setAccessibleName(title)
+            button.setToolTip(ui_text(title))
+            button.setAccessibleName(ui_text(title))
             button.clicked.connect(callback)
             row.addWidget(button)
         self.run_tabs.setCornerWidget(corner)
@@ -82,19 +83,19 @@ class WorkspaceLayout(QObject):
             dock.visibilityChanged.connect(self.sync_actions)
         for key, title in [("input", "Chạy thử · Input / Output"), ("compile", "Biên dịch"),
                            ("output", "Output"), ("results", "Bài nộp"), ("statement", "Đề bài"), ("terminal", "Terminal"), ("debug", "Debug")]:
-            action = QAction(title, window)
+            action = QAction(ui_text(title), ui_text(window))
             action.setCheckable(True)
             action.triggered.connect(lambda checked, k=key: self.toggle(k, checked))
-            view_menu.addAction(action)
+            view_menu.addAction(ui_text(action))
             self.view_actions[key] = action
         view_menu.addSeparator()
         self.view_actions["terminal"].setShortcut("Ctrl+`")
         self.view_actions["terminal"].setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
-        self.focus_action = QAction("Tập trung vào editor", window)
+        self.focus_action = QAction(ui_text(ui_value('workspace_layout.WorkspaceLayout.__init__.QAction.1.0')), ui_text(window))
         self.focus_action.setCheckable(True)
         self.focus_action.setShortcut("Ctrl+K, Z")
         self.focus_action.triggered.connect(self.toggle_focus)
-        view_menu.addAction(self.focus_action)
+        view_menu.addAction(ui_text(self.focus_action))
         self.set_preset("legacy")
 
     @property
@@ -148,9 +149,9 @@ class WorkspaceLayout(QObject):
                 self.contents["output"].show()
                 w.problem_widget.set_results_external(True)
                 if self.run_tabs.indexOf(w.problem_widget.results_page) < 0:
-                    self.run_tabs.addTab(w.problem_widget.results_page, "Bài nộp")
+                    self.run_tabs.addTab(ui_text(w.problem_widget.results_page), ui_text(ui_value('workspace_layout.WorkspaceLayout.set_preset.addTab.1.1')))
                 if self.run_tabs.indexOf(self.contents["terminal"]) < 0:
-                    self.run_tabs.addTab(self.contents["terminal"], "Terminal")
+                    self.run_tabs.addTab(ui_text(self.contents["terminal"]), ui_text(ui_value('workspace_layout.WorkspaceLayout.set_preset.addTab.2.1')))
                 for key, area in [("statement", Qt.DockWidgetArea.RightDockWidgetArea), ("debug", Qt.DockWidgetArea.LeftDockWidgetArea)]:
                     dock = w.panels[key]
                     dock.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea)
@@ -185,7 +186,7 @@ class WorkspaceLayout(QObject):
         self.run_dock.setFloating(not self.run_dock.isFloating())
         self.run_dock.show()
         if self.run_dock.isFloating():
-            self.run_dock.resize(760, 300)
+            self.run_dock.resize(ui_value('workspace_layout.WorkspaceLayout.toggle_float.resize.1.0'), ui_value('workspace_layout.WorkspaceLayout.toggle_float.resize.1.1'))
         self.window.clamp_panels(include_window=False)
 
     def show(self, key):

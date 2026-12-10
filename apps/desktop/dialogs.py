@@ -1,4 +1,5 @@
 """Small native dialogs for toolchains and document search."""
+from .ui_config import ui_caption, ui_text, ui_value
 import os
 import shutil
 import sys
@@ -27,8 +28,8 @@ def tool_defaults():
 class ToolchainDialog(QDialog):
     def __init__(self, tools, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Công cụ C++ / Python / Debug")
-        self.resize(640, 260)
+        self.setWindowTitle(ui_text(ui_value('dialogs.ToolchainDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('dialogs.ToolchainDialog.__init__.resize.1.0'), ui_value('dialogs.ToolchainDialog.__init__.resize.1.1'))
         self.fields = {}
         self.probes = []
         layout = QVBoxLayout(self)
@@ -39,16 +40,16 @@ class ToolchainDialog(QDialog):
             field = QLineEdit(tools[key])
             self.fields[key] = field
             row.addWidget(field)
-            choose = QPushButton("Chọn…")
+            choose = QPushButton(ui_text(ui_value('dialogs.ToolchainDialog.__init__.QPushButton.1.0')))
             choose.clicked.connect(lambda _=False, target=field: self.choose(target))
             row.addWidget(choose)
-            probe = QPushButton("Kiểm tra")
-            label = QLabel("Chưa kiểm tra")
+            probe = QPushButton(ui_text(ui_value('dialogs.ToolchainDialog.__init__.QPushButton.2.0')))
+            label = QLabel(ui_text(ui_value('dialogs.ToolchainDialog.__init__.QLabel.1.0')))
             label.setWordWrap(True)
             probe.clicked.connect(lambda _=False, target=field, result=label: self.probe(target.text(), result))
             row.addWidget(probe)
-            form.addRow(title, row)
-            form.addRow("", label)
+            form.addRow(ui_text(title), ui_text(row))
+            form.addRow(ui_text(""), ui_text(label))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -57,22 +58,22 @@ class ToolchainDialog(QDialog):
     def choose(self, field):
         value, _ = QFileDialog.getOpenFileName(self, "Chọn chương trình", field.text())
         if value:
-            field.setText(value)
+            field.setText(ui_caption(field, value))
 
     def probe(self, program, label):
         process = QProcess(self)
         self.probes.append(process)
         timer = QTimer(process)
         timer.setSingleShot(True)
-        timer.timeout.connect(lambda: (process.kill(), label.setText("Không phản hồi sau 3 giây")))
+        timer.timeout.connect(lambda: (process.kill(), label.setText(ui_caption(label, ui_value('dialogs.ToolchainDialog.probe.setText.2.0')))))
         process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        process.errorOccurred.connect(lambda _: (timer.stop(), label.setText(process.errorString())))
+        process.errorOccurred.connect(lambda _: (timer.stop(), label.setText(ui_caption(label, process.errorString()))))
         def finish(code, _):
             timer.stop()
             text = bytes(process.readAllStandardOutput()).decode("utf-8", "replace")[:500].strip()
-            label.setText(text or f"Mã thoát {code}")
+            label.setText(ui_caption(label, text or f"Mã thoát {code}"))
         process.finished.connect(finish)
-        label.setText("Đang kiểm tra…")
+        label.setText(ui_caption(label, ui_value('dialogs.ToolchainDialog.probe.setText.1.0')))
         timer.start(3000)
         process.start(program.strip(), ["--version"])
 
@@ -89,27 +90,27 @@ class FindDialog(QDialog):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
-        self.setWindowTitle("Tìm / thay thế")
+        self.setWindowTitle(ui_text(ui_value('dialogs.FindDialog.__init__.setWindowTitle.1.0')))
         layout = QFormLayout(self)
         self.query = QLineEdit()
         self.replacement = QLineEdit()
         self.message = QLabel()
-        layout.addRow("Tìm", self.query)
-        layout.addRow("Thay bằng", self.replacement)
+        layout.addRow(ui_text(ui_value('dialogs.FindDialog.__init__.addRow.1.0')), ui_text(self.query))
+        layout.addRow(ui_text(ui_value('dialogs.FindDialog.__init__.addRow.2.0')), ui_text(self.replacement))
         options = QHBoxLayout()
-        self.case_sensitive = QCheckBox("Phân biệt hoa/thường")
-        self.whole_words = QCheckBox("Nguyên từ")
+        self.case_sensitive = QCheckBox(ui_text(ui_value('dialogs.FindDialog.__init__.QCheckBox.1.0')))
+        self.whole_words = QCheckBox(ui_text(ui_value('dialogs.FindDialog.__init__.QCheckBox.2.0')))
         options.addWidget(self.case_sensitive)
         options.addWidget(self.whole_words)
-        layout.addRow(options)
+        layout.addRow(ui_text(options))
         row = QHBoxLayout()
         for title, callback in [("Trước", lambda: self.find(True)), ("Tiếp", self.find),
                                 ("Thay", self.replace), ("Thay tất cả", self.replace_all)]:
-            button = QPushButton(title)
+            button = QPushButton(ui_text(title))
             button.clicked.connect(lambda _=False, f=callback: f())
             row.addWidget(button)
-        layout.addRow(row)
-        layout.addRow(self.message)
+        layout.addRow(ui_text(row))
+        layout.addRow(ui_text(self.message))
         self.query.returnPressed.connect(self.find)
 
     def flags(self, backwards=False):
@@ -134,7 +135,7 @@ class FindDialog(QDialog):
         cursor.movePosition(QTextCursor.MoveOperation.End if backwards else QTextCursor.MoveOperation.Start)
         editor.setTextCursor(cursor)
         found = editor.find(self.query.text(), flags)
-        self.message.setText("Đã tìm từ đầu/cuối tệp" if found else "Không tìm thấy")
+        self.message.setText(ui_caption(self.message, "Đã tìm từ đầu/cuối tệp" if found else "Không tìm thấy"))
         return found
 
     def replace(self):
@@ -167,4 +168,4 @@ class FindDialog(QDialog):
             cursor.setPosition(found.position())
             count += 1
         cursor.endEditBlock()
-        self.message.setText(f"Đã thay {count} vị trí")
+        self.message.setText(ui_caption(self.message, f"Đã thay {count} vị trí"))

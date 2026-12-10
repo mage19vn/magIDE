@@ -1,4 +1,5 @@
 """Shared floating panel chrome and text tools, using the existing live editors."""
+from .ui_config import ui_caption, ui_text, ui_value
 from PySide6.QtCore import QEvent, QRectF, Qt
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QMenu, QPlainTextEdit, QSizePolicy,
@@ -12,13 +13,13 @@ from .theme_tokens import colors, events
 
 def tool_button(parent, text, name, callback):
     button = QToolButton(parent)
-    button.setText(text)
+    button.setText(ui_caption(button, text))
     button.setIcon(icon(name))
     button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-    button.setToolTip(text)
-    button.setAccessibleName(text)
+    button.setToolTip(ui_text(text))
+    button.setAccessibleName(ui_text(text))
     button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.setMinimumHeight(30)
+    button.setMinimumHeight(ui_value('panel_widgets.tool_button.setMinimumHeight.1.0'))
     button.clicked.connect(callback)
     return button
 
@@ -59,62 +60,61 @@ class PanelHeader(QWidget):
         self.setObjectName('popupPanelHeader')
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.setCursor(Qt.CursorShape.SizeAllCursor)
-        self.setToolTip('Kéo thanh tiêu đề để di chuyển khung')
+        self.setToolTip(ui_text(ui_value('panel_widgets.PanelHeader.__init__.setToolTip.1.0')))
         self.drag_offset = None
         self.full_title = title
         row = QHBoxLayout(self)
-        row.setContentsMargins(12, 7, 8, 7)
-        row.setSpacing(6)
-        mark = self.mark = QLabel(self)
+        row.setContentsMargins(ui_value('panel_widgets.PanelHeader.__init__.setContentsMargins.1.0'), ui_value('panel_widgets.PanelHeader.__init__.setContentsMargins.1.1'), ui_value('panel_widgets.PanelHeader.__init__.setContentsMargins.1.2'), ui_value('panel_widgets.PanelHeader.__init__.setContentsMargins.1.3'))
+        row.setSpacing(ui_value('panel_widgets.PanelHeader.__init__.setSpacing.1.0'))
+        mark = self.mark = QLabel(ui_text(self))
         self.icon_name = name
         mark.setPixmap(icon(name).pixmap(18, 18))
         events.changed.connect(self.refresh_icon)
         mark.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         row.addWidget(mark)
-        labels = QVBoxLayout()
-        labels.setSpacing(1)
-        self.title = QLabel(title)
+        self.title = QLabel(ui_text(title))
         self.title.setObjectName('popupPanelTitle')
         self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.title.setMinimumWidth(0)
-        self.caption = QLabel(caption)
+        self.title.setMinimumWidth(ui_value('panel_widgets.PanelHeader.__init__.setMinimumWidth.1.0'))
+        self.title.setToolTip(ui_text(caption))
+        # Keep explanations available without reserving a second title row.
+        self.caption = QLabel(ui_text(caption), ui_text(self))
         self.caption.setObjectName('popupPanelCaption')
         self.caption.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        for label in (self.title, self.caption):
-            label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            labels.addWidget(label)
-        row.addLayout(labels, 1)
+        self.caption.hide()
+        self.title.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        row.addWidget(self.title, 1)
         self.controls = PopupControls(dock, content)
         self.controls.add_buttons(row)
         self.options = QToolButton(self)
         self.options.setObjectName('popupPanelOptions')
         self.options.setIcon(icon('more'))
-        self.options.setFixedSize(30, 30)
+        self.options.setFixedSize(ui_value('panel_widgets.PanelHeader.__init__.setFixedSize.1.0'), ui_value('panel_widgets.PanelHeader.__init__.setFixedSize.1.1'))
         self.options.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.options.setToolTip('Kích thước và bố cục')
-        self.options.setAccessibleName('Tùy chọn khung ' + title)
-        menu = QMenu(self.options)
-        menu.addSection('Kích thước cửa sổ')
+        self.options.setToolTip(ui_text(ui_value('panel_widgets.PanelHeader.__init__.setToolTip.3.0')))
+        self.options.setAccessibleName(ui_text('Tùy chọn khung ' + title))
+        menu = QMenu(ui_text(self.options))
+        menu.addSection(ui_text('Kích thước cửa sổ'))
         self.size_actions = []
-        for label, width, height in [('Gọn · 420 × 320', 420, 320),
-                                      ('Thoải mái · 680 × 520', 680, 520),
-                                      ('Đọc rộng · 960 × 720', 960, 720)]:
-            action = menu.addAction(label)
+        from .ui_config import ui_config
+        for preset in ui_config().data['popup']['size_presets']:
+            label, width, height = preset['label'], preset['width'], preset['height']
+            action = menu.addAction(ui_text(label))
             action.triggered.connect(lambda checked=False, w=width, h=height: self.controls.resize_window(w, h))
             self.size_actions.append(action)
         self.detach_action = None
         if detach is not None:
             menu.addSeparator()
-            self.detach_action = menu.addAction('Tách / ghim khung', detach)
+            self.detach_action = menu.addAction(ui_text(ui_value('panel_widgets.PanelHeader.__init__.addAction.2.0')), ui_text(detach))
         menu.aboutToShow.connect(self.update_menu)
         self.options.setMenu(menu)
         row.addWidget(self.options)
         self.compact = QToolButton(self)
         self.compact.setObjectName('compactPanel')
         self.compact.setIcon(icon('minus'))
-        self.compact.setFixedSize(30, 30)
-        self.compact.setToolTip('Thu khung ' + title + ' · mở lại từ thanh công cụ')
-        self.compact.setAccessibleName('Thu khung ' + title)
+        self.compact.setFixedSize(ui_value('panel_widgets.PanelHeader.__init__.setFixedSize.2.0'), ui_value('panel_widgets.PanelHeader.__init__.setFixedSize.2.1'))
+        self.compact.setToolTip(ui_text('Thu khung ' + title + ' · mở lại từ thanh công cụ'))
+        self.compact.setAccessibleName(ui_text('Thu khung ' + title))
         self.compact.clicked.connect(dock.hide)
         row.addWidget(self.compact)
         for button in (self.options, self.compact):
@@ -127,8 +127,8 @@ class PanelHeader(QWidget):
 
     def set_title(self, text):
         self.full_title = text
-        self.title.setText(text)
-        self.title.setToolTip(text)
+        self.title.setText(ui_caption(self.title, text))
+        self.title.setToolTip(ui_text(text))
 
     def update_menu(self):
         dock = self.parentWidget()
@@ -138,12 +138,11 @@ class PanelHeader(QWidget):
             window = dock.parentWidget()
             workspace = getattr(window, 'workspace', None)
             self.detach_action.setEnabled(workspace is not None and not workspace.legacy)
-            self.detach_action.setText('Ghim vào bố cục' if dock.isFloating() else 'Tách thành cửa sổ')
-            self.detach_action.setToolTip('Chọn bố cục Viết code / Giải bài để ghim khung')
+            self.detach_action.setText(ui_caption(self.detach_action, 'Ghim vào bố cục' if dock.isFloating() else 'Tách thành cửa sổ'))
+            self.detach_action.setToolTip(ui_text(ui_value('panel_widgets.PanelHeader.update_menu.setToolTip.1.0')))
 
     def resizeEvent(self, event):
-        self.caption.setVisible(self.width() >= 400)
-        self.title.setText(self.title.fontMetrics().elidedText(self.full_title, Qt.TextElideMode.ElideRight, self.title.width()))
+        self.title.setText(ui_caption(self.title, self.title.fontMetrics().elidedText(self.full_title, Qt.TextElideMode.ElideRight, self.title.width())))
         super().resizeEvent(event)
 
     def mousePressEvent(self, event):
@@ -182,23 +181,23 @@ class TextPanel(QWidget):
         self.setObjectName('popupTextSurface')
         self.editor = editor
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        layout.setContentsMargins(ui_value('panel_widgets.TextPanel.__init__.setContentsMargins.1.0'), ui_value('panel_widgets.TextPanel.__init__.setContentsMargins.1.1'), ui_value('panel_widgets.TextPanel.__init__.setContentsMargins.1.2'), ui_value('panel_widgets.TextPanel.__init__.setContentsMargins.1.3'))
+        layout.setSpacing(ui_value('panel_widgets.TextPanel.__init__.setSpacing.1.0'))
         toolbar = QWidget(self)
         toolbar.setObjectName('popupTextToolbar')
         row = QHBoxLayout(toolbar)
-        row.setContentsMargins(10, 4, 8, 4)
-        row.setSpacing(4)
+        row.setContentsMargins(ui_value('panel_widgets.TextPanel.__init__.setContentsMargins.2.0'), ui_value('panel_widgets.TextPanel.__init__.setContentsMargins.2.1'), ui_value('panel_widgets.TextPanel.__init__.setContentsMargins.2.2'), ui_value('panel_widgets.TextPanel.__init__.setContentsMargins.2.3'))
+        row.setSpacing(ui_value('panel_widgets.TextPanel.__init__.setSpacing.2.0'))
         self.counter = QLabel()
         self.counter.setObjectName('popupTextCounter')
-        self.counter.setMinimumWidth(0)
+        self.counter.setMinimumWidth(ui_value('panel_widgets.TextPanel.__init__.setMinimumWidth.1.0'))
         self.counter.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         row.addWidget(self.counter, 1)
         self.copy_button = tool_button(toolbar, 'Sao chép', 'copy', self.copy_all)
         row.addWidget(self.copy_button)
         if editable:
             self.clear_button = tool_button(toolbar, 'Xóa', 'close', self.clear_input)
-            self.clear_button.setToolTip('Xóa dữ liệu đầu vào · Ctrl+Z để hoàn tác')
+            self.clear_button.setToolTip(ui_text(ui_value('panel_widgets.TextPanel.__init__.setToolTip.1.0')))
             row.addWidget(self.clear_button)
         else:
             self.wrap_button = tool_button(toolbar, 'Ngắt dòng', 'wrap', self.toggle_wrap)
@@ -216,7 +215,7 @@ class TextPanel(QWidget):
     def update_count(self):
         document = self.editor.document()
         count = max(0, document.characterCount() - 1)
-        self.counter.setText(f'{document.blockCount() if count else 0} dòng')
+        self.counter.setText(ui_caption(self.counter, f'{document.blockCount() if count else 0} dòng'))
         self.copy_button.setEnabled(count > 0)
         if hasattr(self, 'clear_button'):
             self.clear_button.setEnabled(count > 0)

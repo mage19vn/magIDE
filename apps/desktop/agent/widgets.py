@@ -1,4 +1,5 @@
 """Independent transparent pet and draggable chat. Animation never owns AI work."""
+from ..ui_config import ui_caption, ui_format, ui_text, ui_value
 import html
 import math
 import random
@@ -50,10 +51,10 @@ class PetWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setObjectName("gamPet")
-        self.setAccessibleName("Gam — kéo để di chuyển, bấm để trò chuyện")
-        self.setToolTip("Gam · Bấm để chat, kéo để di chuyển, chuột phải để tùy chỉnh")
+        self.setAccessibleName(ui_text(ui_value('agent.widgets.PetWindow.__init__.setAccessibleName.1.0')))
+        self.setToolTip(ui_text(ui_value('agent.widgets.PetWindow.__init__.setToolTip.1.0')))
         self.setCursor(Qt.CursorShape.OpenHandCursor)
-        self.resize(120, 120)
+        self.resize(ui_value('agent.widgets.PetWindow.__init__.resize.1.0'), ui_value('agent.widgets.PetWindow.__init__.resize.1.1'))
         self.frames = []
         self.skin = "pixel"
         self.load_skin(self.skin)
@@ -176,7 +177,7 @@ class PetWindow(QWidget):
 
     def draw_effects(self,painter,phase,progress):
         painter.save();painter.scale(self.width()/120,self.height()/120)
-        painter.setPen(QPen(QColor("#c4a2d8"),2,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
+        painter.setPen(QPen(QColor(ui_value('agent.widgets.color.2')),2,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
         if phase in ("climb","slip","fall"):
             for i in range(3):
                 x=13+i*8 if self.direction>0 else 107-i*8
@@ -188,13 +189,13 @@ class PetWindow(QWidget):
             for i in range(3):painter.drawLine(x,34+i*8,x-self.direction*5,31+i*8)
         action=self.motion.action;t=self.motion.clock
         if action in ("hearts","hug","celebrate"):
-            painter.setPen(QColor("#ec83b1"));painter.setFont(QFont("Segoe UI",12))
+            painter.setPen(QColor(ui_value('agent.widgets.color.3')));painter.setFont(QFont(ui_value('agent.widgets.PetWindow.draw_effects.QFont.1.0'),ui_value('agent.widgets.PetWindow.draw_effects.QFont.1.1')))
             for i in range(3):painter.drawText(18+i*35,round(34-(t*15+i*8)%25),"♥")
         elif action=="graze":
-            painter.setPen(QPen(QColor("#86b98b"),2))
+            painter.setPen(QPen(QColor(ui_value('agent.widgets.color.5')),2))
             for i in range(7):painter.drawLine(33+i*8,105,30+i*8,95-i%3*3)
         elif action=="sleep":
-            painter.setPen(QColor("#a8a0d3"));painter.drawText(82,27,"z Z")
+            painter.setPen(QColor(ui_value('agent.widgets.color.6')));painter.drawText(82,27,"z Z")
         painter.restore()
 
     def paintEvent(self, event):
@@ -218,8 +219,8 @@ class PetWindow(QWidget):
         painter.save()
         painter.translate(r.topLeft())
         painter.scale(r.width() / 30, r.height() / 20)
-        painter.setPen(QPen(QColor("#356e7c"), 1.2))
-        painter.setBrush(QColor("#a2e0df"))
+        painter.setPen(QPen(QColor(ui_value('agent.widgets.color.4')), 1.2))
+        painter.setBrush(QColor(ui_value('agent.widgets.color.1')))
         if self.skin == "pixel":
             painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
             path = QPainterPath()
@@ -293,16 +294,16 @@ class PetWindow(QWidget):
 
     def contextMenuEvent(self, event):
         menu = QMenu()
-        menu.addAction("Mở / thu chat", self.clicked.emit)
-        menu.addAction("Cài đặt Gam & AI…", self.preferences_requested.emit)
-        menu.addAction("Đưa về màn hình chính", self.reset_requested.emit)
-        stationary=menu.addAction("Pet đứng yên");stationary.setCheckable(True);stationary.setChecked(not self.walk_enabled)
+        menu.addAction(ui_text(ui_value('agent.widgets.PetWindow.contextMenuEvent.addAction.1.0')), ui_text(self.clicked.emit))
+        menu.addAction(ui_text(ui_value('agent.widgets.PetWindow.contextMenuEvent.addAction.2.0')), ui_text(self.preferences_requested.emit))
+        menu.addAction(ui_text(ui_value('agent.widgets.PetWindow.contextMenuEvent.addAction.3.0')), ui_text(self.reset_requested.emit))
+        stationary=menu.addAction(ui_text(ui_value('agent.widgets.PetWindow.contextMenuEvent.addAction.4.0')));stationary.setCheckable(True);stationary.setChecked(not self.walk_enabled)
         stationary.toggled.connect(self.stationary_changed.emit)
-        activities=menu.addMenu("Gam chơi gì?")
+        activities=menu.addMenu(ui_text(ui_value('agent.widgets.PetWindow.contextMenuEvent.addMenu.1.0')))
         for action in ("wave","jump","dance","hearts","graze","sleep","stretch","spin"):
-            activities.addAction(ACTIVITIES[action][0],lambda checked=False,a=action:self.play(a))
+            activities.addAction(ui_text(ACTIVITIES[action][0]),ui_text(lambda checked=False,a=action:self.play(a)))
         menu.addSeparator()
-        menu.addAction("Ẩn Gam", self.hide_requested.emit)
+        menu.addAction(ui_text(ui_value('agent.widgets.PetWindow.contextMenuEvent.addAction.5.0')), ui_text(self.hide_requested.emit))
         menu.exec(event.globalPos())
 
 
@@ -353,111 +354,101 @@ class ChatWindow(QWidget):
     def __init__(self):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         self.setObjectName("gamChatWindow")
-        self.setWindowTitle("Gam · Trợ lý MagIDE")
+        self.setWindowTitle(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setWindowTitle.1.0')))
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setMinimumSize(340, 360)
-        self.resize(410, 570)
+        self.setMinimumSize(ui_value('agent.widgets.ChatWindow.__init__.setMinimumSize.1.0'), ui_value('agent.widgets.ChatWindow.__init__.setMinimumSize.1.1'))
+        self.resize(ui_value('agent.widgets.ChatWindow.__init__.resize.1.0'), ui_value('agent.widgets.ChatWindow.__init__.resize.1.1'))
         self.open_animation=None;self.reduced_motion=False
-        root = QVBoxLayout(self); root.setContentsMargins(6, 6, 6, 6)
+        root = QVBoxLayout(self); root.setContentsMargins(ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.1.0'), ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.1.1'), ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.1.2'), ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.1.3'))
         surface = QFrame(); surface.setObjectName("gamSurface")
         root.addWidget(surface)
-        layout = QVBoxLayout(surface); layout.setContentsMargins(12, 10, 12, 10); layout.setSpacing(7)
-        self.header = DragHeader(self); row = QHBoxLayout(self.header); row.setContentsMargins(0, 0, 0, 0)
-        self.avatar=QLabel();self.avatar.setFixedSize(30,30);self.avatar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents);row.addWidget(self.avatar)
-        name = QLabel("Gam"); name.setObjectName("gamName"); name.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        layout = QVBoxLayout(surface); layout.setContentsMargins(ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.2.0'), ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.2.1'), ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.2.2'), ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.2.3')); layout.setSpacing(ui_value('agent.widgets.ChatWindow.__init__.setSpacing.1.0'))
+        self.header = DragHeader(self); row = QHBoxLayout(self.header); row.setContentsMargins(ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.3.0'), ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.3.1'), ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.3.2'), ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.3.3'))
+        self.avatar=QLabel();self.avatar.setFixedSize(ui_value('agent.widgets.ChatWindow.__init__.setFixedSize.1.0'),ui_value('agent.widgets.ChatWindow.__init__.setFixedSize.1.1'));self.avatar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents);row.addWidget(self.avatar)
+        name = QLabel(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QLabel.2.0'))); name.setObjectName("gamName"); name.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         row.addWidget(name); row.addStretch()
         self.popup_controls = PopupControls(self, surface)
         self.popup_controls.add_buttons(row)
         for text, tooltip, callback in [("···", "Hội thoại, tác vụ và cài đặt", self.options), ("−", "Thu chat · tác vụ tiếp tục chạy", self.hide)]:
-            button = QToolButton(); button.setText(text); button.setToolTip(tooltip); button.clicked.connect(callback); row.addWidget(button)
+            button = QToolButton(); button.setText(ui_caption(button, text)); button.setToolTip(ui_text(tooltip)); button.clicked.connect(callback); row.addWidget(button)
             if text == "⚙":
-                button.setText(""); button.setIcon(icon("settings")); button.setIconSize(QSize(18, 18))
+                button.setText(ui_caption(button, "")); button.setIcon(icon("settings")); button.setIconSize(QSize(ui_value('agent.widgets.ChatWindow.__init__.QSize.1.0'), ui_value('agent.widgets.ChatWindow.__init__.QSize.1.1')))
         layout.addWidget(self.header)
-        self.choice = QComboBox(); self.choice.setAccessibleName("Chọn AI hoặc nhóm AI")
-        self.choice.setPlaceholderText("Chọn AI hoặc nhóm AI…")
+        self.choice = QComboBox(); self.choice.setAccessibleName(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setAccessibleName.1.0')))
+        self.choice.setPlaceholderText(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setPlaceholderText.1.0')))
         self.choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         layout.addWidget(self.choice)
-        self.mode_label = QLabel("Chưa kết nối · thêm AI của bạn để bắt đầu")
+        self.mode_label = QLabel(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QLabel.3.0')))
         self.mode_label.setObjectName("readerCaption"); self.mode_label.setWordWrap(True)
         layout.addWidget(self.mode_label)
-        self.connect_button=QPushButton("Kết nối Groq · thêm API key");self.connect_button.setObjectName("groqConnect")
+        self.connect_button=QPushButton(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QPushButton.1.0')));self.connect_button.setObjectName("groqConnect")
         self.connect_button.clicked.connect(self.connect_requested.emit);self.connect_button.hide();layout.addWidget(self.connect_button)
         self.messages = Conversation()
         self.messages.setObjectName("gamMessages")
         layout.addWidget(self.messages, 1)
-        self.new_messages = QPushButton("↓ Tin mới"); self.new_messages.hide()
+        self.new_messages = QPushButton(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QPushButton.2.0'))); self.new_messages.hide()
         self.new_messages.clicked.connect(self.scroll_bottom); layout.addWidget(self.new_messages)
-        self.progress = QLabel("Sẵn sàng"); self.progress.setWordWrap(True); self.progress.setObjectName("readerCaption")
+        self.progress = QLabel(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QLabel.4.0'))); self.progress.setWordWrap(True); self.progress.setObjectName("readerCaption")
         layout.addWidget(self.progress)
-        actions = QHBoxLayout(); actions.setSpacing(5)
-        self.details_button = QPushButton("Từng AI"); self.details_button.clicked.connect(self.branches_requested.emit)
-        self.review_button = QPushButton("Xem bản sửa"); self.review_button.clicked.connect(self.review_requested.emit); self.review_button.setEnabled(False)
-        self.run_button = QPushButton("Chạy code"); self.run_button.clicked.connect(self.run_requested.emit)
+        actions = QHBoxLayout(); actions.setSpacing(ui_value('agent.widgets.ChatWindow.__init__.setSpacing.2.0'))
+        self.details_button = QPushButton(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QPushButton.3.0'))); self.details_button.clicked.connect(self.branches_requested.emit)
+        self.review_button = QPushButton(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QPushButton.4.0'))); self.review_button.clicked.connect(self.review_requested.emit); self.review_button.setEnabled(False)
+        self.run_button = QPushButton(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QPushButton.5.0'))); self.run_button.clicked.connect(self.run_requested.emit)
         actions.addWidget(self.details_button); actions.addWidget(self.review_button); actions.addWidget(self.run_button)
         self.task_actions=QWidget();self.task_actions.setLayout(actions);layout.addWidget(self.task_actions)
         self.details_button.hide();self.review_button.hide();self.run_button.hide();self.task_actions.hide()
-        attachments=QHBoxLayout();attachments.setContentsMargins(0,0,0,0)
-        self.context_toggle=QToolButton();self.context_toggle.setText("＋ Ngữ cảnh");self.context_toggle.setCheckable(True)
-        self.context_toggle.setToolTip("Chọn dữ liệu gửi, lịch sử và công cụ Agent");attachments.addWidget(self.context_toggle)
+        attachments=QHBoxLayout();attachments.setContentsMargins(ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.4.0'),ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.4.1'),ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.4.2'),ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.4.3'))
+        self.context_toggle=QToolButton();self.context_toggle.setText(ui_caption(self.context_toggle, ui_value('agent.widgets.ChatWindow.__init__.setText.1.0')));self.context_toggle.setCheckable(True)
+        self.context_toggle.setToolTip(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setToolTip.1.0')));attachments.addWidget(self.context_toggle)
         attachments.addStretch();layout.addLayout(attachments)
-        self.context_panel=QWidget();self.context_panel.hide();context_layout=QVBoxLayout(self.context_panel);context_layout.setContentsMargins(0,0,0,0);context_layout.setSpacing(5)
+        self.context_panel=QWidget();self.context_panel.hide();context_layout=QVBoxLayout(self.context_panel);context_layout.setContentsMargins(ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.5.0'),ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.5.1'),ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.5.2'),ui_value('agent.widgets.ChatWindow.__init__.setContentsMargins.5.3'));context_layout.setSpacing(ui_value('agent.widgets.ChatWindow.__init__.setSpacing.3.0'))
         self.context_toggle.toggled.connect(self.context_panel.setVisible)
         self.contexts = {}
-        chips = QHBoxLayout(); chips.setSpacing(5)
+        chips = QHBoxLayout(); chips.setSpacing(ui_value('agent.widgets.ChatWindow.__init__.setSpacing.4.0'))
         for key, title in [("document", "Tài liệu"), ("problem", "Đề"), ("input", "Input"), ("results", "Kết quả")]:
-            check = QCheckBox(title); check.setChecked(key in ("document", "problem")); check.setToolTip("Chỉ mục được chọn mới được gửi tới AI")
+            check = QCheckBox(ui_text(title)); check.setChecked(key in ("document", "problem")); check.setToolTip(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setToolTip.6.0')))
             self.contexts[key] = check; chips.addWidget(check)
         context_layout.addLayout(chips)
         bottom = QHBoxLayout()
-        self.preview_button = QPushButton("Xem dữ liệu gửi"); self.preview_button.clicked.connect(self.context_requested.emit)
-        self.include_history = QCheckBox("Gửi lịch sử"); self.include_history.setToolTip("Gửi tối đa 4 lượt gần nhất tới AI/nhóm đang chọn")
+        self.preview_button = QPushButton(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QPushButton.6.0'))); self.preview_button.clicked.connect(self.context_requested.emit)
+        self.include_history = QCheckBox(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QCheckBox.1.0'))); self.include_history.setToolTip(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setToolTip.2.0')))
         self.include_history.setChecked(True)
         bottom.addWidget(self.preview_button); bottom.addStretch(); bottom.addWidget(self.include_history)
         context_layout.addLayout(bottom)
-        self.allow_tools = QCheckBox("Cho Gam dùng công cụ trong tác vụ này")
+        self.allow_tools = QCheckBox(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QCheckBox.2.0')))
         self.allow_tools.setChecked(True)
-        self.allow_tools.setToolTip("Model cần bật native tool calling trong cấu hình. Đọc ngữ cảnh, chạy Core/sinh test đúng phạm vi; sửa và lưu lô vẫn cần review. Không có shell tùy ý.")
+        self.allow_tools.setToolTip(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setToolTip.3.0')))
         context_layout.addWidget(self.allow_tools)
         layout.addWidget(self.context_panel)
-        compose=QHBoxLayout();compose.setSpacing(7)
-        self.input = ChatInput(); self.input.setFixedHeight(42)
+        compose=QHBoxLayout();compose.setSpacing(ui_value('agent.widgets.ChatWindow.__init__.setSpacing.5.0'))
+        self.input = ChatInput(); self.input.setFixedHeight(ui_value('agent.widgets.ChatWindow.__init__.setFixedHeight.1.0'))
         self.input.document().setDocumentMargin(0);self.input.textChanged.connect(self.resize_input)
-        self.input.setPlaceholderText("Nhắn Gam… · Enter gửi, Shift+Enter xuống dòng")
+        self.input.setPlaceholderText(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setPlaceholderText.2.0')))
         self.input.submitted.connect(self.sent.emit)
         compose.addWidget(self.input,1)
         self.quick = QComboBox(self); self.quick.addItems(["Gợi ý tác vụ…", "Giải thích code", "Tìm lỗi & đề xuất sửa", "Rà đề & ràng buộc", "Viết file sinh test", "Cấu hình NoCode"])
         self.quick.currentIndexChanged.connect(self.quick_prompt)
         self.quick.hide()
-        self.stop_button = QPushButton("Dừng"); self.stop_button.clicked.connect(self.stop_requested.emit); self.stop_button.setEnabled(False)
+        self.stop_button = QPushButton(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QPushButton.7.0'))); self.stop_button.clicked.connect(self.stop_requested.emit); self.stop_button.setEnabled(False)
         self.stop_button.hide()
-        self.send_button = QPushButton("↑"); self.send_button.setObjectName("gamSend"); self.send_button.clicked.connect(self.sent.emit)
-        self.send_button.setFixedSize(36,36);self.send_button.setToolTip("Gửi · Enter");self.send_button.setAccessibleName("Gửi tin nhắn")
+        self.send_button = QPushButton(ui_text(ui_value('agent.widgets.ChatWindow.__init__.QPushButton.8.0'))); self.send_button.setObjectName("gamSend"); self.send_button.clicked.connect(self.sent.emit)
+        self.send_button.setFixedSize(ui_value('agent.widgets.ChatWindow.__init__.setFixedSize.2.0'),ui_value('agent.widgets.ChatWindow.__init__.setFixedSize.2.1'));self.send_button.setToolTip(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setToolTip.4.0')));self.send_button.setAccessibleName(ui_text(ui_value('agent.widgets.ChatWindow.__init__.setAccessibleName.2.0')))
         compose.addWidget(self.stop_button);compose.addWidget(self.send_button)
         layout.addLayout(compose)
-        grip=QSizeGrip(self);grip.setFixedSize(10,10);layout.addWidget(grip,0,Qt.AlignmentFlag.AlignRight)
+        grip=QSizeGrip(self);grip.setFixedSize(ui_value('agent.widgets.ChatWindow.__init__.setFixedSize.3.0'),ui_value('agent.widgets.ChatWindow.__init__.setFixedSize.3.1'));layout.addWidget(grip,0,Qt.AlignmentFlag.AlignRight)
         events.changed.connect(self.apply_style)
         self.apply_style()
 
     def apply_style(self, *_):
         c = colors()
-        self.setStyleSheet(f"""
-            QFrame#gamSurface {{background:{c['surface']};border:1px solid {c['line']};border-radius:14px;}}
-            QWidget#gamChatWindow {{font-family:'Segoe UI';color:{c['text']};}}
-            QLabel#gamName {{font-size:18px;font-weight:600;color:{c['text']};}}
-            QPlainTextEdit {{background:{c['raised']};border:0;border-radius:18px;padding:9px 12px;color:{c['text']};}}
-            QPushButton#gamSend {{background:{c['accent']};color:white;border:0;border-radius:18px;font-size:23px;padding:0;}}
-            QPushButton#gamSend:disabled {{background:{c['line']};}}
-            QPushButton#groqConnect {{background:{c['selection']};border:0;border-radius:9px;padding:7px;color:{c['text']};}}
-            QToolButton {{border:0;padding:3px 7px;font-size:16px;}}
-            QToolButton:hover {{background:{c['raised']};border-radius:5px;}}
-        """)
+        self.setStyleSheet(ui_format('agent.widgets.stylesheet.1', v0=c['surface'], v1=c['line'], v2=c['text'], v3=c['text'], v4=c['raised'], v5=c['text'], v6=c['accent'], v7=c['line'], v8=c['selection'], v9=c['text'], v10=c['raised']))
 
     def options(self):
-        menu=QMenu(self);menu.addAction("Hội thoại mới",self.new_session.emit);menu.addAction("Hội thoại đã lưu",self.history_requested.emit)
-        tasks=menu.addMenu("Tác vụ nhanh")
-        for index in range(1,self.quick.count()):tasks.addAction(self.quick.itemText(index),lambda checked=False,i=index:self.quick_prompt(i))
-        menu.addAction("Kết quả từng AI",self.branches_requested.emit);menu.addAction("Chạy code đang mở",self.run_requested.emit)
-        menu.addSeparator();menu.addAction("Cài đặt Gam & AI…",self.settings_requested.emit)
+        menu=QMenu(ui_text(self));menu.addAction(ui_text(ui_value('agent.widgets.ChatWindow.options.addAction.1.0')),ui_text(self.new_session.emit));menu.addAction(ui_text(ui_value('agent.widgets.ChatWindow.options.addAction.2.0')),ui_text(self.history_requested.emit))
+        tasks=menu.addMenu(ui_text(ui_value('agent.widgets.ChatWindow.options.addMenu.1.0')))
+        for index in range(1,self.quick.count()):tasks.addAction(ui_text(self.quick.itemText(index)),ui_text(lambda checked=False,i=index:self.quick_prompt(i)))
+        menu.addAction(ui_text(ui_value('agent.widgets.ChatWindow.options.addAction.3.0')),ui_text(self.branches_requested.emit));menu.addAction(ui_text(ui_value('agent.widgets.ChatWindow.options.addAction.4.0')),ui_text(self.run_requested.emit))
+        menu.addSeparator();menu.addAction(ui_text(ui_value('agent.widgets.ChatWindow.options.addAction.5.0')),ui_text(self.settings_requested.emit))
         menu.exec(self.header.mapToGlobal(QPoint(self.header.width()-25,self.header.height())))
 
     def resize_input(self):

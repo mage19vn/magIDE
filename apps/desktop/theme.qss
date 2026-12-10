@@ -140,7 +140,7 @@ QWidget#popupTextToolbar { background: @BG@; border-bottom: 1px solid @LINE@; }
 QWidget#popupTextToolbar QToolButton { background: transparent; border: 1px solid transparent; border-radius: 5px; padding: 0 6px; }
 QWidget#popupTextToolbar QToolButton:hover { background: @SURFACE@; border-color: @LINE@; }
 QWidget#popupTextToolbar QToolButton:checked { background: @SELECTION@; color: @ACCENT@; }
-QPlainTextEdit#popupTextEditor { background: @BG@; border: none; padding: 12px; }
+QPlainTextEdit#popupTextEditor { background: @BG@; border: none; padding: 6px; }
 QWidget#popupResultBar { background: @SURFACE@; border-top: 1px solid @LINE@; }
 QWidget#popupResultBar QLabel { color: @MUTED@; font-size: 9pt; }
 QWidget#popupResultBar QPushButton { border-radius: 5px; padding: 5px 9px; }
@@ -173,3 +173,6 @@ QWidget#problemHeading QToolButton#openProblemButton { border-radius: 5px; }
 QTabWidget#problemTabs > QTabBar::tab { min-width: 48px; padding: 9px 16px; }
 QTabWidget#problemTabs > QTabBar::tab:selected { border-top: none; border-bottom: 2px solid @ACCENT@; }
 QFrame#problemStats { background: @SURFACE@; border: 1px solid @LINE@; border-radius: 6px; }
+
+/* Online window: a thin progress line that never changes the page height. */
+QProgressBar#onlineProgress { border: none; background: transparent; min-height: 3px; max-height: 3px; }

@@ -1,11 +1,12 @@
 """Five-second branded startup, with a gentle zoom and real initialization status."""
+from .ui_config import ui_caption, ui_text, ui_value
 from PySide6.QtCore import QElapsedTimer, QEasingCurve, QEventLoop, Property, QPropertyAnimation, Qt, QTimer
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QApplication, QLabel, QProgressBar, QVBoxLayout, QWidget
 
 from .branding import BrandPanel
 
-SPLASH_DURATION_MS = 5000
+SPLASH_DURATION_MS = ui_value('startup.duration_ms')
 
 
 class AnimatedBrandPanel(BrandPanel):
@@ -39,12 +40,12 @@ class StartupSplash(QWidget):
         super().__init__(None, Qt.WindowType.SplashScreen | Qt.WindowType.FramelessWindowHint)
         self.setObjectName("startupSplash")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.setWindowTitle("MagIDE · Khởi động")
-        self.setAccessibleName("MagIDE đang khởi động")
-        self.resize(660, 310)
+        self.setWindowTitle(ui_text(ui_value('startup.StartupSplash.__init__.setWindowTitle.1.0')))
+        self.setAccessibleName(ui_text(ui_value('startup.StartupSplash.__init__.setAccessibleName.1.0')))
+        self.resize(ui_value('startup.StartupSplash.__init__.resize.1.0'), ui_value('startup.StartupSplash.__init__.resize.1.1'))
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 18, 24, 18)
-        layout.setSpacing(12)
+        layout.setContentsMargins(ui_value('startup.StartupSplash.__init__.setContentsMargins.1.0'), ui_value('startup.StartupSplash.__init__.setContentsMargins.1.1'), ui_value('startup.StartupSplash.__init__.setContentsMargins.1.2'), ui_value('startup.StartupSplash.__init__.setContentsMargins.1.3'))
+        layout.setSpacing(ui_value('startup.StartupSplash.__init__.setSpacing.1.0'))
         self.elapsed = QElapsedTimer()
         self.logo = AnimatedBrandPanel(self)
         layout.addWidget(self.logo, 1)
@@ -53,14 +54,14 @@ class StartupSplash(QWidget):
         self.animation.setStartValue(.72)
         self.animation.setEndValue(1.)
         self.animation.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self.status = QLabel("Đang chuẩn bị không gian làm việc…")
+        self.status = QLabel(ui_text(ui_value('startup.StartupSplash.__init__.QLabel.1.0')))
         self.status.setObjectName("splashStatus")
         layout.addWidget(self.status)
         self.progress = QProgressBar()
         self.progress.setRange(0, 4)
         self.progress.setValue(0)
         self.progress.setTextVisible(False)
-        self.progress.setFixedHeight(4)
+        self.progress.setFixedHeight(ui_value('startup.StartupSplash.__init__.setFixedHeight.1.0'))
         layout.addWidget(self.progress)
         screen = QApplication.primaryScreen()
         if screen:
@@ -72,15 +73,20 @@ class StartupSplash(QWidget):
         super().showEvent(event)
         if not self.elapsed.isValid():
             self.elapsed.start()
-            self.animation.start()
+            if QApplication.instance().property('popupAnimations') is not False:
+                self.animation.start()
+            else:
+                self.logo.set_logo_scale(1.)
 
     def stage(self, value, text):
-        self.status.setText(text)
+        self.status.setText(ui_caption(self.status, text))
         self.progress.setValue(value)
         QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
 
 
 def launch_window(app, core_path, *, minimum_ms=SPLASH_DURATION_MS):
+    if app.property('popupAnimations') is False:
+        minimum_ms=0
     splash = StartupSplash()
     splash.show()
     splash.stage(1, "Đang nạp trình soạn thảo…")
@@ -103,7 +109,7 @@ def launch_window(app, core_path, *, minimum_ms=SPLASH_DURATION_MS):
         remaining = minimum_ms - splash.elapsed.elapsed()
         if remaining > 0:
             splash.progress.setValue(4)
-            splash.status.setText("Sẵn sàng · đang mở MagIDE…" if window.core.ready else "Đang mở editor · bộ chạy chưa sẵn sàng…")
+            splash.status.setText(ui_caption(splash.status, "Sẵn sàng · đang mở MagIDE…" if window.core.ready else "Đang mở editor · bộ chạy chưa sẵn sàng…"))
             if not release.isActive():
                 release.start(remaining)
             return

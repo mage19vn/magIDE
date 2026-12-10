@@ -1,4 +1,5 @@
 """Explicit context snapshots and guarded one-undo document proposals."""
+from ..ui_config import ui_value, ui_text
 from dataclasses import dataclass
 from copy import deepcopy
 import difflib
@@ -160,10 +161,10 @@ def apply_source(window, snapshot, source):
 class ReviewDialog(QDialog):
     def __init__(self, snapshot, source, parent=None, *, new_file=False):
         super().__init__(parent)
-        self.setWindowTitle("Gam · Xem bản đề xuất")
-        self.resize(900, 650)
+        self.setWindowTitle(ui_text(ui_value('agent.bridge.ReviewDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('agent.bridge.ReviewDialog.__init__.resize.1.0'), ui_value('agent.bridge.ReviewDialog.__init__.resize.1.1'))
         layout = QVBoxLayout(self)
-        label = QLabel("Tạo một tab code mới; chưa chạy file này." if new_file else "Áp dụng đúng tài liệu gốc, kiểm tra revision; một lần Undo hoàn tác toàn bộ bản sửa.")
+        label = QLabel(ui_text("Tạo một tab code mới; chưa chạy file này." if new_file else "Áp dụng đúng tài liệu gốc, kiểm tra revision; một lần Undo hoàn tác toàn bộ bản sửa."))
         label.setWordWrap(True); layout.addWidget(label)
         view = QPlainTextEdit(); view.setReadOnly(True); view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         old = "" if new_file else snapshot.source

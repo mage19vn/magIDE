@@ -1,4 +1,5 @@
 """An unprivileged web page with its own browser profile and user-driven navigation."""
+from ..ui_config import ui_value, ui_text
 import json
 from pathlib import Path
 import shutil
@@ -67,8 +68,11 @@ class OnlineHost(QWidget):
         self.profile.cookieStore().loadAllCookies()
         self.interceptor=RemoteOnly(problem,self.profile);self.profile.setUrlRequestInterceptor(self.interceptor)
         self.profile.downloadRequested.connect(lambda item:(item.cancel(),self.notice.emit('Tải tệp bằng trình duyệt ngoài nếu cần.')))
-        layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);self.view=QWebEngineView(self);layout.addWidget(self.view)
+        layout=QVBoxLayout(self);layout.setContentsMargins(ui_value('online.web_host.OnlineHost.__init__.setContentsMargins.1.0'),ui_value('online.web_host.OnlineHost.__init__.setContentsMargins.1.1'),ui_value('online.web_host.OnlineHost.__init__.setContentsMargins.1.2'),ui_value('online.web_host.OnlineHost.__init__.setContentsMargins.1.3'));self.view=QWebEngineView(self);layout.addWidget(self.view)
         self.page=Page(self.profile,problem,self.view);self.view.setPage(self.page)
+        from ..theme_tokens import colors
+        from PySide6.QtGui import QColor
+        background=QColor(colors()['bg']);self.page.setBackgroundColor(background)  # No white flash before the first paint in dark theme.
         for attribute in('LocalContentCanAccessFileUrls','LocalContentCanAccessRemoteUrls','JavascriptCanAccessClipboard','JavascriptCanPaste','ErrorPageEnabled'):
             self.page.settings().setAttribute(getattr(QWebEngineSettings.WebAttribute,attribute),False)
         self.page.permissionRequested.connect(lambda permission:permission.deny())
@@ -129,8 +133,8 @@ class OnlineHost(QWidget):
         for cookie in cookies:store.setCookie(cookie,QUrl(self.problem.url))
         QTimer.singleShot(2000,self,complete)
     def context_menu(self,point):
-        menu=QMenu(self)
-        for name in('Cut','Copy','Paste','SelectAll'):menu.addAction(self.page.action(getattr(QWebEnginePage.WebAction,name)))
+        menu=QMenu(ui_text(self))
+        for name in('Cut','Copy','Paste','SelectAll'):menu.addAction(ui_text(self.page.action(getattr(QWebEnginePage.WebAction,name))))
         menu.exec(self.view.mapToGlobal(point))
     def form_started(self):self.had_form=True
     def address_changed(self,url):

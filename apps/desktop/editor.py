@@ -1,4 +1,5 @@
 """Native code editor: line numbers, breakpoints, highlighting and small editing helpers."""
+from .ui_config import ui_value, ui_text
 import keyword
 import re
 
@@ -53,10 +54,10 @@ class Gutter(QWidget):
         super().__init__(editor)
         self.editor = editor
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Bấm để đặt/bỏ breakpoint (F9)")
+        self.setToolTip(ui_text(ui_value('editor.Gutter.__init__.setToolTip.1.0')))
 
     def sizeHint(self):
-        return QSize(self.editor.gutter_width(), 0)
+        return QSize(self.editor.gutter_width(), ui_value('editor.Gutter.sizeHint.QSize.1.1'))
 
     def paintEvent(self, event):
         self.editor.paint_gutter(event)

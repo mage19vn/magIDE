@@ -1,4 +1,5 @@
 """Exact, bounded integer arithmetic for author forms. Never executes Python source."""
+from .ui_config import ui_caption, ui_text, ui_value
 import ast
 import re
 
@@ -106,9 +107,9 @@ class MathInput(QLineEdit):
     def __init__(self, minimum=0, maximum=100000, value=0, parent=None):
         super().__init__(str(value), parent)
         self.minimum, self.maximum = minimum, maximum
-        self.setToolTip(HELP); self.setPlaceholderText("Ví dụ: 2^10, 10^5-1")
+        self.setToolTip(ui_text(HELP)); self.setPlaceholderText(ui_text(ui_value('math_input.MathInput.__init__.setPlaceholderText.1.0')))
         self.textChanged.connect(self.valueChanged)
 
     def value(self): return bounded_math(self.text(), self.minimum, self.maximum)
-    def setValue(self, value): self.setText(str(value))
+    def setValue(self, value): self.setText(ui_caption(self, str(value)))
     def setRange(self, minimum, maximum): self.minimum, self.maximum = minimum, maximum

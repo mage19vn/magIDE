@@ -2,11 +2,12 @@
 from pathlib import Path
 from PySide6.QtGui import QColor, QPalette
 from .theme_tokens import colors, events, select_theme
+from .ui_config import ui_config
 
 
 def load_theme(name=None):
     root = Path(__file__).resolve().parent
-    source = (root / "theme.qss").read_text(encoding="utf-8-sig").replace("@ASSETS@", (root / "assets").as_posix())
+    source = ui_config().stylesheet().replace("@ASSETS@", (root / "assets").as_posix())
     for key, value in colors(name).items():
         source = source.replace("@" + key.upper() + "@", value)
     if colors(name)["bg"] == "#ffffff":

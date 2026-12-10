@@ -1,4 +1,5 @@
 """Native, lazy-start terminal with a VT screen and a separate application log."""
+from .ui_config import ui_caption, ui_text, ui_value
 import os
 from pathlib import Path
 import time
@@ -23,11 +24,11 @@ class TerminalView(QPlainTextEdit):
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
-        self.setFont(QFont("Consolas",11))
+        self.setFont(QFont(ui_value('terminal_ui.TerminalView.__init__.QFont.1.0'),ui_value('terminal_ui.TerminalView.__init__.QFont.1.1')))
         self.document().setDocumentMargin(2)
-        self.setAccessibleName("Terminal tương tác")
+        self.setAccessibleName(ui_text(ui_value('terminal_ui.TerminalView.__init__.setAccessibleName.1.0')))
         self.setAttribute(Qt.WidgetAttribute.WA_InputMethodEnabled,True)
-        self.setPlaceholderText("Mở terminal để bắt đầu phiên shell.")
+        self.setPlaceholderText(ui_text(ui_value('terminal_ui.TerminalView.__init__.setPlaceholderText.1.0')))
 
     def event(self,event):
         if event.type()==QEvent.Type.ShortcutOverride:
@@ -57,12 +58,12 @@ class TerminalView(QPlainTextEdit):
         if text:self.input_ready.emit(text)
 
     def contextMenuEvent(self,event):
-        menu=QMenu(self)
-        copy=menu.addAction("Sao chép",self.copy)
+        menu=QMenu(ui_text(self))
+        copy=menu.addAction(ui_text(ui_value('terminal_ui.TerminalView.contextMenuEvent.addAction.1.0')),ui_text(self.copy))
         copy.setEnabled(self.textCursor().hasSelection())
-        paste=menu.addAction("Dán",self.paste)
+        paste=menu.addAction(ui_text(ui_value('terminal_ui.TerminalView.contextMenuEvent.addAction.2.0')),ui_text(self.paste))
         paste.setEnabled(bool(QApplication.clipboard().text()))
-        menu.addAction("Chọn tất cả",self.selectAll)
+        menu.addAction(ui_text(ui_value('terminal_ui.TerminalView.contextMenuEvent.addAction.3.0')),ui_text(self.selectAll))
         menu.exec(event.globalPos())
 
     def insertFromMimeData(self,source):
@@ -86,20 +87,20 @@ class TerminalWidget(QWidget):
         self.session=None;self.screen=None;self.stream=None
         self.started_once=False;self.stopped=False;self.dead_since=None
         self._last_size=None;self._formats={};self._last_text=None
-        layout=QVBoxLayout(self);layout.setContentsMargins(4,4,4,4);layout.setSpacing(4)
+        layout=QVBoxLayout(self);layout.setContentsMargins(ui_value('terminal_ui.TerminalWidget.__init__.setContentsMargins.1.0'),ui_value('terminal_ui.TerminalWidget.__init__.setContentsMargins.1.1'),ui_value('terminal_ui.TerminalWidget.__init__.setContentsMargins.1.2'),ui_value('terminal_ui.TerminalWidget.__init__.setContentsMargins.1.3'));layout.setSpacing(ui_value('terminal_ui.TerminalWidget.__init__.setSpacing.1.0'))
         row=QHBoxLayout()
         self.shell=QComboBox()
         self.choices=shell_choices()
         for title,argv in self.choices:self.shell.addItem(title,argv)
-        self.shell.setAccessibleName("Shell terminal")
+        self.shell.setAccessibleName(ui_text(ui_value('terminal_ui.TerminalWidget.__init__.setAccessibleName.1.0')))
         row.addWidget(self.shell)
-        self.restart_button=QPushButton("Khởi động lại")
-        self.restart_button.setToolTip("Mở phiên mới tại thư mục đang chọn; kết thúc phiên hiện tại")
+        self.restart_button=QPushButton(ui_text(ui_value('terminal_ui.TerminalWidget.__init__.QPushButton.1.0')))
+        self.restart_button.setToolTip(ui_text(ui_value('terminal_ui.TerminalWidget.__init__.setToolTip.1.0')))
         self.restart_button.clicked.connect(self.start);row.addWidget(self.restart_button)
-        stop=QPushButton("Dừng");stop.clicked.connect(self.stop);row.addWidget(stop)
-        clear=QPushButton("Xóa");clear.clicked.connect(self.clear);row.addWidget(clear)
+        stop=QPushButton(ui_text(ui_value('terminal_ui.TerminalWidget.__init__.QPushButton.2.0')));stop.clicked.connect(self.stop);row.addWidget(stop)
+        clear=QPushButton(ui_text(ui_value('terminal_ui.TerminalWidget.__init__.QPushButton.3.0')));clear.clicked.connect(self.clear);row.addWidget(clear)
         row.addStretch();layout.addLayout(row)
-        self.status=QLabel("Chưa mở phiên shell")
+        self.status=QLabel(ui_text(ui_value('terminal_ui.TerminalWidget.__init__.QLabel.1.0')))
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True);self.status.setObjectName("readerCaption");layout.addWidget(self.status)
         self.view=TerminalView();layout.addWidget(self.view,1)
@@ -139,12 +140,12 @@ class TerminalWidget(QWidget):
             env["PATH"]=os.pathsep.join(dict.fromkeys(tool_paths+[env.get("PATH","")]))
             self.session=PtySession(self.shell.currentData(),cwd,columns,rows,env)
             self._last_size=(columns,rows)
-            self.status.setText("Khởi chạy tại: "+str(cwd))
-            self.status.setToolTip("Dùng cd để đổi thư mục trong phiên; Khởi động lại sẽ dùng folder đang chọn.")
+            self.status.setText(ui_caption(self.status, "Khởi chạy tại: "+str(cwd)))
+            self.status.setToolTip(ui_text(ui_value('terminal_ui.TerminalWidget.start.setToolTip.1.0')))
             self.timer.start();self.view.setFocus();self.render()
         except Exception as error:
             self.stop()
-            self.status.setText("Không mở được terminal: "+str(error))
+            self.status.setText(ui_caption(self.status, "Không mở được terminal: "+str(error)))
 
     def shell_changed(self,*_):
         if self.started_once and self.isVisible():self.start()
@@ -152,7 +153,7 @@ class TerminalWidget(QWidget):
     def send_input(self,data):
         if self.session is None:return
         try:self.session.write(data)
-        except Exception as error:self.status.setText("Không gửi được dữ liệu terminal: "+str(error))
+        except Exception as error:self.status.setText(ui_caption(self.status, "Không gửi được dữ liệu terminal: "+str(error)))
 
     def poll(self):
         if self.session is None:return
@@ -172,9 +173,9 @@ class TerminalWidget(QWidget):
             if data or self.session.isalive():self.dead_since=None
             elif self.dead_since is None:self.dead_since=time.monotonic()
             elif time.monotonic()-self.dead_since>.3:
-                self.stop();self.status.setText("Phiên shell đã kết thúc. Bấm Khởi động lại để mở phiên mới.")
+                self.stop();self.status.setText(ui_caption(self.status, ui_value('terminal_ui.TerminalWidget.poll.setText.2.0')))
         except Exception as error:
-            self.stop();self.status.setText("Terminal đã ngắt: "+str(error))
+            self.stop();self.status.setText(ui_caption(self.status, "Terminal đã ngắt: "+str(error)))
 
     def schedule_resize(self):
         self.resize_timer.start()
@@ -203,7 +204,7 @@ class TerminalWidget(QWidget):
         self.screen.cursor.x=min(self.screen.cursor.x,columns-1)
         if self.session:
             try:self.session.resize(columns,rows)
-            except Exception as error:self.status.setText("Không đổi được kích thước terminal: "+str(error))
+            except Exception as error:self.status.setText(ui_caption(self.status, "Không đổi được kích thước terminal: "+str(error)))
         self.render()
 
     def refresh_theme(self,*_):
@@ -215,7 +216,7 @@ class TerminalWidget(QWidget):
         if len(self._formats)>1024:self._formats.clear()
         if key not in self._formats:
             palette=colors()
-            ansi={"black":"#202124","red":"#e06c75","green":"#98c379","brown":"#e5c07b","blue":"#61afef","magenta":"#c678dd","cyan":"#56b6c2","white":"#dddddd"}
+            ansi={"black":ui_value('terminal_ui.color.1'),"red":ui_value('terminal_ui.color.2'),"green":ui_value('terminal_ui.color.3'),"brown":ui_value('terminal_ui.color.4'),"blue":ui_value('terminal_ui.color.5'),"magenta":ui_value('terminal_ui.color.6'),"cyan":ui_value('terminal_ui.color.7'),"white":ui_value('terminal_ui.color.8')}
             def color(value,default):return QColor(ansi.get(value,"#"+value if len(value)==6 and all(c in "0123456789abcdefABCDEF" for c in value) else default))
             fg=color(char.fg,palette["text"]);bg=color(char.bg,palette["bg"])
             if char.reverse:fg,bg=bg,fg
@@ -269,7 +270,7 @@ class TerminalWidget(QWidget):
         if self.session is not None:
             session=self.session;self.session=None
             session.close()
-        self.status.setText("Phiên terminal đã dừng.")
+        self.status.setText(ui_caption(self.status, ui_value('terminal_ui.TerminalWidget.stop.setText.1.0')))
 
     shutdown=stop
 
@@ -277,6 +278,6 @@ class TerminalWidget(QWidget):
 class TerminalTabs(QTabWidget):
     def __init__(self,shell,log,parent=None):
         super().__init__(parent)
-        self.addTab(shell,"Terminal");self.addTab(log,"Nhật ký")
+        self.addTab(ui_text(shell),ui_text(ui_value('terminal_ui.TerminalTabs.__init__.addTab.1.1')));self.addTab(ui_text(log),ui_text(ui_value('terminal_ui.TerminalTabs.__init__.addTab.2.1')))
         log.document().contentsChanged.connect(lambda:self.setTabText(1,"Nhật ký •" if self.currentIndex()!=1 else "Nhật ký"))
         self.currentChanged.connect(lambda index:self.setTabText(1,"Nhật ký") if index==1 else None)

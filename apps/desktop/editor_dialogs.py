@@ -1,4 +1,5 @@
 """Editor settings, searchable commands and editable local template library."""
+from .ui_config import ui_caption, ui_text, ui_value
 from copy import deepcopy
 import uuid
 
@@ -21,22 +22,22 @@ from .window_controls import AppDialog as QDialog
 class EditorSettingsDialog(QDialog):
     def __init__(self, values, parent=None, *, workspace=None, gam=None):
         super().__init__(parent)
-        self.setWindowTitle("Cài đặt MagIDE")
-        self.resize(560, 560)
+        self.setWindowTitle(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('editor_dialogs.EditorSettingsDialog.__init__.resize.1.0'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.resize.1.1'))
         root = QVBoxLayout(self)
-        title = QLabel("Cài đặt MagIDE")
+        title = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.1.0')))
         title.setObjectName("dialogHeading")
         root.addWidget(title)
         self.pages = QTabWidget()
         root.addWidget(self.pages, 1)
         editor_page = QWidget()
-        self.pages.addTab(editor_page, "Editor")
+        self.pages.addTab(ui_text(editor_page), ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addTab.1.1')))
         layout = QVBoxLayout(editor_page)
-        hint = QLabel("Áp dụng cho mọi tab. Tab luôn chèn ký tự tab thật (\\t).")
+        hint = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.2.0')))
         hint.setWordWrap(True)
         layout.addWidget(hint)
         form = QFormLayout()
-        form.setVerticalSpacing(16)
+        form.setVerticalSpacing(ui_value('editor_dialogs.EditorSettingsDialog.__init__.setVerticalSpacing.1.0'))
         layout.addLayout(form)
         self.family = QFontComboBox()
         self.family.setFontFilters(QFontComboBox.FontFilter.MonospacedFonts)
@@ -47,44 +48,44 @@ class EditorSettingsDialog(QDialog):
         self.tabs.setSuffix(" cột")
         self.eol = QComboBox()
         self.eol.addItems(["LF", "CRLF"])
-        form.addRow("Phông chữ", self.family)
-        form.addRow("Cỡ chữ", self.size)
-        form.addRow("Độ rộng hiển thị tab", self.tabs)
-        form.addRow("Xuống dòng mặc định cho tệp mới", self.eol)
+        form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.1.0')), ui_text(self.family))
+        form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.2.0')), ui_text(self.size))
+        form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.3.0')), ui_text(self.tabs))
+        form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.4.0')), ui_text(self.eol))
         self.checks = {}
         for key, label in [("auto_indent", "Tự động thụt lề khi Enter"), ("auto_pairs", "Tự đóng ngoặc và dấu nháy"),
                            ("word_wrap", "Ngắt dòng theo chiều rộng editor"), ("show_whitespace", "Hiện dấu cách và tab"),
                            ("auto_save", "Tự lưu code / bản soạn sau 1 giây và khôi phục bản nháp")]:
-            self.checks[key] = QCheckBox(label)
-            form.addRow(self.checks[key])
-        note = QLabel("Tệp đang mở giữ kiểu LF/CRLF riêng. Đổi kiểu tại menu Sửa → Kiểu xuống dòng.")
+            self.checks[key] = QCheckBox(ui_text(label))
+            form.addRow(ui_text(self.checks[key]))
+        note = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.3.0')))
         note.setWordWrap(True)
         layout.addWidget(note)
         layout.addStretch()
         workspace = workspace or {}
         layout_page = QWidget()
-        self.pages.addTab(layout_page, "Bố cục")
+        self.pages.addTab(ui_text(layout_page), ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addTab.2.1')))
         options = QVBoxLayout(layout_page)
-        options.setSpacing(14)
-        self.floating_layout = QRadioButton("Nổi · mặc định")
-        self.docked_layout = QRadioButton("Ghim · tùy chọn")
+        options.setSpacing(ui_value('editor_dialogs.EditorSettingsDialog.__init__.setSpacing.1.0'))
+        self.floating_layout = QRadioButton(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QRadioButton.1.0')))
+        self.docked_layout = QRadioButton(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QRadioButton.2.0')))
         options.addWidget(self.floating_layout)
-        floating_hint = QLabel("Đề bài, Input, Output, Nhật ký và Debug là các khung nổi riêng.\nMở hoặc thu từng khung bằng icon; kéo và đổi kích thước độc lập.")
+        floating_hint = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.4.0')))
         floating_hint.setWordWrap(True)
         options.addWidget(floating_hint)
-        options.addSpacing(8)
+        options.addSpacing(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addSpacing.1.0'))
         options.addWidget(self.docked_layout)
-        docked_hint = QLabel("Ghim các khung vào cạnh cửa sổ, dùng khi cần một không gian cố định.")
+        docked_hint = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.5.0')))
         docked_hint.setWordWrap(True)
         options.addWidget(docked_hint)
         self.docked_options = QWidget()
         docked_form = QFormLayout(self.docked_options)
-        docked_form.setContentsMargins(0, 0, 0, 0)
+        docked_form.setContentsMargins(ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.0'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.1'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.2'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.3'))
         self.docked_preset = QComboBox()
         for key, text in [("code", "Viết code"), ("solve", "Giải bài"), ("author", "Soạn đề")]:
             self.docked_preset.addItem(text, key)
         self.docked_preset.setCurrentIndex(max(0, self.docked_preset.findData(workspace.get("preset", "code"))))
-        docked_form.addRow("Không gian ghim", self.docked_preset)
+        docked_form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.5.0')), ui_text(self.docked_preset))
         options.addWidget(self.docked_options)
         self.docked_layout.toggled.connect(self.docked_options.setEnabled)
         self.docked_layout.setChecked(workspace.get("mode") == "docked")
@@ -94,14 +95,14 @@ class EditorSettingsDialog(QDialog):
         if gam is not None:
             gam_page = QWidget()
             gam_layout = QVBoxLayout(gam_page)
-            gam_note = QLabel("Gam là pet bò di chuyển trên desktop với chat nổi. Bạn tự thêm AI/model/API key và tạo nhóm nhiều AI để hỏi, tổng hợp hoặc phân vai.\n\nCó ba ngoại hình mới: pixel, pet tròn và nét vẽ tay; mỗi kiểu có animation và mây bay quanh bò.")
+            gam_note = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.6.0')))
             gam_note.setWordWrap(True)
             gam_layout.addWidget(gam_note)
-            gam_button = QPushButton("Mở cài đặt Gam & AI…")
+            gam_button = QPushButton(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QPushButton.1.0')))
             gam_button.clicked.connect(lambda: gam.configure(self))
             gam_layout.addWidget(gam_button)
             gam_layout.addStretch()
-            self.pages.addTab(gam_page, "Gam & AI")
+            self.pages.addTab(ui_text(gam_page), ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addTab.3.1')))
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel |
                                   QDialogButtonBox.StandardButton.RestoreDefaults)
         for key, text in [(QDialogButtonBox.StandardButton.Save, "Lưu"),
@@ -139,11 +140,11 @@ class EditorSettingsDialog(QDialog):
 class CommandDialog(QDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.setWindowTitle("Lệnh & phím tắt")
-        self.resize(660, 500)
+        self.setWindowTitle(ui_text(ui_value('editor_dialogs.CommandDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('editor_dialogs.CommandDialog.__init__.resize.1.0'), ui_value('editor_dialogs.CommandDialog.__init__.resize.1.1'))
         layout = QVBoxLayout(self)
         self.query = QLineEdit()
-        self.query.setPlaceholderText("Tìm lệnh hoặc phím tắt…")
+        self.query.setPlaceholderText(ui_text(ui_value('editor_dialogs.CommandDialog.__init__.setPlaceholderText.1.0')))
         self.query.setClearButtonEnabled(True)
         self.query.installEventFilter(self)
         layout.addWidget(self.query)
@@ -155,7 +156,7 @@ class CommandDialog(QDialog):
         self.query.textChanged.connect(self.populate)
         self.query.returnPressed.connect(self.execute)
         self.list.itemActivated.connect(self.execute)
-        layout.addWidget(QLabel("Enter để chạy lệnh đã chọn · Esc để đóng"))
+        layout.addWidget(QLabel(ui_text(ui_value('editor_dialogs.CommandDialog.__init__.QLabel.1.0'))))
         self.populate()
 
     def eventFilter(self, watched, event):
@@ -203,32 +204,32 @@ class TemplateDialog(QDialog):
 
     def __init__(self, custom, preferences, parent=None, source=None):
         super().__init__(parent)
-        self.setWindowTitle("Kho mẫu code")
-        self.resize(920, 620)
+        self.setWindowTitle(ui_text(ui_value('editor_dialogs.TemplateDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('editor_dialogs.TemplateDialog.__init__.resize.1.0'), ui_value('editor_dialogs.TemplateDialog.__init__.resize.1.1'))
         self.custom = deepcopy(custom)
         self.saved = deepcopy(custom)
         self.current = None
         self.loading = False
         self.preferences = preferences
         layout = QVBoxLayout(self)
-        heading = QLabel("Bắt đầu từ một mẫu code")
+        heading = QLabel(ui_text(ui_value('editor_dialogs.TemplateDialog.__init__.QLabel.1.0')))
         heading.setObjectName("dialogHeading")
         layout.addWidget(heading)
-        layout.addWidget(QLabel("Mẫu có sẵn và mẫu của bạn · Lưu trên máy · Mở thành tab mới"))
+        layout.addWidget(QLabel(ui_text(ui_value('editor_dialogs.TemplateDialog.__init__.QLabel.4.0'))))
         splitter = QSplitter()
         layout.addWidget(splitter, 1)
         sidebar = QWidget()
         left = QVBoxLayout(sidebar)
-        left.setContentsMargins(0, 0, 10, 0)
+        left.setContentsMargins(ui_value('editor_dialogs.TemplateDialog.__init__.setContentsMargins.1.0'), ui_value('editor_dialogs.TemplateDialog.__init__.setContentsMargins.1.1'), ui_value('editor_dialogs.TemplateDialog.__init__.setContentsMargins.1.2'), ui_value('editor_dialogs.TemplateDialog.__init__.setContentsMargins.1.3'))
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Tìm mẫu…")
+        self.search.setPlaceholderText(ui_text(ui_value('editor_dialogs.TemplateDialog.__init__.setPlaceholderText.1.0')))
         self.search.setClearButtonEnabled(True)
         left.addWidget(self.search)
         self.list = QListWidget()
         left.addWidget(self.list)
         row = QHBoxLayout()
         for label, callback in [("Tạo mới", self.create), ("Nhân bản", self.clone), ("Xóa", self.delete)]:
-            button = QPushButton(label)
+            button = QPushButton(ui_text(label))
             button.clicked.connect(lambda _=False, cb=callback: cb())
             row.addWidget(button)
             if label == "Xóa":
@@ -237,9 +238,9 @@ class TemplateDialog(QDialog):
         splitter.addWidget(sidebar)
         right = QWidget()
         form = QVBoxLayout(right)
-        form.setContentsMargins(8, 0, 0, 0)
+        form.setContentsMargins(ui_value('editor_dialogs.TemplateDialog.__init__.setContentsMargins.2.0'), ui_value('editor_dialogs.TemplateDialog.__init__.setContentsMargins.2.1'), ui_value('editor_dialogs.TemplateDialog.__init__.setContentsMargins.2.2'), ui_value('editor_dialogs.TemplateDialog.__init__.setContentsMargins.2.3'))
         self.name = QLineEdit()
-        self.name.setPlaceholderText("Tên mẫu")
+        self.name.setPlaceholderText(ui_text(ui_value('editor_dialogs.TemplateDialog.__init__.setPlaceholderText.2.0')))
         self.language = QComboBox()
         self.language.addItem("C++17", "cpp")
         self.language.addItem("Python", "python")
@@ -253,19 +254,19 @@ class TemplateDialog(QDialog):
         self.preview.apply_preferences(preferences)
         form.addWidget(self.preview, 1)
         splitter.addWidget(right)
-        splitter.setSizes([310, 580])
+        splitter.setSizes(ui_value('editor_dialogs.TemplateDialog.__init__.setSizes.1.0'))
         row = QHBoxLayout()
         self.message = QLabel()
         row.addWidget(self.message, 1)
-        save = QPushButton("Lưu thay đổi")
+        save = QPushButton(ui_text(ui_value('editor_dialogs.TemplateDialog.__init__.QPushButton.1.0')))
         save.setIcon(icon("save"))
         save.clicked.connect(self.save)
         row.addWidget(save)
-        self.open_button = QPushButton("Mở thành tệp mới")
+        self.open_button = QPushButton(ui_text(ui_value('editor_dialogs.TemplateDialog.__init__.QPushButton.2.0')))
         self.open_button.setObjectName("primaryButton")
         self.open_button.clicked.connect(self.open_template)
         row.addWidget(self.open_button)
-        close = QPushButton("Đóng")
+        close = QPushButton(ui_text(ui_value('editor_dialogs.TemplateDialog.__init__.QPushButton.3.0')))
         close.clicked.connect(self.reject)
         row.addWidget(close)
         layout.addLayout(row)
@@ -301,7 +302,7 @@ class TemplateDialog(QDialog):
         identity = item.data(Qt.ItemDataRole.UserRole) if item else None
         self.current = next((v for v in BUILTIN_TEMPLATES + self.custom if v["id"] == identity), None)
         builtin = self.current in BUILTIN_TEMPLATES if self.current else True
-        self.name.setText(self.current["name"] if self.current else "")
+        self.name.setText(ui_caption(self.name, self.current["name"] if self.current else ""))
         self.name.setReadOnly(builtin)
         self.language.setEnabled(not builtin)
         self.language.setCurrentIndex(self.language.findData(self.current["language"]) if self.current else 0)
@@ -311,7 +312,7 @@ class TemplateDialog(QDialog):
         self.preview.document().setModified(False)
         self.delete_button.setEnabled(bool(self.current) and not builtin)
         self.open_button.setEnabled(bool(self.current))
-        self.note.setText("Mẫu có sẵn · Nhân bản để tùy chỉnh" if self.current and builtin else "Mẫu của bạn · Dùng Tab để chèn ký tự tab thật" if self.current else "Không tìm thấy mẫu. Thử tên khác hoặc tạo mẫu mới.")
+        self.note.setText(ui_caption(self.note, "Mẫu có sẵn · Nhân bản để tùy chỉnh" if self.current and builtin else "Mẫu của bạn · Dùng Tab để chèn ký tự tab thật" if self.current else "Không tìm thấy mẫu. Thử tên khác hoặc tạo mẫu mới."))
         self.loading = False
 
     def edit(self, *_):
@@ -321,8 +322,8 @@ class TemplateDialog(QDialog):
         self.preview.set_language(self.language.currentData())
         item = self.list.currentItem()
         if item:
-            item.setText(self.name.text() or "Chưa đặt tên")
-        self.message.setText("Có thay đổi chưa lưu")
+            item.setText(ui_caption(item, self.name.text() or "Chưa đặt tên"))
+        self.message.setText(ui_caption(self.message, ui_value('editor_dialogs.TemplateDialog.edit.setText.1.0')))
 
     def create(self, source=None):
         self.search.clear()
@@ -332,7 +333,7 @@ class TemplateDialog(QDialog):
         self.custom.append(value)
         self.current = value
         self.populate()
-        self.message.setText("Có thay đổi chưa lưu")
+        self.message.setText(ui_caption(self.message, ui_value('editor_dialogs.TemplateDialog.create.setText.1.0')))
         self.name.setFocus()
         self.name.selectAll()
 
@@ -349,15 +350,15 @@ class TemplateDialog(QDialog):
             self.custom.remove(self.current)
             self.current = None
             self.populate()
-            self.message.setText("Có thay đổi chưa lưu")
+            self.message.setText(ui_caption(self.message, ui_value('editor_dialogs.TemplateDialog.delete.setText.1.0')))
 
     def save(self):
         if any(not value["name"].strip() for value in self.custom):
-            self.message.setText("Hãy đặt tên cho mọi mẫu trước khi lưu.")
+            self.message.setText(ui_caption(self.message, ui_value('editor_dialogs.TemplateDialog.save.setText.2.0')))
             return False
         self.templates_saved.emit(deepcopy(self.custom))
         self.saved = deepcopy(self.custom)
-        self.message.setText("Đã lưu kho mẫu trên máy")
+        self.message.setText(ui_caption(self.message, ui_value('editor_dialogs.TemplateDialog.save.setText.1.0')))
         return True
 
     def open_template(self):

@@ -21,3 +21,4 @@ __pycache__/
 /examples/contest-drafts/
 
 /.vscode/
+/.claude/

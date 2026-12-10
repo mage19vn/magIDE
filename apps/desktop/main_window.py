@@ -1,3 +1,4 @@
+from .ui_config import ui_caption, ui_text, ui_value
 from pathlib import Path
 import codecs
 import hashlib
@@ -76,9 +77,9 @@ class MainWindow(QMainWindow):
         self.panels = {}
         self.panel_buttons = {}
         self.setObjectName("MagIDE")
-        self.setWindowIcon(icon("code", "#60d9c1"))
-        self.resize(1220, 800)
-        self.setMinimumSize(800, 520)
+        self.setWindowIcon(icon("code", ui_value('main_window.color.1')))
+        self.resize(ui_value('main_window.MainWindow.__init__.resize.1.0'), ui_value('main_window.MainWindow.__init__.resize.1.1'))
+        self.setMinimumSize(ui_value('main_window.MainWindow.__init__.setMinimumSize.1.0'), ui_value('main_window.MainWindow.__init__.setMinimumSize.1.1'))
         self.setDockNestingEnabled(True)
         self.setAnimated(False)
         self.setCorner(Qt.Corner.BottomLeftCorner, Qt.DockWidgetArea.LeftDockWidgetArea)
@@ -90,20 +91,20 @@ class MainWindow(QMainWindow):
         self.editor = CodeEditor(self.tabs)
         self.editor.setObjectName("codeEditor")
         self.code_font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
-        self.code_font.setPointSize(12)
+        self.code_font.setPointSize(ui_value('main_window.MainWindow.__init__.setPointSize.1.0'))
         self.editor.apply_preferences(self.preferences)
         self.editor.line_ending = self.preferences["line_ending"]
-        self.editor.setPlaceholderText("Mở hoặc tạo tệp để bắt đầu viết mã…")
-        self.tabs.addTab(self.editor, icon("file"), "Chưa đặt tên")
+        self.editor.setPlaceholderText(ui_text(ui_value('main_window.MainWindow.__init__.setPlaceholderText.1.0')))
+        self.tabs.addTab(ui_text(self.editor), ui_text(icon("file")), ui_text(ui_value('main_window.MainWindow.__init__.addTab.1.2')))
         self.tabs.setTabsClosable(True)
         self.tabs.setMovable(True)
         workspace = QWidget()
         outer = QVBoxLayout(workspace)
-        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setContentsMargins(ui_value('main_window.MainWindow.__init__.setContentsMargins.1.0'), ui_value('main_window.MainWindow.__init__.setContentsMargins.1.1'), ui_value('main_window.MainWindow.__init__.setContentsMargins.1.2'), ui_value('main_window.MainWindow.__init__.setContentsMargins.1.3'))
         surface = QFrame()
         surface.setObjectName("editorSurface")
         inner = QVBoxLayout(surface)
-        inner.setContentsMargins(0, 0, 0, 0)
+        inner.setContentsMargins(ui_value('main_window.MainWindow.__init__.setContentsMargins.2.0'), ui_value('main_window.MainWindow.__init__.setContentsMargins.2.1'), ui_value('main_window.MainWindow.__init__.setContentsMargins.2.2'), ui_value('main_window.MainWindow.__init__.setContentsMargins.2.3'))
         inner.addWidget(self.tabs)
         outer.addWidget(surface)
         self.setCentralWidget(workspace)
@@ -115,24 +116,24 @@ class MainWindow(QMainWindow):
         self.tabs.currentChanged.connect(self.select_document)
         self.tabs.tabCloseRequested.connect(self.close_tab)
 
-        file_menu = self.menuBar().addMenu("&Tệp")
-        self.action(file_menu, "Tệp mới", self.new_document, QKeySequence.StandardKey.New)
-        self.new_problem_action = self.action(file_menu, "Đề mới…", self.new_problem_editor, "Ctrl+Shift+N")
-        open_action = self.action(file_menu, "Mở tệp…", self.open_document, QKeySequence.StandardKey.Open)
-        self.open_folder_action = self.action(file_menu, "Mở thư mục…", self.choose_folder, "Ctrl+K, Ctrl+O")
+        file_menu = self.menuBar().addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.1.0')))
+        self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.1.1'), self.new_document, QKeySequence.StandardKey.New)
+        self.new_problem_action = self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.2.1'), self.new_problem_editor, ui_value('main_window.MainWindow.__init__.action.2.3'))
+        open_action = self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.3.1'), self.open_document, QKeySequence.StandardKey.Open)
+        self.open_folder_action = self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.4.1'), self.choose_folder, ui_value('main_window.MainWindow.__init__.action.4.3'))
         self.open_folder_action.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
-        save_action = self.action(file_menu, "Lưu", self.save_document, QKeySequence.StandardKey.Save)
-        self.action(file_menu, "Lưu thành…", self.save_as, "Ctrl+Shift+S")
-        self.action(file_menu, "Đóng tab", lambda: self.close_tab(self.tabs.currentIndex()), "Ctrl+W")
-        self.autosave_action = self.action(file_menu, "Tự động lưu", self.toggle_autosave)
+        save_action = self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.5.1'), self.save_document, QKeySequence.StandardKey.Save)
+        self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.6.1'), self.save_as, ui_value('main_window.MainWindow.__init__.action.6.3'))
+        self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.7.1'), lambda: self.close_tab(self.tabs.currentIndex()), ui_value('main_window.MainWindow.__init__.action.7.3'))
+        self.autosave_action = self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.8.1'), self.toggle_autosave)
         self.autosave_action.setCheckable(True)
         self.autosave_action.setChecked(self.preferences["auto_save"])
         file_menu.addSeparator()
-        self.template_action = self.action(file_menu, "Kho mẫu code…", self.show_templates, "Ctrl+Alt+N")
-        self.action(file_menu, "Lưu code thành mẫu…", lambda: self.show_templates(from_editor=True))
+        self.template_action = self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.9.1'), self.show_templates, ui_value('main_window.MainWindow.__init__.action.9.3'))
+        self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.10.1'), lambda: self.show_templates(from_editor=True))
         file_menu.addSeparator()
-        self.action(file_menu, "Thoát", self.close, QKeySequence.StandardKey.Quit)
-        edit_menu = self.menuBar().addMenu("&Sửa")
+        self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.11.1'), self.close, QKeySequence.StandardKey.Quit)
+        edit_menu = self.menuBar().addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.2.0')))
         for title, shortcut, callback in (
             ("Hoàn tác", QKeySequence.StandardKey.Undo, lambda: self.text_editor.undo()),
             ("Làm lại", QKeySequence.StandardKey.Redo, lambda: self.text_editor.redo()),
@@ -143,11 +144,11 @@ class MainWindow(QMainWindow):
             self.action(edit_menu, title, callback, shortcut)
         edit_menu.addSeparator()
         self.code_edit_actions = []
-        find_action = self.action(edit_menu, "Tìm / thay thế…", self.find_text, "Ctrl+F")
+        find_action = self.action(edit_menu, ui_value('main_window.MainWindow.__init__.action.12.1'), self.find_text, ui_value('main_window.MainWindow.__init__.action.12.3'))
         find_action.setShortcuts([QKeySequence("Ctrl+F"), QKeySequence("Ctrl+H")])
-        self.action(edit_menu, "Tìm tiếp", lambda: self.find_next(), "F3")
-        self.action(edit_menu, "Tìm trước", lambda: self.find_next(True), "Shift+F3")
-        self.action(edit_menu, "Đi đến dòng…", self.go_to_line, "Ctrl+G")
+        self.action(edit_menu, ui_value('main_window.MainWindow.__init__.action.13.1'), lambda: self.find_next(), ui_value('main_window.MainWindow.__init__.action.13.3'))
+        self.action(edit_menu, ui_value('main_window.MainWindow.__init__.action.14.1'), lambda: self.find_next(True), ui_value('main_window.MainWindow.__init__.action.14.3'))
+        self.action(edit_menu, ui_value('main_window.MainWindow.__init__.action.15.1'), self.go_to_line, ui_value('main_window.MainWindow.__init__.action.15.3'))
         edit_menu.addSeparator()
         for title, shortcut, callback in (
             ("Bật / tắt chú thích dòng", "Ctrl+/", lambda: self.editor.toggle_comment()),
@@ -162,91 +163,91 @@ class MainWindow(QMainWindow):
             ("Giảm thụt lề", "Ctrl+[", lambda: self.editor.indent_selection(True)),
         ):
             self.code_edit_actions.append(self.action(edit_menu, title, callback, shortcut))
-        eol_menu = edit_menu.addMenu("Kiểu xuống dòng")
+        eol_menu = edit_menu.addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.3.0')))
         self.eol_actions = QActionGroup(self)
         for ending in ("LF", "CRLF"):
             action = self.action(eol_menu, ending, lambda value=ending: self.set_line_ending(value))
             action.setCheckable(True)
-            self.eol_actions.addAction(action)
+            self.eol_actions.addAction(ui_text(action))
         edit_menu.addSeparator()
-        self.settings_action = self.action(edit_menu, "Cài đặt…", self.configure_editor, "Ctrl+,")
-        self.action(edit_menu, "Phóng to", lambda: self.zoom_text_editor(1), "Ctrl++")
-        self.action(edit_menu, "Thu nhỏ", lambda: self.zoom_text_editor(-1), "Ctrl+-")
-        run_menu = self.menuBar().addMenu("&Chạy")
-        self.run_action = self.action(run_menu, "Chạy", self.run_code, "Ctrl+Return")
-        self.stop_action = self.action(run_menu, "Dừng", self.core.cancel, "Shift+F5")
-        self.debug_action = self.action(run_menu, "Debug / Tiếp tục", self.debug_code, "F5")
+        self.settings_action = self.action(edit_menu, ui_value('main_window.MainWindow.__init__.action.16.1'), self.configure_editor, ui_value('main_window.MainWindow.__init__.action.16.3'))
+        self.action(edit_menu, ui_value('main_window.MainWindow.__init__.action.17.1'), lambda: self.zoom_text_editor(1), ui_value('main_window.MainWindow.__init__.action.17.3'))
+        self.action(edit_menu, ui_value('main_window.MainWindow.__init__.action.18.1'), lambda: self.zoom_text_editor(-1), ui_value('main_window.MainWindow.__init__.action.18.3'))
+        run_menu = self.menuBar().addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.4.0')))
+        self.run_action = self.action(run_menu, ui_value('main_window.MainWindow.__init__.action.19.1'), self.run_code, ui_value('main_window.MainWindow.__init__.action.19.3'))
+        self.stop_action = self.action(run_menu, ui_value('main_window.MainWindow.__init__.action.20.1'), self.core.cancel, ui_value('main_window.MainWindow.__init__.action.20.3'))
+        self.debug_action = self.action(run_menu, ui_value('main_window.MainWindow.__init__.action.21.1'), self.debug_code, ui_value('main_window.MainWindow.__init__.action.21.3'))
         self.step_actions = []
         for title, action, shortcut in [("Step Over", "next", "F10"), ("Step Into", "step", "F11"), ("Step Out", "out", "Shift+F11")]:
             self.step_actions.append(self.action(run_menu, title, lambda a=action: self.debug_control(a), shortcut))
-        self.breakpoint_action = self.action(run_menu, "Đặt / bỏ breakpoint", lambda: self.editor.toggle_breakpoint(), "F9")
+        self.breakpoint_action = self.action(run_menu, ui_value('main_window.MainWindow.__init__.action.22.1'), lambda: self.editor.toggle_breakpoint(), ui_value('main_window.MainWindow.__init__.action.22.3'))
         run_menu.addSeparator()
-        self.action(run_menu, "Cấu hình công cụ…", self.configure_tools)
-        self.action(run_menu, "Giới hạn chạy thử…", self.configure_run_limit)
-        problem_menu = self.menuBar().addMenu("&Bài toán")
-        problem_menu.addAction(self.new_problem_action)
-        self.action(problem_menu, "Chỉnh sửa bản soạn / gói giáo viên…", self.open_problem_editor)
+        self.action(run_menu, ui_value('main_window.MainWindow.__init__.action.23.1'), self.configure_tools)
+        self.action(run_menu, ui_value('main_window.MainWindow.__init__.action.24.1'), self.configure_run_limit)
+        problem_menu = self.menuBar().addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.5.0')))
+        problem_menu.addAction(ui_text(self.new_problem_action))
+        self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.25.1'), self.open_problem_editor)
         problem_menu.addSeparator()
-        self.open_problem_action = self.action(problem_menu, "Mở đề MGJ / JSON…", self.open_problem, "Ctrl+Alt+O")
-        self.library_action = self.action(problem_menu, "Thư viện đề / Contest…", self.open_contest_library)
-        self.new_contest_action = self.action(problem_menu, "Tạo bộ đề (Contest)…", lambda: self.contests.build())
-        self.open_contest_action = self.action(problem_menu, "Mở bộ đề .mgc…", lambda: self.contests.open(), "Ctrl+Alt+C")
-        self.sample_problem_action = self.action(problem_menu, "Mở đề mẫu DZERO27", lambda: self.open_problem(sample_problem_path()))
-        self.online_action = self.action(problem_menu, 'Mở DZERO27 trên UniEdu…', self.open_online)
+        self.open_problem_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.26.1'), self.open_problem, ui_value('main_window.MainWindow.__init__.action.26.3'))
+        self.library_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.27.1'), self.open_contest_library)
+        self.new_contest_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.28.1'), lambda: self.contests.build())
+        self.open_contest_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.29.1'), lambda: self.contests.open(), ui_value('main_window.MainWindow.__init__.action.29.3'))
+        self.sample_problem_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.30.1'), lambda: self.open_problem(sample_problem_path()))
+        self.online_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.31.1'), self.open_online)
         self.online_action.setIcon(icon('globe'))
-        self.submit_action = self.action(problem_menu, "Nộp offline", self.submit_code, "Ctrl+Alt+Return")
-        self.submit_action.setIcon(icon("play", "#90e5cb"))
+        self.submit_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.32.1'), self.submit_code, ui_value('main_window.MainWindow.__init__.action.32.3'))
+        self.submit_action.setIcon(icon("play", ui_value('main_window.color.2')))
         problem_menu.addSeparator()
-        self.solution_action = self.action(problem_menu, "Xem lời giải mẫu…", self.show_solution)
-        self.copy_problem_action = self.action(problem_menu, "Lưu bản sao gói đầy đủ…", self.save_problem_copy)
-        self.export_problem_action = self.action(problem_menu, "Xuất đề công khai…", lambda: self.save_problem_copy(export_public=True))
-        contest_menu = self.menuBar().addMenu("&Bộ đề")
-        contest_menu.addAction(self.new_contest_action)
-        contest_menu.addAction(self.open_contest_action)
-        self.action(contest_menu, "Mở bộ đề mẫu", lambda: self.contests.open(self.contests.sample_path()))
-        self.mag_bs_action = self.action(contest_menu, "Bò và Mây · 25 bài MAG_BS (1–3 sao)", lambda: self.contests.open(self.contests.binary_search_path()))
+        self.solution_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.33.1'), self.show_solution)
+        self.copy_problem_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.34.1'), self.save_problem_copy)
+        self.export_problem_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.35.1'), lambda: self.save_problem_copy(export_public=True))
+        contest_menu = self.menuBar().addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.6.0')))
+        contest_menu.addAction(ui_text(self.new_contest_action))
+        contest_menu.addAction(ui_text(self.open_contest_action))
+        self.action(contest_menu, ui_value('main_window.MainWindow.__init__.action.36.1'), lambda: self.contests.open(self.contests.sample_path()))
+        self.mag_bs_action = self.action(contest_menu, ui_value('main_window.MainWindow.__init__.action.37.1'), lambda: self.contests.open(self.contests.binary_search_path()))
         contest_menu.addSeparator()
-        self.contest_overview_action = self.action(contest_menu, "Tổng quan bộ đề đang mở", self.show_contest_overview)
-        view_menu = self.menuBar().addMenu("&Hiển thị")
-        self.wrap_action = self.action(view_menu, "Ngắt dòng tự động", self.toggle_word_wrap, "Alt+Z")
+        self.contest_overview_action = self.action(contest_menu, ui_value('main_window.MainWindow.__init__.action.38.1'), self.show_contest_overview)
+        view_menu = self.menuBar().addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.7.0')))
+        self.wrap_action = self.action(view_menu, ui_value('main_window.MainWindow.__init__.action.39.1'), self.toggle_word_wrap, ui_value('main_window.MainWindow.__init__.action.39.3'))
         self.wrap_action.setCheckable(True)
         self.wrap_action.setChecked(self.preferences["word_wrap"])
-        core_menu = self.menuBar().addMenu("&Core")
-        self.action(core_menu, "Kết nối lại", lambda: self.core.start(self.core_path))
-        self.ping_action = self.action(core_menu, "Kiểm tra kết nối (ping)", self.core.ping)
+        core_menu = self.menuBar().addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.8.0')))
+        self.action(core_menu, ui_value('main_window.MainWindow.__init__.action.40.1'), lambda: self.core.start(self.core_path))
+        self.ping_action = self.action(core_menu, ui_value('main_window.MainWindow.__init__.action.41.1'), self.core.ping)
         self.ping_action.setEnabled(False)
-        help_menu = self.menuBar().addMenu("&Trợ giúp")
-        self.action(help_menu, "Tìm lệnh…", self.show_commands, "Ctrl+Shift+P")
-        self.action(help_menu, "Tra cứu phím tắt…", self.show_commands, "F1")
+        help_menu = self.menuBar().addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.9.0')))
+        self.action(help_menu, ui_value('main_window.MainWindow.__init__.action.42.1'), self.show_commands, ui_value('main_window.MainWindow.__init__.action.42.3'))
+        self.action(help_menu, ui_value('main_window.MainWindow.__init__.action.43.1'), self.show_commands, ui_value('main_window.MainWindow.__init__.action.43.3'))
         help_menu.addSeparator()
-        self.update_action = self.action(help_menu, "Kiểm tra cập nhật…", lambda: self.updates.show())
-        self.auto_update_action = self.action(help_menu, "Tự kiểm tra phiên bản mới", self.toggle_update_checks)
+        self.update_action = self.action(help_menu, ui_value('main_window.MainWindow.__init__.action.44.1'), lambda: self.updates.show())
+        self.auto_update_action = self.action(help_menu, ui_value('main_window.MainWindow.__init__.action.45.1'), self.toggle_update_checks)
         self.auto_update_action.setCheckable(True)
         self.auto_update_action.setChecked(True if test_mode else QSettings("Mage", "MagIDE-PySide6").value("updates/check_automatically", True, type=bool))
         help_menu.addSeparator()
-        self.action(help_menu, "Giới thiệu MagIDE…", self.show_about)
+        self.action(help_menu, ui_value('main_window.MainWindow.__init__.action.46.1'), self.show_about)
         for action, name in [(open_action, "folder"), (save_action, "save"), (self.run_action, "play"),
                              (self.stop_action, "stop"), (self.debug_action, "debug"),
                              (self.template_action, "template"), (self.settings_action, "settings")]:
-            action.setIcon(icon(name, "#68dfc8" if action is self.run_action else "#bbc7dd"))
+            action.setIcon(icon(name, ui_value('main_window.color.4') if action is self.run_action else ui_value('main_window.color.5')))
 
         toolbar = self.addToolBar("Công cụ")
         toolbar.setObjectName("mainToolbar")
         toolbar.setMovable(False)
         toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        toolbar.setIconSize(QSize(16, 16))
+        toolbar.setIconSize(QSize(ui_value('main_window.MainWindow.__init__.QSize.1.0'), ui_value('main_window.MainWindow.__init__.QSize.1.1')))
         self.main_toolbar = toolbar
-        toolbar.addAction(open_action)
-        toolbar.addAction(save_action)
+        toolbar.addAction(ui_text(open_action))
+        toolbar.addAction(ui_text(save_action))
         toolbar.addSeparator()
         self.code_tools = QWidget()
         code_row = QHBoxLayout(self.code_tools)
-        code_row.setContentsMargins(0, 0, 0, 0)
-        code_row.setSpacing(3)
+        code_row.setContentsMargins(ui_value('main_window.MainWindow.__init__.setContentsMargins.3.0'), ui_value('main_window.MainWindow.__init__.setContentsMargins.3.1'), ui_value('main_window.MainWindow.__init__.setContentsMargins.3.2'), ui_value('main_window.MainWindow.__init__.setContentsMargins.3.3'))
+        code_row.setSpacing(ui_value('main_window.MainWindow.__init__.setSpacing.1.0'))
         self.language = QComboBox()
         self.language.addItem("C++17", "cpp")
         self.language.addItem("Python", "python")
-        self.language.setAccessibleName("Ngôn ngữ mã nguồn")
+        self.language.setAccessibleName(ui_text(ui_value('main_window.MainWindow.__init__.setAccessibleName.1.0')))
         self.language.currentIndexChanged.connect(self.language_changed)
         code_row.addWidget(self.language)
         for action in (self.run_action, self.stop_action, self.debug_action):
@@ -264,15 +265,20 @@ class MainWindow(QMainWindow):
         self.wall_time.setRange(0.1, 60)
         self.wall_time.setValue(3)
         self.wall_time.setSuffix(" s")
-        self.wall_time.setToolTip("Giới hạn thời gian chạy; debug tối đa 30 phút")
-        self.wall_time.setAccessibleName("Giới hạn thời gian chạy")
+        self.wall_time.setToolTip(ui_text(ui_value('main_window.MainWindow.__init__.setToolTip.1.0')))
+        self.wall_time.setAccessibleName(ui_text(ui_value('main_window.MainWindow.__init__.setAccessibleName.2.0')))
         self.wall_time.hide()
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         toolbar.addWidget(spacer)
-        toolbar.addAction(self.online_action)
-        toolbar.widgetForAction(self.online_action).setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-        toolbar.addAction(self.settings_action)
+        # Toolbar button toggles (works in every layout); the Problem menu item only opens.
+        self.online_toggle_action = QAction(ui_text(icon('globe', '#99e9dc')), ui_text(ui_value('main_window.MainWindow.__init__.QAction.1.1')), ui_text(self))
+        self.online_toggle_action.setCheckable(True)
+        self.online_toggle_action.setToolTip(ui_text(ui_value('main_window.MainWindow.__init__.setToolTip.2.0')))
+        self.online_toggle_action.triggered.connect(self.toggle_online)
+        toolbar.addAction(ui_text(self.online_toggle_action))
+        toolbar.widgetForAction(self.online_toggle_action).setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        toolbar.addAction(ui_text(self.settings_action))
         toolbar.widgetForAction(self.settings_action).setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         # Child overlay: launchers never reserve space in the editor layout.
         self.panel_bar = PanelLaunchers(self.tabs)
@@ -283,7 +289,7 @@ class MainWindow(QMainWindow):
 
         self.input_box = QPlainTextEdit()
         self.input_box.setFont(self.code_font)
-        self.input_box.setPlaceholderText("Nhập dữ liệu stdin trước khi Chạy / Debug. EOF được gửi tự động.")
+        self.input_box.setPlaceholderText(ui_text(ui_value('main_window.MainWindow.__init__.setPlaceholderText.2.0')))
         self.input_surface = TextPanel(self.input_box, editable=True)
         self.add_panel("input", "Input", self.input_surface)
         self.output = QPlainTextEdit()
@@ -291,20 +297,20 @@ class MainWindow(QMainWindow):
         self.output.setReadOnly(True)
         self.output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.output.setMaximumBlockCount(3000)
-        self.output.setPlaceholderText("stdout của chương trình sẽ xuất hiện ở đây.")
+        self.output.setPlaceholderText(ui_text(ui_value('main_window.MainWindow.__init__.setPlaceholderText.3.0')))
         output_host = QWidget()
         output_layout = QVBoxLayout(output_host)
-        output_layout.setContentsMargins(0, 0, 0, 0)
-        output_layout.setSpacing(0)
-        self.result_label = QLabel("Chưa chạy chương trình")
+        output_layout.setContentsMargins(ui_value('main_window.MainWindow.__init__.setContentsMargins.4.0'), ui_value('main_window.MainWindow.__init__.setContentsMargins.4.1'), ui_value('main_window.MainWindow.__init__.setContentsMargins.4.2'), ui_value('main_window.MainWindow.__init__.setContentsMargins.4.3'))
+        output_layout.setSpacing(ui_value('main_window.MainWindow.__init__.setSpacing.2.0'))
+        self.result_label = QLabel(ui_text(ui_value('main_window.MainWindow.__init__.QLabel.1.0')))
         self.result_label.setWordWrap(True)
         result_bar = QWidget()
         result_bar.setObjectName('popupResultBar')
         result_row = QHBoxLayout(result_bar)
-        result_row.setContentsMargins(12, 8, 10, 8)
-        result_row.setSpacing(8)
+        result_row.setContentsMargins(ui_value('main_window.MainWindow.__init__.setContentsMargins.5.0'), ui_value('main_window.MainWindow.__init__.setContentsMargins.5.1'), ui_value('main_window.MainWindow.__init__.setContentsMargins.5.2'), ui_value('main_window.MainWindow.__init__.setContentsMargins.5.3'))
+        result_row.setSpacing(ui_value('main_window.MainWindow.__init__.setSpacing.3.0'))
         result_row.addWidget(self.result_label, 1)
-        self.save_output_button = QPushButton("Lưu stdout…")
+        self.save_output_button = QPushButton(ui_text(ui_value('main_window.MainWindow.__init__.QPushButton.1.0')))
         self.save_output_button.setEnabled(False)
         self.save_output_button.clicked.connect(lambda: self.save_output())
         result_row.addWidget(self.save_output_button)
@@ -327,8 +333,8 @@ class MainWindow(QMainWindow):
         self.contest_reader.open_requested.connect(self.open_contest_library)
         self.contests = ContestController(self)
         self.add_panel("statement", "Đề bài", self.contest_reader)
-        self.panels["statement"].resize(980, 780)
-        self.online_chip=QToolButton(self.panel_bar);self.online_chip.setObjectName('panelBubble');self.online_chip.setIcon(icon('globe','#99e9dc'));self.online_chip.setIconSize(QSize(24,24));self.online_chip.setFixedSize(52,52);self.online_chip.setCheckable(True);self.online_chip.setAccessibleName('Online · UniEdu');self.online_chip.setToolTip('Mở / thu nhỏ UniEdu · DZERO27');self.online_chip.clicked.connect(self.toggle_online);self.panel_layout.addWidget(self.online_chip)
+        self.panels["statement"].resize(ui_value('main_window.MainWindow.__init__.resize.2.0'), ui_value('main_window.MainWindow.__init__.resize.2.1'))
+        self.online_chip=QToolButton(self.panel_bar);self.online_chip.setObjectName('panelBubble');self.online_chip.setIcon(icon('globe',ui_value('main_window.color.3')));self.online_chip.setIconSize(QSize(ui_value('main_window.MainWindow.__init__.QSize.2.0'),ui_value('main_window.MainWindow.__init__.QSize.2.1')));self.online_chip.setFixedSize(ui_value('main_window.MainWindow.__init__.setFixedSize.1.0'),ui_value('main_window.MainWindow.__init__.setFixedSize.1.1'));self.online_chip.setCheckable(True);self.online_chip.setAccessibleName(ui_text(ui_value('main_window.MainWindow.__init__.setAccessibleName.3.0')));self.online_chip.setToolTip(ui_text(ui_value('main_window.MainWindow.__init__.setToolTip.3.0')));self.online_chip.clicked.connect(self.toggle_online);self.panel_layout.addWidget(self.online_chip)
         self.terminal = QPlainTextEdit()
         self.terminal.setReadOnly(True)
         self.terminal.setFont(self.code_font)
@@ -339,31 +345,34 @@ class MainWindow(QMainWindow):
         self.add_panel("terminal", "Terminal", self.terminal_tabs)
         self.create_debug_panel()
         for panel in self.panels.values():
-            view_menu.addAction(panel.toggleViewAction())
+            view_menu.addAction(ui_text(panel.toggleViewAction()))
         view_menu.addSeparator()
-        self.action(view_menu, "Khôi phục bố cục", self.reset_layout)
+        self.action(view_menu, ui_value('main_window.MainWindow.__init__.action.47.1'), self.reset_layout)
         self.resizeDocks([self.files_dock], [245], Qt.Orientation.Horizontal)
         from .workspace_layout import WorkspaceLayout
         self.workspace = WorkspaceLayout(self, view_menu)
         self.problem_widget.results_requested.connect(lambda: self.show_panel("results"))
         self.default_state = self.saveState(3)
-        theme_menu = view_menu.addMenu("Giao diện")
+        theme_menu = view_menu.addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.10.0')))
         self.theme_actions = QActionGroup(self)
         for key, title in [("dark", "Tối"), ("light", "Sáng")]:
             action = self.action(theme_menu, title, lambda name=key: self.set_theme(name))
             action.setCheckable(True)
             action.setChecked(theme_name() == key)
             action.setData(key)
-            self.theme_actions.addAction(action)
+            self.theme_actions.addAction(ui_text(action))
+        theme_menu.addSeparator()
+        self.action(theme_menu, ui_value('config.menu.open'), self.open_ui_config)
+        self.action(theme_menu, ui_value('config.menu.reload'), self.reload_ui_config)
         self.position_panel_icons()
-        self.core_status = QLabel("Core chưa kết nối")
-        self.statusBar().setFixedHeight(24)
+        self.core_status = QLabel(ui_text(ui_value('main_window.MainWindow.__init__.QLabel.2.0')))
+        self.statusBar().setFixedHeight(ui_value('main_window.MainWindow.__init__.setFixedHeight.1.0'))
         self.statusBar().addWidget(self.core_status, 1)
-        self.autosave_status = QLabel("Tự lưu: bật" if self.preferences["auto_save"] else "Tự lưu: tắt")
+        self.autosave_status = QLabel(ui_text("Tự lưu: bật" if self.preferences["auto_save"] else "Tự lưu: tắt"))
         self.statusBar().addPermanentWidget(self.autosave_status)
         self.editor_status = QLabel()
         self.statusBar().addPermanentWidget(self.editor_status)
-        self.statusBar().addPermanentWidget(QLabel("UTF-8"))
+        self.statusBar().addPermanentWidget(QLabel(ui_text(ui_value('main_window.MainWindow.__init__.QLabel.5.0'))))
         self.update_editor_status()
         self.core.log_message.connect(self.terminal.appendPlainText)
         self.core.status_changed.connect(self.core_status_changed)
@@ -387,15 +396,15 @@ class MainWindow(QMainWindow):
         from .agent.controller import GamController
         gam_settings = QSettings(str(Path(self.recovery_temp.name if self.recovery_temp else recovery_root) / "gam-test.ini"), QSettings.Format.IniFormat) if test_mode else None
         self.gam = GamController(self, settings=gam_settings, memory=test_mode)
-        gam_menu = view_menu.addMenu("Gam")
-        self.gam_chat_action = self.action(gam_menu, "Trò chuyện với Gam", self.gam.show_chat, "Ctrl+Alt+G")
-        self.action(gam_menu, "Hiện Gam", self.gam.show)
-        self.action(gam_menu, "Ẩn Gam", lambda: self.gam.set_pref("visible", False))
-        self.action(gam_menu, "Đưa Gam về màn hình chính", self.gam.reset_position)
-        self.gam_stationary_action=self.action(gam_menu,"Pet đứng yên",lambda checked=False:self.gam.set_pref("wander",not checked))
+        gam_menu = view_menu.addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.11.0')))
+        self.gam_chat_action = self.action(gam_menu, ui_value('main_window.MainWindow.__init__.action.48.1'), self.gam.show_chat, ui_value('main_window.MainWindow.__init__.action.48.3'))
+        self.action(gam_menu, ui_value('main_window.MainWindow.__init__.action.49.1'), self.gam.show)
+        self.action(gam_menu, ui_value('main_window.MainWindow.__init__.action.50.1'), lambda: self.gam.set_pref("visible", False))
+        self.action(gam_menu, ui_value('main_window.MainWindow.__init__.action.51.1'), self.gam.reset_position)
+        self.gam_stationary_action=self.action(gam_menu,ui_value('main_window.MainWindow.__init__.action.52.1'),lambda checked=False:self.gam.set_pref("wander",not checked))
         self.gam_stationary_action.setCheckable(True);self.gam_stationary_action.setChecked(not self.gam.pref("wander",True))
         self.gam.stationary_changed.connect(self.gam_stationary_action.setChecked)
-        self.action(gam_menu, "Cài đặt Gam & AI…", self.gam.configure)
+        self.action(gam_menu, ui_value('main_window.MainWindow.__init__.action.53.1'), self.gam.configure)
         from .updates import UpdateController
         self.updates = UpdateController(self, settings=gam_settings)
         QTimer.singleShot(0, self, lambda: self.core.start(self.core_path))
@@ -481,8 +490,8 @@ class MainWindow(QMainWindow):
             self.select_document(self.tabs.currentIndex())
             self.statusBar().showMessage(f"Đã khôi phục {len(records)} bản nháp.", 7000)
         if self.recovery.errors:
-            self.autosave_status.setText("Bản nháp: cần kiểm tra")
-            self.autosave_status.setToolTip("\n".join(self.recovery.errors))
+            self.autosave_status.setText(ui_caption(self.autosave_status, ui_value('main_window.MainWindow.restore_drafts.setText.1.0')))
+            self.autosave_status.setToolTip(ui_text("\n".join(self.recovery.errors)))
 
     def autosave_now(self):
         if not self.preferences["auto_save"] or self._autosave_running or self._closing:
@@ -498,14 +507,14 @@ class MainWindow(QMainWindow):
                     saved += bool(self.save_document(editor=editor, automatic=True))
             protected = self.checkpoint_recovery()
             if self._autosave_errors:
-                self.autosave_status.setText("Tự lưu: cần kiểm tra")
-                self.autosave_status.setToolTip("\n".join(self._autosave_errors) + "\nBản code đang sửa vẫn được giữ trong editor.")
+                self.autosave_status.setText(ui_caption(self.autosave_status, ui_value('main_window.MainWindow.autosave_now.setText.1.0')))
+                self.autosave_status.setToolTip(ui_text("\n".join(self._autosave_errors) + "\nBản code đang sửa vẫn được giữ trong editor."))
             elif self.draft_records():
-                self.autosave_status.setText("Đã lưu nháp")
-                self.autosave_status.setToolTip("Bản nháp sẽ được khôi phục khi mở lại ứng dụng.\n" + str(self.recovery.root))
+                self.autosave_status.setText(ui_caption(self.autosave_status, ui_value('main_window.MainWindow.autosave_now.setText.2.0')))
+                self.autosave_status.setToolTip(ui_text("Bản nháp sẽ được khôi phục khi mở lại ứng dụng.\n" + str(self.recovery.root)))
             elif saved:
-                self.autosave_status.setText("Đã tự lưu")
-                self.autosave_status.setToolTip("Code đã được lưu vào tệp gốc.")
+                self.autosave_status.setText(ui_caption(self.autosave_status, ui_value('main_window.MainWindow.autosave_now.setText.3.0')))
+                self.autosave_status.setToolTip(ui_text(ui_value('main_window.MainWindow.autosave_now.setToolTip.3.0')))
             return protected
         finally:
             self._autosave_running = False
@@ -534,11 +543,11 @@ class MainWindow(QMainWindow):
             self.recovery_temp.cleanup()
 
     def action(self, menu, title, callback, shortcut=None):
-        action = QAction(title, self)
+        action = QAction(ui_text(title), ui_text(self))
         if shortcut is not None:
             action.setShortcut(QKeySequence(shortcut))
         action.triggered.connect(lambda _checked=False: callback())
-        menu.addAction(action)
+        menu.addAction(ui_text(action))
         return action
 
     def show_about(self):
@@ -548,31 +557,91 @@ class MainWindow(QMainWindow):
     def createPopupMenu(self):
         if not hasattr(self, "workspace"):
             return super().createPopupMenu()
-        menu = QMenu(self)
-        menu.addAction(self.files_dock.toggleViewAction())
+        menu = QMenu(ui_text(self))
+        menu.addAction(ui_text(self.files_dock.toggleViewAction()))
         for action in self.workspace.view_actions.values():
             if action.isVisible():
-                menu.addAction(action)
+                menu.addAction(ui_text(action))
         menu.addSeparator()
-        menu.addAction(self.settings_action)
+        menu.addAction(ui_text(self.settings_action))
         return menu
 
     def set_theme(self, name):
         from .theme import apply_theme
+        if not self.test_mode:
+            from .ui_config import ui_config
+            config = ui_config()
+            if config.path is not None:
+                try:
+                    if config.load(config.path):
+                        config.data['appearance']['theme'] = name if name in ('dark','light') else 'dark'
+                        config.export(config.path)
+                except OSError as error:
+                    self.statusBar().showMessage(str(error), 15000)
         apply_theme(QApplication.instance(), name)
         for action in self.theme_actions.actions():
             action.setChecked(action.data() == theme_name())
         if not self.test_mode:
             QSettings("Mage", "MagIDE-PySide6").setValue("appearance/theme", theme_name())
 
+    def open_ui_config(self):
+        from .ui_config import initialize_ui, ui_config
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtCore import QUrl
+        config = ui_config()
+        if config.path is None:
+            config = initialize_ui(QApplication.instance())
+        if config.path and config.path.is_file():
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(config.path)))
+        if config.errors:
+            self.statusBar().showMessage('; '.join(config.errors), 15000)
+
+    def reload_ui_config(self):
+        from .ui_config import apply_ui, ui_config
+        from .theme import apply_theme
+        config = ui_config()
+        if config.path is None:
+            self.open_ui_config()
+            return False
+        if not config.load(config.path):
+            self.statusBar().showMessage('; '.join(config.errors), 15000)
+            return False
+        apply_ui(QApplication.instance())
+        apply_theme(QApplication.instance(), config.data['appearance']['theme'] or theme_name())
+        QApplication.instance()._ui_config_rules.apply_all()
+        for action in self.theme_actions.actions():
+            action.setChecked(action.data() == theme_name())
+        self.apply_ui_workspace()
+        self.statusBar().showMessage('; '.join(config.errors) or ui_value('config.reloaded'), 15000)
+        return True
+
+    def apply_ui_workspace(self):
+        from .ui_config import ui_config
+        workspace = ui_config().data['workspace']
+        if workspace['mode'] == 'floating':
+            self.workspace.set_preset('legacy')
+        elif workspace['mode'] == 'docked':
+            self.workspace.set_preset(workspace['preset'] or 'code')
+
     def configure_run_limit(self):
         value, accepted = QInputDialog.getDouble(self, "Giới hạn chạy thử", "Thời gian tối đa (giây)", self.wall_time.value(), .1, 60, 1)
         if accepted:
             self.wall_time.setValue(value)
 
-    def toggle_online(self):
-        if self.online_window and self.online_window.isVisible():self.online_window.hide()
-        else:self.open_online()
+    def toggle_online(self, *_):
+        window = self.online_window
+        if window and window.isVisible() and not window.isMinimized():
+            window.hide()
+        else:
+            if window and window.isMinimized():
+                window.showNormal()
+            self.open_online()
+        self.sync_online_buttons()
+
+    def sync_online_buttons(self, *_):
+        shown = bool(self.online_window and self.online_window.isVisible())
+        for button in (self.online_chip, self.online_toggle_action):
+            button.setChecked(shown)
 
     def open_online(self):
         if self.online_window is None:
@@ -580,7 +649,7 @@ class MainWindow(QMainWindow):
             settings=QSettings(str(self.recovery.root/'online-test.ini'),QSettings.Format.IniFormat)if self.test_mode else None
             root=self.recovery.root/'online-test-session'if self.test_mode else None
             self.online_window=OnlineWindow(self,settings=settings,session_root=root)
-            self.online_window.visibility_changed.connect(self.online_chip.setChecked)
+            self.online_window.visibility_changed.connect(self.sync_online_buttons)
         self.online_window.open_for_editor(self.editor if isinstance(self.editor,CodeEditor)else None)
         self.position_panel_icons()
 
@@ -632,14 +701,14 @@ class MainWindow(QMainWindow):
             return
         if isinstance(self.editor, ProblemEditor):
             draft = self.editor.draft
-            self.editor_status.setText(f"Soạn đề · {draft.document['id']} · {len(draft.tests)} test")
+            self.editor_status.setText(ui_caption(self.editor_status, f"Soạn đề · {draft.document['id']} · {len(draft.tests)} test"))
             for action in self.eol_actions.actions():
                 action.setEnabled(False)
             return
         cursor = self.editor.textCursor()
         language = "Python" if self.editor.language == "python" else "C++17"
-        self.editor_status.setText(f"Dòng {cursor.blockNumber() + 1}, cột {cursor.positionInBlock() + 1}    "
-                                   f"Tab: {self.preferences['tab_size']}    {self.editor.line_ending}    {language}    {self.editor.font().pointSize()} pt")
+        self.editor_status.setText(ui_caption(self.editor_status, f"Dòng {cursor.blockNumber() + 1}, cột {cursor.positionInBlock() + 1}    "
+                                   f"Tab: {self.preferences['tab_size']}    {self.editor.line_ending}    {language}    {self.editor.font().pointSize()} pt"))
         for action in self.eol_actions.actions():
             action.setEnabled(True)
             action.setChecked(action.text() == self.editor.line_ending)
@@ -662,8 +731,8 @@ class MainWindow(QMainWindow):
             self.tabs.widget(index).apply_preferences(self.preferences)
         self.wrap_action.setChecked(self.preferences["word_wrap"])
         self.autosave_action.setChecked(self.preferences["auto_save"])
-        self.autosave_status.setText("Tự lưu: bật" if self.preferences["auto_save"] else "Tự lưu: tắt")
-        self.autosave_status.setToolTip("")
+        self.autosave_status.setText(ui_caption(self.autosave_status, "Tự lưu: bật" if self.preferences["auto_save"] else "Tự lưu: tắt"))
+        self.autosave_status.setToolTip(ui_text(""))
         if self.preferences["auto_save"]:
             self.schedule_autosave()
         else:
@@ -773,31 +842,31 @@ class MainWindow(QMainWindow):
     def create_debug_panel(self):
         host = QWidget()
         layout = QVBoxLayout(host)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(ui_value('main_window.MainWindow.create_debug_panel.setContentsMargins.1.0'), ui_value('main_window.MainWindow.create_debug_panel.setContentsMargins.1.1'), ui_value('main_window.MainWindow.create_debug_panel.setContentsMargins.1.2'), ui_value('main_window.MainWindow.create_debug_panel.setContentsMargins.1.3'))
         controls = QToolBar()
         controls.setMovable(False)
-        controls.addAction(self.debug_action)
+        controls.addAction(ui_text(self.debug_action))
         for action in self.step_actions:
-            controls.addAction(action)
-        controls.addAction(self.stop_action)
+            controls.addAction(ui_text(action))
+        controls.addAction(ui_text(self.stop_action))
         layout.addWidget(controls)
-        self.debug_status = QLabel("F9 đặt breakpoint · F5 bắt đầu debug")
+        self.debug_status = QLabel(ui_text(ui_value('main_window.MainWindow.create_debug_panel.QLabel.1.0')))
         self.debug_status.setWordWrap(True)
         layout.addWidget(self.debug_status)
         tabs = QTabWidget()
         self.variables = QTreeWidget()
-        self.variables.setHeaderLabels(["Biến", "Giá trị", "Kiểu"])
-        self.variables.setColumnWidth(0, 120)
-        self.variables.setColumnWidth(1, 220)
+        self.variables.setHeaderLabels(ui_value('main_window.MainWindow.create_debug_panel.setHeaderLabels.1.0'))
+        self.variables.setColumnWidth(ui_value('main_window.MainWindow.create_debug_panel.setColumnWidth.1.0'), ui_value('main_window.MainWindow.create_debug_panel.setColumnWidth.1.1'))
+        self.variables.setColumnWidth(ui_value('main_window.MainWindow.create_debug_panel.setColumnWidth.2.0'), ui_value('main_window.MainWindow.create_debug_panel.setColumnWidth.2.1'))
         self.call_stack = QTreeWidget()
-        self.call_stack.setHeaderLabels(["Hàm", "Dòng", "Tệp"])
+        self.call_stack.setHeaderLabels(ui_value('main_window.MainWindow.create_debug_panel.setHeaderLabels.2.0'))
         self.call_stack.itemActivated.connect(self.select_debug_frame)
         self.call_stack.itemClicked.connect(self.select_debug_frame)
-        tabs.addTab(self.variables, "Biến")
-        tabs.addTab(self.call_stack, "Call stack")
+        tabs.addTab(ui_text(self.variables), ui_text(ui_value('main_window.MainWindow.create_debug_panel.addTab.1.1')))
+        tabs.addTab(ui_text(self.call_stack), ui_text(ui_value('main_window.MainWindow.create_debug_panel.addTab.2.1')))
         layout.addWidget(tabs)
         self.add_panel("debug", "Debug", host)
-        self.panels["debug"].resize(600, 400)
+        self.panels["debug"].resize(ui_value('main_window.MainWindow.create_debug_panel.resize.1.0'), ui_value('main_window.MainWindow.create_debug_panel.resize.1.1'))
 
     def show_terminal_log(self):
         self.terminal_tabs.setCurrentWidget(self.terminal)
@@ -816,7 +885,7 @@ class MainWindow(QMainWindow):
         self.stop_only_action.setVisible(busy and not code_tab)
         ready = self.core.ready and "run" in self.core.capabilities
         self.run_action.setEnabled(code_tab and ready and not busy and not loading)
-        self.run_action.setToolTip("Chạy · Ctrl+Enter" if code_tab else "Chọn tab code để chạy chương trình")
+        self.run_action.setToolTip(ui_text("Chạy · Ctrl+Enter" if code_tab else "Chọn tab code để chạy chương trình"))
         self.stop_action.setEnabled(busy)
         self.debug_action.setEnabled((code_tab and ready and not busy and not loading and "debug" in self.core.capabilities) or (self.debugging and self.debug_paused))
         self.language.setEnabled(code_tab and not (busy and self.debugging))
@@ -871,7 +940,7 @@ class MainWindow(QMainWindow):
         except (ValueError, RuntimeError) as error:
             self.problem_load_error(str(error))
             return False
-        self.problem_widget.message.setText("Đang đọc và kiểm tra gói đề…")
+        self.problem_widget.message.setText(ui_caption(self.problem_widget.message, ui_value('main_window.MainWindow.open_problem.setText.1.0')))
         self.show_panel("statement")
         self.update_run_actions()
         return True
@@ -891,7 +960,7 @@ class MainWindow(QMainWindow):
         if self.contests.current >= 0:
             self.contest_reader.show_problem(self.contests.current)
         self.statusBar().showMessage("Không mở được đề: " + message, 10000)
-        self.problem_widget.message.setText("Không mở được đề: " + message)
+        self.problem_widget.message.setText(ui_caption(self.problem_widget.message, "Không mở được đề: " + message))
         self.show_panel("statement")
         self.update_run_actions()
 
@@ -930,10 +999,10 @@ class MainWindow(QMainWindow):
             else:
                 data = unpack(data, self.core_path, required=self.problem_path.suffix.lower() == ".mgj")
             atomic_write(path, pack(data, path, self.core_path))
-            self.problem_widget.message.setText("Đã xuất đề công khai (không có lời giải/test ẩn)." if export_public else "Đã lưu bản sao gói đầy đủ.")
+            self.problem_widget.message.setText(ui_caption(self.problem_widget.message, "Đã xuất đề công khai (không có lời giải/test ẩn)." if export_public else "Đã lưu bản sao gói đầy đủ."))
             return True
         except (OSError, ValueError) as error:
-            self.problem_widget.message.setText(f"Không lưu được đề: {error}")
+            self.problem_widget.message.setText(ui_caption(self.problem_widget.message, f"Không lưu được đề: {error}"))
             return False
 
     def submit_code(self):
@@ -948,11 +1017,11 @@ class MainWindow(QMainWindow):
             return False
         source = self.editor.toPlainText()
         if not source.strip() or len(source.encode("utf-8")) > 5 * 1024 * 1024:
-            self.problem_widget.message.setText("Nhập code trước khi nộp (tối đa 5 MiB).")
+            self.problem_widget.message.setText(ui_caption(self.problem_widget.message, ui_value('main_window.MainWindow.submit_code.setText.1.0')))
             self.show_panel("statement")
             return False
         if self.editor.language not in self.problem["languages"]:
-            self.problem_widget.message.setText("Đề này không hỗ trợ ngôn ngữ của tab đang chọn.")
+            self.problem_widget.message.setText(ui_caption(self.problem_widget.message, ui_value('main_window.MainWindow.submit_code.setText.2.0')))
             return False
         self.judging = True
         self.judge_editor = self.job_editor = self.editor
@@ -1006,7 +1075,7 @@ class MainWindow(QMainWindow):
         self.workspace.compilation.clear()
         self.variables.clear()
         self.call_stack.clear()
-        self.result_label.setText(f"{'Debug' if debug else 'Chạy'} · {self.job_name} · snapshot {self.job_hash}")
+        self.result_label.setText(ui_caption(self.result_label, f"{'Debug' if debug else 'Chạy'} · {self.job_name} · snapshot {self.job_hash}"))
         self.terminal.appendPlainText(f"\n[{self.job_name} · {self.job_hash}] {'Debug' if debug else 'Run'}")
         try:
             self.core.start_job({"language": self.editor.language, "source": source,
@@ -1016,7 +1085,7 @@ class MainWindow(QMainWindow):
                                  "tools": self.tools, "result_dir": self.session_outputs.name,
                                  "debug_helper": str(Path(__file__).with_name("debug_worker.py").resolve())})
         except (ValueError, RuntimeError) as error:
-            self.result_label.setText(str(error))
+            self.result_label.setText(ui_caption(self.result_label, str(error)))
             self.terminal.appendPlainText(str(error))
             self.debugging = False
             self.update_run_actions()
@@ -1025,7 +1094,7 @@ class MainWindow(QMainWindow):
         self.job_editor.setReadOnly(debug)
         self.show_panel("output")
         if debug:
-            self.debug_status.setText("Đang khởi động debugger…")
+            self.debug_status.setText(ui_caption(self.debug_status, ui_value('main_window.MainWindow.run_code.setText.2.0')))
             self.show_panel("debug")
         self.update_run_actions()
 
@@ -1040,7 +1109,7 @@ class MainWindow(QMainWindow):
         if self.debugging and self.debug_paused and self.core.active_job:
             self.debug_paused = False
             self.core.debug_command(action)
-            self.debug_status.setText("Đang thực thi…")
+            self.debug_status.setText(ui_caption(self.debug_status, ui_value('main_window.MainWindow.debug_control.setText.1.0')))
             self.job_editor.show_debug_line(0)
             self.update_run_actions()
 
@@ -1091,7 +1160,7 @@ class MainWindow(QMainWindow):
                 self.workspace.compilation.setTextCursor(cursor)
                 self.show_panel("compile")
         elif event == "phase":
-            self.result_label.setText({"compile": "Đang biên dịch…", "run": "Đang chạy…", "debug": "Đang debug…"}.get(result.get("phase"), "Đang xử lý…") + f" · {self.job_name} · {self.job_hash}")
+            self.result_label.setText(ui_caption(self.result_label, {"compile": "Đang biên dịch…", "run": "Đang chạy…", "debug": "Đang debug…"}.get(result.get("phase"), "Đang xử lý…") + f" · {self.job_name} · {self.job_hash}"))
         elif event == "debug":
             kind = result.get("kind")
             if kind == "stopped":
@@ -1101,7 +1170,7 @@ class MainWindow(QMainWindow):
                 source = result.get("source", "")
                 own_source = Path(source).name in ("main.py", "main.cpp")
                 self.job_editor.show_debug_line(line if own_source else 0)
-                self.debug_status.setText(f"Dừng: {result.get('reason', 'step')} · dòng {line}\n{result.get('message', '')}")
+                self.debug_status.setText(ui_caption(self.debug_status, f"Dừng: {result.get('reason', 'step')} · dòng {line}\n{result.get('message', '')}"))
                 self.variables.clear()
                 for value in result.get("variables", []):
                     self.variables.addTopLevelItem(QTreeWidgetItem([str(value.get(key, "")) for key in ("name", "value", "type")]))
@@ -1139,7 +1208,7 @@ class MainWindow(QMainWindow):
             self.last_result_base = message
             if stale:
                 message += " · Mã đã thay đổi sau snapshot"
-            self.result_label.setText(message)
+            self.result_label.setText(ui_caption(self.result_label, message))
             self.terminal.appendPlainText(message + ("\n" + result["message"] if result.get("message") else ""))
             self.job_editor.setReadOnly(False)
             self.schedule_autosave()
@@ -1148,7 +1217,7 @@ class MainWindow(QMainWindow):
             self.debugging = self.debug_paused = False
             if was_debugging and not self.workspace.legacy:
                 self.files_dock.raise_()
-            self.debug_status.setText("Phiên debug đã kết thúc" if self.debug_status.text() else "F5 bắt đầu debug")
+            self.debug_status.setText(ui_caption(self.debug_status, "Phiên debug đã kết thúc" if self.debug_status.text() else "F5 bắt đầu debug"))
             if status not in ("ok", "cancelled"):
                 if status != "compile_error":
                     self.terminal_tabs.setCurrentWidget(self.terminal)
@@ -1197,30 +1266,30 @@ class MainWindow(QMainWindow):
         header = QWidget()
         header.setObjectName("filesHeader")
         row = QHBoxLayout(header)
-        row.setContentsMargins(6, 3, 4, 3)
+        row.setContentsMargins(ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.1.0'), ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.1.1'), ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.1.2'), ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.1.3'))
         mark = QLabel()
-        mark.setPixmap(icon("folder").pixmap(QSize(20, 20)))
+        mark.setPixmap(icon("folder").pixmap(QSize(ui_value('main_window.MainWindow.create_file_tree.QSize.2.0'), ui_value('main_window.MainWindow.create_file_tree.QSize.2.1'))))
         row.addWidget(mark)
-        row.addWidget(QLabel("Tệp"), 1)
+        row.addWidget(QLabel(ui_text(ui_value('main_window.MainWindow.create_file_tree.QLabel.3.0'))), 1)
         for name, tooltip, callback in [("plus", "Tệp mới (Ctrl+N)", self.new_document),
                                         ("folder", "Mở thư mục… (Ctrl+K, Ctrl+O)", self.choose_folder),
                                         ("refresh", "Về thư mục gốc", lambda: self.file_tree.collapseAll())]:
             button = QToolButton()
             button.setIcon(icon(name))
-            button.setToolTip(tooltip)
-            button.setAccessibleName(tooltip)
+            button.setToolTip(ui_text(tooltip))
+            button.setAccessibleName(ui_text(tooltip))
             button.clicked.connect(lambda _=False, cb=callback: cb())
             row.addWidget(button)
         self.files_dock.setTitleBarWidget(header)
         host = QWidget()
         host.setObjectName("filesHost")
         layout = QVBoxLayout(host)
-        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setContentsMargins(ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.2.0'), ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.2.1'), ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.2.2'), ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.2.3'))
         self.file_filter = QLineEdit()
-        self.file_filter.setPlaceholderText("Lọc tên tệp…")
-        self.file_filter.setAccessibleName("Lọc tên tệp trong cây thư mục")
+        self.file_filter.setPlaceholderText(ui_text(ui_value('main_window.MainWindow.create_file_tree.setPlaceholderText.1.0')))
+        self.file_filter.setAccessibleName(ui_text(ui_value('main_window.MainWindow.create_file_tree.setAccessibleName.1.0')))
         self.file_filter.setClearButtonEnabled(True)
-        self.file_filter.addAction(icon("search"), QLineEdit.ActionPosition.LeadingPosition)
+        self.file_filter.addAction(ui_text(icon("search")), ui_text(QLineEdit.ActionPosition.LeadingPosition))
         layout.addWidget(self.file_filter)
         self.file_model = QFileSystemModel(self)
         self.file_icons = FileIcons()
@@ -1235,9 +1304,9 @@ class MainWindow(QMainWindow):
         self.file_tree.setHeaderHidden(True)
         for column in range(1, self.file_model.columnCount()):
             self.file_tree.hideColumn(column)
-        self.file_tree.setMinimumWidth(160)
-        self.file_tree.setIndentation(18)
-        self.file_tree.setIconSize(QSize(18, 18))
+        self.file_tree.setMinimumWidth(ui_value('main_window.MainWindow.create_file_tree.setMinimumWidth.1.0'))
+        self.file_tree.setIndentation(ui_value('main_window.MainWindow.create_file_tree.setIndentation.1.0'))
+        self.file_tree.setIconSize(QSize(ui_value('main_window.MainWindow.create_file_tree.QSize.1.0'), ui_value('main_window.MainWindow.create_file_tree.QSize.1.1')))
         self.file_tree.setAnimated(False)
         self.file_tree.doubleClicked.connect(self.tree_open)
         self.file_tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -1246,20 +1315,20 @@ class MainWindow(QMainWindow):
         self.file_tree.hide()
         self.folder_empty = QWidget()
         empty = QVBoxLayout(self.folder_empty)
-        empty.setContentsMargins(8, 20, 8, 20)
+        empty.setContentsMargins(ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.3.0'), ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.3.1'), ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.3.2'), ui_value('main_window.MainWindow.create_file_tree.setContentsMargins.3.3'))
         empty.addStretch()
-        hint = QLabel("Chưa mở thư mục.\nCtrl+K, rồi Ctrl+O để chọn thư mục.")
+        hint = QLabel(ui_text(ui_value('main_window.MainWindow.create_file_tree.QLabel.2.0')))
         hint.setWordWrap(True)
         hint.setObjectName("readerCaption")
         empty.addWidget(hint)
-        choose = QPushButton("Mở thư mục…")
+        choose = QPushButton(ui_text(ui_value('main_window.MainWindow.create_file_tree.QPushButton.1.0')))
         choose.clicked.connect(self.choose_folder)
         empty.addWidget(choose)
         empty.addStretch()
         layout.addWidget(self.folder_empty, 1)
         self.files_dock.setWidget(host)
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.files_dock)
-        view_menu.addAction(self.files_dock.toggleViewAction())
+        view_menu.addAction(ui_text(self.files_dock.toggleViewAction()))
 
     def choose_folder(self):
         start_directory = str(self.folder_path) if self.folder_path is not None else (
@@ -1282,7 +1351,7 @@ class MainWindow(QMainWindow):
         self.file_filter.setEnabled(True)
         self.folder_empty.hide()
         self.file_tree.show()
-        self.files_dock.setToolTip(str(path))
+        self.files_dock.setToolTip(ui_text(str(path)))
         self.files_dock.show()
         self.files_dock.raise_()
         self.statusBar().showMessage("Đã mở thư mục: " + str(path), 5000)
@@ -1298,11 +1367,11 @@ class MainWindow(QMainWindow):
         index = self.file_tree.indexAt(point)
         path = Path(self.file_model.filePath(index)) if index.isValid() else Path(self.file_model.rootPath())
         folder = path if path.is_dir() else path.parent
-        menu = QMenu(self)
-        create = menu.addAction("Tạo tệp…")
-        create_folder = menu.addAction("Tạo thư mục…")
-        rename = menu.addAction("Đổi tên…")
-        delete = menu.addAction("Xóa…")
+        menu = QMenu(ui_text(self))
+        create = menu.addAction(ui_text(ui_value('main_window.MainWindow.file_context_menu.addAction.1.0')))
+        create_folder = menu.addAction(ui_text(ui_value('main_window.MainWindow.file_context_menu.addAction.2.0')))
+        rename = menu.addAction(ui_text(ui_value('main_window.MainWindow.file_context_menu.addAction.3.0')))
+        delete = menu.addAction(ui_text(ui_value('main_window.MainWindow.file_context_menu.addAction.4.0')))
         rename.setEnabled(index.isValid())
         delete.setEnabled(index.isValid())
         selected = menu.exec(self.file_tree.viewport().mapToGlobal(point))
@@ -1347,7 +1416,7 @@ class MainWindow(QMainWindow):
         dock.setAllowedAreas(Qt.DockWidgetArea.NoDockWidgetArea)
         dock.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable |
                          QDockWidget.DockWidgetFeature.DockWidgetClosable)
-        dock.setMinimumSize(320, 200)
+        dock.setMinimumSize(ui_value('main_window.MainWindow.add_panel.setMinimumSize.1.0'), ui_value('main_window.MainWindow.add_panel.setMinimumSize.1.1'))
         dock.setWidget(content)
         captions = {'input': 'Dữ liệu đầu vào · stdin', 'output': 'Kết quả chương trình · stdout',
                     'statement': 'Đề bài, ví dụ và bài nộp', 'terminal': 'Dòng lệnh và thông báo',
@@ -1360,14 +1429,14 @@ class MainWindow(QMainWindow):
         dock.hide()
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
         dock.setFloating(True)
-        dock.resize(480, 420 if key == "statement" else 340)
+        dock.resize(ui_value('main_window.MainWindow.add_panel.resize.1.0'), 420 if key == "statement" else 340)
         chip = QToolButton(self.panel_bar)
         chip.setObjectName("panelBubble")
         chip.setIcon(panel_icon)
-        chip.setIconSize(QSize(24, 24))
-        chip.setFixedSize(52, 52)
-        chip.setToolTip(f"Mở / thu nhỏ {title}")
-        chip.setAccessibleName(title)
+        chip.setIconSize(QSize(ui_value('main_window.MainWindow.add_panel.QSize.1.0'), ui_value('main_window.MainWindow.add_panel.QSize.1.1')))
+        chip.setFixedSize(ui_value('main_window.MainWindow.add_panel.setFixedSize.1.0'), ui_value('main_window.MainWindow.add_panel.setFixedSize.1.1'))
+        chip.setToolTip(ui_text(f"Mở / thu nhỏ {title}"))
+        chip.setAccessibleName(ui_text(title))
         chip.setCursor(Qt.CursorShape.PointingHandCursor)
         chip.setCheckable(True)
         chip.clicked.connect(lambda: self.toggle_panel(dock))
@@ -1427,15 +1496,15 @@ class MainWindow(QMainWindow):
             self.clamp_panels(include_window=False)
 
     def core_status_changed(self, text, ready):
-        self.core_status.setText(text)
-        self.core_status.setToolTip(text)
+        self.core_status.setText(ui_caption(self.core_status, text))
+        self.core_status.setToolTip(ui_text(text))
         self.ping_action.setEnabled(ready)
         self.update_run_actions()
 
     def update_title(self, *_args):
         name = self.file_path.name if self.file_path else "Chưa đặt tên"
         modified = self.editor.document().isModified()
-        self.setWindowTitle(f"{name}{' *' if modified else ''} — MagIDE")
+        self.setWindowTitle(ui_text(f"{name}{' *' if modified else ''} — MagIDE"))
         for index in range(self.tabs.count()):
             editor = self.tabs.widget(index)
             path = editor.property("filePath")
@@ -1449,7 +1518,7 @@ class MainWindow(QMainWindow):
             self.problem_widget.mark_stale(self.judge_editor.toPlainText() != self.judge_source)
         if not self.core.active_job and getattr(self, "last_result_base", None):
             stale = self.job_editor.toPlainText() != self.job_source
-            self.result_label.setText(self.last_result_base + (" · Mã đã thay đổi sau snapshot" if stale else ""))
+            self.result_label.setText(ui_caption(self.result_label, self.last_result_base + (" · Mã đã thay đổi sau snapshot" if stale else "")))
 
     def maybe_save(self):
         if not self.editor.document().isModified():
@@ -1467,13 +1536,13 @@ class MainWindow(QMainWindow):
         editor.apply_preferences(self.preferences)
         editor.line_ending = self.preferences["line_ending"]
         editor.set_language(self.language.currentData())
-        editor.setPlaceholderText("Viết C++ hoặc Python · Ctrl+Enter chạy · F9 breakpoint · F5 debug")
+        editor.setPlaceholderText(ui_text(ui_value('main_window.MainWindow.new_document.setPlaceholderText.1.0')))
         editor.document().modificationChanged.connect(self.update_title)
         editor.textChanged.connect(self.update_title)
         editor.document().contentsChange.connect(self.schedule_autosave)
         editor.cursorPositionChanged.connect(self.update_editor_status)
         editor.appearance_changed.connect(self.update_editor_status)
-        self.tabs.setCurrentIndex(self.tabs.addTab(editor, icon("file"), "Chưa đặt tên"))
+        self.tabs.setCurrentIndex(self.tabs.addTab(ui_text(editor), ui_text(icon("file")), ui_text(ui_value('main_window.MainWindow.new_document.addTab.1.2'))))
         self.update_title()
         return editor
 
@@ -1485,7 +1554,7 @@ class MainWindow(QMainWindow):
         editor.save_requested.connect(self.save_document)
         editor.job_requested.connect(self.start_author_job)
         editor.cancel_requested.connect(self.core.cancel)
-        self.tabs.setCurrentIndex(self.tabs.addTab(editor, icon("statement", "#83dcc0"), "Đề mới"))
+        self.tabs.setCurrentIndex(self.tabs.addTab(ui_text(editor), ui_text(icon("statement", "#83dcc0")), ui_text(ui_value('main_window.MainWindow.new_problem_editor.addTab.1.2'))))
         self.update_title()
         self.schedule_autosave()
         return editor
@@ -1643,10 +1712,12 @@ class MainWindow(QMainWindow):
         # Separate from the abandoned C++ prototype's settings.
         settings = QSettings("Mage", "MagIDE-PySide6")
         geometry = settings.value("window/geometry", QByteArray())
-        if isinstance(geometry, QByteArray) and geometry:
+        from .ui_config import ui_config
+        if ui_config().data['workspace']['restore_geometry'] and isinstance(geometry, QByteArray) and geometry:
             self.restoreGeometry(geometry)
         self.workspace.restore(settings)
         self.panel_bar.restore(settings)
+        self.apply_ui_workspace()
         QTimer.singleShot(0, self, self.clamp_panels)
 
     def restore_panel_layout(self, state):
@@ -1667,7 +1738,7 @@ class MainWindow(QMainWindow):
                 continue
             screen = QApplication.screenAt(widget.frameGeometry().center()) or self.screen() or screens[0]
             available = screen.availableGeometry()
-            widget.resize(widget.size().boundedTo(available.size() - QSize(40, 60)))
+            widget.resize(widget.size().boundedTo(available.size() - QSize(ui_value('main_window.MainWindow.clamp_panels.QSize.1.0'), ui_value('main_window.MainWindow.clamp_panels.QSize.1.1'))))
             frame = widget.frameGeometry()
             widget.move(max(available.left(), min(frame.x(), available.right() - frame.width() + 1)),
                         max(available.top(), min(frame.y(), available.bottom() - frame.height() + 1)))

@@ -1,4 +1,5 @@
 """Asynchronous, opt-in installation of stable GitHub releases on Windows."""
+from .ui_config import ui_caption, ui_text, ui_value
 from dataclasses import dataclass
 import hashlib
 import json
@@ -269,8 +270,8 @@ class UpdateDialog(QDialog):
     def __init__(self, controller):
         super().__init__(controller.window)
         self.controller = controller
-        self.setWindowTitle("Cập nhật MagIDE")
-        self.resize(540, 380)
+        self.setWindowTitle(ui_text(ui_value('updates.UpdateDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('updates.UpdateDialog.__init__.resize.1.0'), ui_value('updates.UpdateDialog.__init__.resize.1.1'))
         layout = QVBoxLayout(self)
         self.status = QLabel()
         self.status.setWordWrap(True)
@@ -282,10 +283,10 @@ class UpdateDialog(QDialog):
         self.progress.hide()
         layout.addWidget(self.progress)
         actions = QHBoxLayout()
-        self.update_button = QPushButton("Update")
+        self.update_button = QPushButton(ui_text(ui_value('updates.UpdateDialog.__init__.QPushButton.1.0')))
         self.update_button.clicked.connect(controller.install)
         actions.addWidget(self.update_button)
-        close = QPushButton("Để sau / Hủy")
+        close = QPushButton(ui_text(ui_value('updates.UpdateDialog.__init__.QPushButton.2.0')))
         close.clicked.connect(self.reject)
         actions.addWidget(close)
         layout.addLayout(actions)
@@ -295,16 +296,16 @@ class UpdateDialog(QDialog):
         super().reject()
 
     def checking(self):
-        self.status.setText(f"MagIDE {APP_VERSION} · Đang kiểm tra phiên bản mới…")
+        self.status.setText(ui_caption(self.status, f"MagIDE {APP_VERSION} · Đang kiểm tra phiên bản mới…"))
         self.update_button.setEnabled(False)
         self.notes.clear()
         self.progress.hide()
 
     def available(self, release):
         packaged = sys.platform == "win32" and getattr(sys, "frozen", False)
-        self.status.setText(f"Đã có MagIDE {release.version} (đang dùng {APP_VERSION}).\n"
+        self.status.setText(ui_caption(self.status, f"Đã có MagIDE {release.version} (đang dùng {APP_VERSION}).\n"
                             "Nhấn Update để tải, cài đặt và mở lại MagIDE."
-                            if packaged else f"Đã có MagIDE {release.version}. Cài bản Windows để dùng cập nhật tự động.")
+                            if packaged else f"Đã có MagIDE {release.version}. Cài bản Windows để dùng cập nhật tự động."))
         self.notes.setPlainText(release.notes)
         self.update_button.setEnabled(packaged)
         self.progress.hide()
@@ -364,11 +365,11 @@ class UpdateController(QObject):
             self.dialog.available(release)
             self.dialog.show()
         elif self.manual and self.dialog:
-            self.dialog.status.setText(f"Bạn đang dùng phiên bản mới nhất: MagIDE {APP_VERSION}.")
+            self.dialog.status.setText(ui_caption(self.dialog.status, f"Bạn đang dùng phiên bản mới nhất: MagIDE {APP_VERSION}."))
 
     def _failed(self, message):
         if self.dialog and self.dialog.isVisible():
-            self.dialog.status.setText(message)
+            self.dialog.status.setText(ui_caption(self.dialog.status, message))
             self.dialog.progress.hide()
             self.dialog.update_button.setEnabled(self.release is not None and sys.platform == "win32" and getattr(sys, "frozen", False))
         else:
@@ -377,7 +378,7 @@ class UpdateController(QObject):
     def _progress(self, received, total):
         if self.dialog:
             self.dialog.progress.setValue(int(received * 100 / total))
-            self.dialog.status.setText(f"Đang tải MagIDE {self.release.version} · {received / 1048576:.1f} / {total / 1048576:.1f} MiB")
+            self.dialog.status.setText(ui_caption(self.dialog.status, f"Đang tải MagIDE {self.release.version} · {received / 1048576:.1f} / {total / 1048576:.1f} MiB"))
 
     def install(self):
         if self.client.busy or self.release is None:
@@ -407,7 +408,7 @@ class UpdateController(QObject):
         if not self.window.close():
             self.pending_install = False
             self.dialog.available(self.release)
-            self.dialog.status.setText("Chưa cập nhật. Lưu công việc rồi nhấn Update để thử lại.")
+            self.dialog.status.setText(ui_caption(self.dialog.status, ui_value('updates.UpdateController._downloaded.setText.1.0')))
             self.dialog.show()
 
     def before_close(self):

@@ -6,7 +6,7 @@ from test_m2 import APP, CORE, SLOT_ERRORS, wait_for
 from PySide6.QtCore import QPoint, QPointF, QRect, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QLabel, QLineEdit, QPlainTextEdit, QVBoxLayout, QScrollArea
+from PySide6.QtWidgets import QLabel, QLineEdit, QPlainTextEdit, QSpinBox, QVBoxLayout, QScrollArea
 from apps.desktop.window_controls import AppDialog, fit_window
 from apps.desktop.main_window import MainWindow
 from apps.desktop.statement_view import MarkdownView
@@ -17,6 +17,28 @@ class PopupTests(unittest.TestCase):
     def tearDown(self):
         APP.processEvents()
         self.assertFalse(SLOT_ERRORS, SLOT_ERRORS)
+
+    def test_popup_layout_is_prepared_before_show_and_reused(self):
+        dialog=AppDialog();layout=QVBoxLayout(dialog);edit=QLineEdit('keep draft');layout.addWidget(edit)
+        dialog.ensurePolished()
+        self.assertFalse(dialog.isVisible())
+        self.assertIsNotNone(dialog.popup_controls)
+        scroll=dialog.findChild(QScrollArea,'popupScrollArea')
+        control=dialog.popup_controls
+        for _ in range(3):
+            dialog.show();APP.processEvents();dialog.hide()
+            self.assertIs(dialog.popup_controls,control)
+            self.assertEqual(dialog.findChildren(QScrollArea,'popupScrollArea'),[scroll])
+            self.assertEqual(edit.text(),'keep draft')
+        dialog.close()
+
+    def test_form_field_named_size_does_not_break_initial_geometry(self):
+        dialog=AppDialog();layout=QVBoxLayout(dialog)
+        dialog.size=QSpinBox();layout.addWidget(dialog.size)
+        dialog.ensurePolished();dialog.show();APP.processEvents()
+        self.assertIsNotNone(dialog.popup_controls)
+        self.assertTrue(dialog.screen().availableGeometry().contains(dialog.frameGeometry()))
+        dialog.close()
 
     def test_dialog_fonts_reset_without_accumulation_or_parent_changes(self):
         parent=AppDialog(); parent.setWindowTitle('Parent')

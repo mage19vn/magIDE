@@ -1,8 +1,11 @@
 """Shared window sizing and independent content zoom for application popups."""
-from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
+from .ui_config import ui_caption, ui_text, ui_value
+import os
+
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPropertyAnimation, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QApplication, QDialog, QDockWidget, QFrame, QHBoxLayout, QLabel, QMenu,
+    QApplication, QDialog, QDialogButtonBox, QDockWidget, QFrame, QHBoxLayout, QLabel, QMenu,
     QPlainTextEdit, QScrollArea, QTextEdit, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -15,14 +18,41 @@ def fit_window(window, area=None):
         if screen is None:
             return
         area = screen.availableGeometry()
-    bounds = area.adjusted(12, 12, -12, -12)
-    extra = window.frameGeometry().size() - window.size()
-    maximum = (bounds.size() - extra).expandedTo(QSize(1, 1))
+    from .ui_config import ui_config
+    margin = ui_config().data['popup']['screen_margin']
+    bounds = area.adjusted(margin, margin, -margin, -margin)
+    # Some forms use `size` for a field (QSpinBox); call QWidget explicitly.
+    extra = window.frameGeometry().size() - QWidget.size(window)
+    maximum = (bounds.size() - extra).expandedTo(QSize(ui_value('window_controls.fit_window.QSize.1.0'), ui_value('window_controls.fit_window.QSize.1.1')))
     window.setMinimumSize(window.minimumSize().boundedTo(maximum))
-    window.resize(window.size().boundedTo(maximum))
+    window.resize(QWidget.size(window).boundedTo(maximum))
     frame = window.frameGeometry()
     QWidget.move(window, max(bounds.left(), min(frame.left(), bounds.right() - frame.width() + 1)),
                 max(bounds.top(), min(frame.top(), bounds.bottom() - frame.height() + 1)))
+
+
+def fade_in(window, duration=None):
+    """Short opacity ramp so popups appear without a hard pop; skipped for tests/automation."""
+    app = QApplication.instance()
+    if duration is None:
+        from .ui_config import ui_config
+        duration = ui_config().data['motion']['popup_duration_ms']
+    if (app is None or app.property('popupAnimations') is False or window.isMaximized()
+            or app.platformName() in ('offscreen', 'minimal') or os.environ.get('MAGIDE_NO_ANIMATIONS')):
+        return
+    previous = getattr(window, '_popup_fade', None)
+    if previous is not None:
+        previous.stop()
+        previous.deleteLater()
+    window.setWindowOpacity(0.0)
+    animation = QPropertyAnimation(window, b'windowOpacity', window)
+    animation.setDuration(duration)
+    animation.setStartValue(0.0)
+    animation.setEndValue(1.0)
+    animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+    animation.finished.connect(lambda: window.setWindowOpacity(1.0))
+    window._popup_fade = animation
+    animation.start()
 
 
 class PopupControls(QObject):
@@ -45,22 +75,23 @@ class PopupControls(QObject):
         self.zoom_button = QToolButton(self.host)
         self.zoom_button.setObjectName('popupZoom')
         self.zoom_button.setFont(QApplication.font())
-        self.zoom_button.setText('100%')
-        self.zoom_button.setAccessibleName('Cỡ nội dung cửa sổ')
-        self.zoom_button.setToolTip('Cỡ nội dung · Ctrl + / Ctrl − / Ctrl 0 · Ctrl + cuộn chuột')
+        self.zoom_button.setText(ui_caption(self.zoom_button, ui_value('window_controls.PopupControls.add_buttons.setText.1.0')))
+        self.zoom_button.setAccessibleName(ui_text(ui_value('window_controls.PopupControls.add_buttons.setAccessibleName.1.0')))
+        self.zoom_button.setToolTip(ui_text(ui_value('window_controls.PopupControls.add_buttons.setToolTip.1.0')))
         self.zoom_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        menu = QMenu(self.zoom_button)
+        menu = QMenu(ui_text(self.zoom_button))
         for label, value in [('Phóng to', 10), ('Thu nhỏ', -10), ('Cỡ mặc định · 100%', 0)]:
-            action = menu.addAction(label)
+            action = menu.addAction(ui_text(label))
             action.triggered.connect(lambda checked=False, step=value: self.set_zoom(100 if step == 0 else self.percent + step))
         menu.addSeparator()
         for value in (75, 100, 125, 150, 175, 200):
-            action = menu.addAction(str(value) + '%')
+            action = menu.addAction(ui_text(str(value) + '%'))
             action.triggered.connect(lambda checked=False, value=value: self.set_zoom(value))
         self.zoom_button.setMenu(menu)
-        layout.addWidget(self.zoom_button)
+        if layout is not None:
+            layout.addWidget(self.zoom_button)
         self.zoom_button.setProperty('popupChrome', True)
-        self.zoom_button.setFixedSize(58, 30)
+        self.zoom_button.setFixedSize(ui_value('window_controls.PopupControls.add_buttons.setFixedSize.1.0'), ui_value('window_controls.PopupControls.add_buttons.setFixedSize.1.1'))
 
     def resize_window(self, width, height):
         """Choose a comfortable size without entering maximized/full-screen state."""
@@ -94,7 +125,7 @@ class PopupControls(QObject):
         percent = max(75, min(200, int(percent)))
         self.percent = percent
         if self.zoom_button is not None:
-            self.zoom_button.setText(str(percent) + '%')
+            self.zoom_button.setText(ui_caption(self.zoom_button, str(percent) + '%'))
         self.apply_zoom(self.content)
         callback = getattr(self.host, 'popup_zoom_changed', None)
         if callback is not None:
@@ -220,15 +251,39 @@ class PopupEvents(QObject):
 
 class AppDialog(QDialog):
     def __init__(self, parent=None, flags=Qt.WindowType.Dialog):
-        flags |= (Qt.WindowType.WindowMinimizeButtonHint | Qt.WindowType.WindowCloseButtonHint)
-        flags &= ~Qt.WindowType.WindowMaximizeButtonHint
-        flags &= ~Qt.WindowType.WindowContextHelpButtonHint
+        from .ui_config import ui_window_flags
+        flags = ui_window_flags(flags)
         super().__init__(parent, flags)
         self.setSizeGripEnabled(True)
         self.popup_controls = None
+        self._popup_preparing = False
 
-    def showEvent(self, event):
-        if self.popup_controls is None and self.layout() is not None:
+    def event(self, event):
+        # Polish runs before Qt computes the initial size and maps the native
+        # window. Build chrome here so the first visible frame has its final layout.
+        if event.type() == QEvent.Type.Polish:
+            self.prepare_popup()
+        return super().event(event)
+
+    def prepare_popup(self):
+        if self.popup_controls is not None or self._popup_preparing or self.layout() is None:
+            return
+        self._popup_preparing = True
+        try:
+            self._prepare_popup()
+        finally:
+            self._popup_preparing = False
+
+    def _prepare_popup(self):
+        embedded = getattr(self, 'popup_embedded_content', None)
+        if self.popup_controls is None and embedded is not None and self.layout() is not None:
+            # Live content (e.g. a web view) scrolls by itself: zoom only that widget, keep chrome fixed.
+            control = PopupControls(self, embedded)
+            control.add_buttons(self.popup_toolbar_layout)
+            initial_zoom = self.property('popupInitialZoom') or 100
+            if initial_zoom != 100:
+                control.set_zoom(initial_zoom)
+        elif self.popup_controls is None and self.layout() is not None:
             content = QWidget()
             content.setLayout(self.layout())
             scroll = QScrollArea(self)
@@ -237,26 +292,52 @@ class AppDialog(QDialog):
             scroll.setWidgetResizable(True)
             scroll.setWidget(content)
             outer = QVBoxLayout(self)
-            outer.setContentsMargins(4, 4, 4, 4)
-            outer.setSpacing(4)
+            outer.setContentsMargins(ui_value('window_controls.AppDialog._prepare_popup.setContentsMargins.1.0'), ui_value('window_controls.AppDialog._prepare_popup.setContentsMargins.1.1'), ui_value('window_controls.AppDialog._prepare_popup.setContentsMargins.1.2'), ui_value('window_controls.AppDialog._prepare_popup.setContentsMargins.1.3'))
+            outer.setSpacing(ui_value('window_controls.AppDialog._prepare_popup.setSpacing.1.0'))
             control = PopupControls(self, content)
             custom_row = getattr(self, 'popup_toolbar_layout', None)
             if custom_row is None:
-                row = QHBoxLayout()
-                caption = QLabel('Hiển thị')
-                caption.setObjectName('popupToolbarCaption')
-                row.addWidget(caption)
-                row.addStretch()
-                control.add_buttons(row)
-                outer.addLayout(row)
+                form = content.layout()
+                first = form.itemAt(0).widget() if form.count() else None
+                buttons = content.findChildren(QDialogButtonBox)
+                if isinstance(first, QLabel) and first.objectName() == 'dialogHeading' and isinstance(form, QVBoxLayout):
+                    # Use the existing heading rather than adding display chrome.
+                    form.takeAt(0)
+                    row = QHBoxLayout()
+                    row.addWidget(first, 1)
+                    control.add_buttons(row)
+                    form.insertLayout(0, row)
+                elif buttons:
+                    control.add_buttons(None)
+                    buttons[-1].addButton(control.zoom_button, QDialogButtonBox.ButtonRole.ActionRole)
+                else:
+                    row = QHBoxLayout()
+                    row.addStretch()
+                    control.add_buttons(row)
+                    outer.addLayout(row)
             else:
                 control.add_buttons(custom_row)
             outer.addWidget(scroll, 1)
             # Scroll the form instead of forcing the top-level beyond the screen.
-            self.setMinimumSize(280, 180)
+            self.setMinimumSize(ui_value('window_controls.AppDialog._prepare_popup.setMinimumSize.1.0'), ui_value('window_controls.AppDialog._prepare_popup.setMinimumSize.1.1'))
             initial_zoom = self.property('popupInitialZoom') or 100
             if initial_zoom != 100:
                 control.set_zoom(initial_zoom)
+        self.layout().activate()
+        fit_window(self)
+
+    def showEvent(self, event):
+        self.prepare_popup()
         super().showEvent(event)
         if self.popup_controls is not None and not self.popup_controls._changing_state:
             QTimer.singleShot(0, self, lambda: fit_window(self))
+            # Native web surfaces must remain opaque, particularly on Windows.
+            if not self.isMaximized() and getattr(self, 'popup_embedded_content', None) is None:
+                fade_in(self)
+
+    def hideEvent(self, event):
+        animation = getattr(self, '_popup_fade', None)
+        if animation is not None:
+            animation.stop()
+            self.setWindowOpacity(1.0)
+        super().hideEvent(event)

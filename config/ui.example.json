@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "appearance": {"theme": "dark", "font_family": "Segoe UI", "font_size": 10},
+  "motion": {"enabled": false, "popup_duration_ms": 100},
+  "editor_font": {"family": "Consolas", "size": 13},
+  "reader_font": {"family": "Segoe UI", "size": 12},
+  "workspace": {"mode": "floating", "preset": "code", "restore_geometry": false},
+  "themes": {
+    "dark": {"accent": "#80b8e0", "bg": "#171b22", "surface": "#202631"}
+  },
+  "labels": {"Input": "Dữ liệu vào", "Output": "Kết quả", "Sao chép": "Copy"},
+  "values": {
+    "panel_widgets.PanelHeader.__init__.setContentsMargins.1.0": 6,
+    "panel_widgets.PanelHeader.__init__.setContentsMargins.1.1": 2,
+    "panel_widgets.PanelHeader.__init__.setContentsMargins.1.2": 6,
+    "panel_widgets.PanelHeader.__init__.setContentsMargins.1.3": 2
+  },
+  "widgets": [
+    {
+      "selector": {"class": "QToolButton", "name": "popupZoom"},
+      "properties": {"toolTip": "Cỡ nội dung · Ctrl + / Ctrl − / Ctrl 0"}
+    },
+    {
+      "selector": {"class": "QLabel", "name": "popupPanelTitle"},
+      "properties": {"font": {"family": "Segoe UI", "size": 10, "bold": true}}
+    }
+  ],
+  "icons": {}
+}

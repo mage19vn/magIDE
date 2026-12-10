@@ -1,4 +1,5 @@
 """Model/view test management for teacher drafts."""
+from .ui_config import ui_caption, ui_text, ui_value
 from copy import deepcopy
 
 from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, QSortFilterProxyModel, Qt, Signal
@@ -46,7 +47,7 @@ class TestTableModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.CheckStateRole and index.column() == 1:
             return Qt.CheckState.Checked if test["visibility"] == "sample" else Qt.CheckState.Unchecked
         if role == Qt.ItemDataRole.ForegroundRole and index.column() == 4:
-            return QColor("#8cd8b7" if status == "ready" else "#e6bd86")
+            return QColor(ui_value('author_tests.color.1') if status == "ready" else ui_value('author_tests.color.2'))
         if role == Qt.ItemDataRole.ToolTipRole:
             return "Chọn test để xóa hoặc tạo Output · " + test["id"] if index.column() == 0 else "Đánh dấu ví dụ cho học sinh; không phải chọn để xóa." if index.column() == 1 else "Output cũ sau khi sửa Input/lời giải hoặc chưa được xác nhận." if status == "stale" else None
         if role == Qt.ItemDataRole.DisplayRole:
@@ -124,10 +125,10 @@ class TestManager(QDialog):
         super().__init__(owner)
         self.owner = owner
         self._busy = owner.busy
-        self.setWindowTitle("Bộ test · " + owner.draft.document["title"])
-        self.resize(980, 680)
+        self.setWindowTitle(ui_text("Bộ test · " + owner.draft.document["title"]))
+        self.resize(ui_value('author_tests.TestManager.__init__.resize.1.0'), ui_value('author_tests.TestManager.__init__.resize.1.1'))
         layout = QVBoxLayout(self)
-        title = QLabel("Bộ test của bài toán")
+        title = QLabel(ui_text(ui_value('author_tests.TestManager.__init__.QLabel.1.0')))
         title.setObjectName("dialogHeading")
         layout.addWidget(title)
         self.summary = QLabel()
@@ -140,16 +141,16 @@ class TestManager(QDialog):
             self.filter.addItem(title, key)
         row.addWidget(self.filter)
         for title, callback in [("Thêm thủ công…", self.add_test), ("Nhập file .in/.out…", self.import_files)]:
-            button = QPushButton(title); button.clicked.connect(callback); row.addWidget(button)
-        self.edit_button = QPushButton("Sửa test…");self.edit_button.clicked.connect(self.edit_test);row.addWidget(self.edit_button)
+            button = QPushButton(ui_text(title)); button.clicked.connect(callback); row.addWidget(button)
+        self.edit_button = QPushButton(ui_text(ui_value('author_tests.TestManager.__init__.QPushButton.1.0')));self.edit_button.clicked.connect(self.edit_test);row.addWidget(self.edit_button)
         row.addStretch()
         layout.addLayout(row)
         row=QHBoxLayout()
         self.selection_label=QLabel();row.addWidget(self.selection_label,1)
-        self.select_all_button=QPushButton("Chọn tất cả");self.select_all_button.setToolTip("Chọn tất cả test đang hiển thị · Ctrl+A")
+        self.select_all_button=QPushButton(ui_text(ui_value('author_tests.TestManager.__init__.QPushButton.2.0')));self.select_all_button.setToolTip(ui_text(ui_value('author_tests.TestManager.__init__.setToolTip.1.0')))
         self.select_all_button.clicked.connect(self.select_visible);row.addWidget(self.select_all_button)
-        self.clear_selection_button=QPushButton("Bỏ chọn");self.clear_selection_button.clicked.connect(self.clear_selection);row.addWidget(self.clear_selection_button)
-        self.delete_button=QPushButton("Xóa test đã chọn");self.delete_button.setToolTip("Xóa các test đã chọn · Delete")
+        self.clear_selection_button=QPushButton(ui_text(ui_value('author_tests.TestManager.__init__.QPushButton.3.0')));self.clear_selection_button.clicked.connect(self.clear_selection);row.addWidget(self.clear_selection_button)
+        self.delete_button=QPushButton(ui_text(ui_value('author_tests.TestManager.__init__.QPushButton.4.0')));self.delete_button.setToolTip(ui_text(ui_value('author_tests.TestManager.__init__.setToolTip.2.0')))
         self.delete_button.clicked.connect(self.delete_tests);row.addWidget(self.delete_button)
         layout.addLayout(row)
         self.model = TestTableModel(owner, self)
@@ -175,22 +176,22 @@ class TestManager(QDialog):
         self.delete_shortcut.activated.connect(self.delete_tests)
         self.message = NoticeLabel()
         layout.addWidget(self.message)
-        hint = QLabel("Ô chọn cạnh tên test dùng để chọn/xóa (Ctrl/Shift để chọn nhiều hàng). Cột Ví dụ dành cho 3 mẫu học sinh. Tạo Output dùng test đã chọn; nếu chưa chọn, xử lý test thiếu/cũ.")
+        hint = QLabel(ui_text(ui_value('author_tests.TestManager.__init__.QLabel.4.0')))
         hint.setWordWrap(True); layout.addWidget(hint)
         row = QHBoxLayout()
-        self.answers_button = QPushButton("Tạo / cập nhật Output")
+        self.answers_button = QPushButton(ui_text(ui_value('author_tests.TestManager.__init__.QPushButton.5.0')))
         self.answers_button.setObjectName("primaryButton")
         self.answers_button.clicked.connect(self.make_answers)
         row.addWidget(self.answers_button)
-        self.raw_button = QPushButton("Lưu bộ .in/.out…")
+        self.raw_button = QPushButton(ui_text(ui_value('author_tests.TestManager.__init__.QPushButton.6.0')))
         self.raw_button.clicked.connect(owner.export_raw_tests)
         row.addWidget(self.raw_button)
-        self.stop_button = QPushButton("Dừng")
+        self.stop_button = QPushButton(ui_text(ui_value('author_tests.TestManager.__init__.QPushButton.7.0')))
         self.stop_button.clicked.connect(owner.cancel_requested)
         self.stop_button.setEnabled(False)
         row.addWidget(self.stop_button)
         row.addStretch()
-        close = QPushButton("Đóng"); close.clicked.connect(self.reject); row.addWidget(close)
+        close = QPushButton(ui_text(ui_value('author_tests.TestManager.__init__.QPushButton.8.0'))); close.clicked.connect(self.reject); row.addWidget(close)
         layout.addLayout(row)
         self.filter.currentIndexChanged.connect(self.change_filter)
         self.refresh()
@@ -216,8 +217,8 @@ class TestManager(QDialog):
             self.model.checked_ids=ids
             if self.model.rowCount():self.model.dataChanged.emit(self.model.index(0,0),self.model.index(self.model.rowCount()-1,0),[Qt.ItemDataRole.CheckStateRole])
         count=len(ids);visible=self.proxy.rowCount()
-        self.selection_label.setText(f"Đã chọn {count} / {visible} test đang hiển thị")
-        self.delete_button.setText(f"Xóa {count} test đã chọn" if count else "Xóa test đã chọn")
+        self.selection_label.setText(ui_caption(self.selection_label, f"Đã chọn {count} / {visible} test đang hiển thị"))
+        self.delete_button.setText(ui_caption(self.delete_button, f"Xóa {count} test đã chọn" if count else "Xóa test đã chọn"))
         self.delete_button.setEnabled(not self._busy and count>0)
         self.delete_shortcut.setEnabled(not self._busy and count>0)
         self.clear_selection_button.setEnabled(not self._busy and count>0)
@@ -254,7 +255,7 @@ class TestManager(QDialog):
         draft = self.owner.draft
         samples = sum(t["visibility"] == "sample" for t in draft.tests)
         ready = sum(draft.ready(t) for t in draft.tests)
-        self.summary.setText(f"{len(draft.tests)} test · {ready} sẵn sàng · {samples}/3 ví dụ học sinh")
+        self.summary.setText(ui_caption(self.summary, f"{len(draft.tests)} test · {ready} sẵn sàng · {samples}/3 ví dụ học sinh"))
 
     def add_test(self):
         dialog = TestDialog(parent=self)
@@ -282,7 +283,7 @@ class TestManager(QDialog):
                 self.owner.notify(f"Đã nhập {len(tests)} test. File không có Output được giữ ở trạng thái thiếu.")
                 self.refresh()
             except (OSError, ValueError) as error:
-                self.message.setText(str(error))
+                self.message.setText(ui_caption(self.message, str(error)))
 
     def delete_tests(self):
         if self._busy or self.owner.busy:return
@@ -290,18 +291,18 @@ class TestManager(QDialog):
         if ids:
             self.owner.draft.document["tests"] = [t for t in self.owner.draft.tests if t["id"] not in ids]
             self.owner.mark_modified(); self.refresh()
-            self.message.setText(f"Đã xóa {len(ids)} test.")
+            self.message.setText(ui_caption(self.message, f"Đã xóa {len(ids)} test."))
 
     def test_menu(self, point):
-        menu = QMenu(self)
-        up = menu.addAction("Đưa test lên", lambda: self.move_test(-1))
-        down = menu.addAction("Đưa test xuống", lambda: self.move_test(1))
+        menu = QMenu(ui_text(self))
+        up = menu.addAction(ui_text(ui_value('author_tests.TestManager.test_menu.addAction.1.0')), ui_text(lambda: self.move_test(-1)))
+        down = menu.addAction(ui_text(ui_value('author_tests.TestManager.test_menu.addAction.2.0')), ui_text(lambda: self.move_test(1)))
         up.setEnabled(not self.owner.busy and len(self.selected_ids()) == 1)
         down.setEnabled(up.isEnabled())
         menu.addSeparator()
-        menu.addAction("Chọn tất cả test đang hiển thị",self.select_visible).setEnabled(self.select_all_button.isEnabled())
-        menu.addAction("Bỏ chọn",self.clear_selection).setEnabled(self.clear_selection_button.isEnabled())
-        menu.addAction(self.delete_button.text(),self.delete_tests).setEnabled(self.delete_button.isEnabled())
+        menu.addAction(ui_text(ui_value('author_tests.TestManager.test_menu.addAction.3.0')),ui_text(self.select_visible)).setEnabled(self.select_all_button.isEnabled())
+        menu.addAction(ui_text(ui_value('author_tests.TestManager.test_menu.addAction.4.0')),ui_text(self.clear_selection)).setEnabled(self.clear_selection_button.isEnabled())
+        menu.addAction(ui_text(self.delete_button.text()),ui_text(self.delete_tests)).setEnabled(self.delete_button.isEnabled())
         menu.exec(self.table.viewport().mapToGlobal(point))
 
     def move_test(self, direction):

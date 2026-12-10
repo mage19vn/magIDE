@@ -1,4 +1,5 @@
-﻿"""Shared 0..6 star scale; missing ratings remain distinct from introductory 0 stars."""
+"""Shared 0..6 star scale; missing ratings remain distinct from introductory 0 stars."""
+from .ui_config import ui_text
 DESCRIPTIONS = (
     "Nhập/xuất và phép tính trực tiếp", "Làm quen", "Cơ bản", "Vận dụng",
     "Khó", "Rất khó", "Thử thách",
@@ -22,7 +23,7 @@ def add_star_options(combo, *, filtering=False):
         combo.addItem("Chưa xếp sao", "unrated")
     for value, description in enumerate(DESCRIPTIONS):
         combo.addItem(f"{value} sao · {description}", value)
-    combo.setAccessibleName("Lọc độ khó theo sao" if filtering else "Độ khó từ 0 đến 6 sao")
+    combo.setAccessibleName(ui_text("Lọc độ khó theo sao" if filtering else "Độ khó từ 0 đến 6 sao"))
 
 
 def matches_stars(value, selection):

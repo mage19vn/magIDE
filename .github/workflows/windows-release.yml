@@ -43,7 +43,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           MAGIDE_TEST_CORE: target/release/magide-core.exe
         run: |
-          foreach ($test in @('test_popup_controls.py', 'test_reading_navigation.py', 'test_terminal.py', 'test_mgj.py', 'test_mgc.py', 'test_difficulty.py', 'test_statement_authoring.py', 'test_contest_library.py', 'test_agent_brain.py')) {
+          foreach ($test in @('test_ui_config.py', 'test_popup_controls.py', 'test_online.py', 'test_reading_navigation.py', 'test_terminal.py', 'test_mgj.py', 'test_mgc.py', 'test_difficulty.py', 'test_statement_authoring.py', 'test_contest_library.py', 'test_agent_brain.py')) {
             python "scripts/$test"
             if ($LASTEXITCODE -ne 0) { throw "Release feature test failed: $test" }
           }
@@ -65,6 +65,8 @@ jobs:
           $app = Start-Process -FilePath (Resolve-Path 'dist/MagIDE/MagIDE.exe') -ArgumentList @('--release-smoke', '--smoke-report', (Join-Path $env:RUNNER_TEMP 'MagIDE-release-smoke.json')) -WindowStyle Hidden -PassThru
           if (-not $app.WaitForExit(90000)) { $app.Kill(); throw 'Release feature smoke timed out.' }
           if ($app.ExitCode -ne 0) { throw 'Packaged release feature smoke failed.' }
+          python scripts/verify_ui_config_bundle.py --app dist/MagIDE/MagIDE.exe --output build/ui-config-bundle
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged UI configuration verification failed.' }
           python scripts/build_installer.py
           if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
       - name: Install, upgrade and smoke test on Windows
@@ -94,6 +96,7 @@ jobs:
           path: |
             build/installer-smoke-*/**/*.log
             build/installer-smoke-*/**/*.json
+            build/ui-config-bundle/**
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:

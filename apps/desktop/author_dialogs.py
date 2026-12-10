@@ -1,4 +1,5 @@
 """Teacher-facing forms: structured inputs, generation groups, reference code and manual tests."""
+from .ui_config import ui_caption, ui_text, ui_value
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -73,8 +74,8 @@ def load_source(path):
 
 def dialog_buttons(dialog, layout):
     buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
-    buttons.button(QDialogButtonBox.StandardButton.Save).setText("Lưu")
-    buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Hủy")
+    buttons.button(QDialogButtonBox.StandardButton.Save).setText(ui_value('author_dialogs.dialog_buttons.setText.1.0'))
+    buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(ui_value('author_dialogs.dialog_buttons.setText.2.0'))
     buttons.accepted.connect(dialog.accept)
     buttons.rejected.connect(dialog.reject)
     layout.addWidget(buttons)
@@ -85,7 +86,7 @@ class SizePicker(QWidget):
     def __init__(self, names, value=10, parent=None):
         super().__init__(parent)
         row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
+        row.setContentsMargins(ui_value('author_dialogs.SizePicker.__init__.setContentsMargins.1.0'), ui_value('author_dialogs.SizePicker.__init__.setContentsMargins.1.1'), ui_value('author_dialogs.SizePicker.__init__.setContentsMargins.1.2'), ui_value('author_dialogs.SizePicker.__init__.setContentsMargins.1.3'))
         self.mode = QComboBox()
         self.mode.addItem("Số cố định", None)
         for name in names:
@@ -107,19 +108,19 @@ class SizePicker(QWidget):
 class FieldDialog(QDialog):
     def __init__(self, fields, index=None, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Trường dữ liệu Input")
-        self.resize(520, 520)
+        self.setWindowTitle(ui_text(ui_value('author_dialogs.FieldDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('author_dialogs.FieldDialog.__init__.resize.1.0'), ui_value('author_dialogs.FieldDialog.__init__.resize.1.1'))
         self.index = index
         self.fields = fields
         original = fields[index] if index is not None else dict(name="x", type="int", min=0, max=100)
         prior = fields[:index] if index is not None else fields
         names = [f["name"] for f in prior if f["type"] == "int"]
         layout = QVBoxLayout(self)
-        heading = QLabel("Mỗi trường mô tả một phần Input")
+        heading = QLabel(ui_text(ui_value('author_dialogs.FieldDialog.__init__.QLabel.1.0')))
         heading.setObjectName("dialogHeading")
         layout.addWidget(heading)
         self.form = QFormLayout()
-        self.form.setVerticalSpacing(12)
+        self.form.setVerticalSpacing(ui_value('author_dialogs.FieldDialog.__init__.setVerticalSpacing.1.0'))
         self.rows = {}
         layout.addLayout(self.form)
         self.name = QLineEdit(original["name"])
@@ -131,30 +132,30 @@ class FieldDialog(QDialog):
         self.maximum = QLineEdit(str(original.get("max", 100)))
         for bound in (self.minimum, self.maximum):
             bound.setMaxLength(MAX_INTEGER_TEXT)
-            bound.setToolTip("Hỗ trợ BigNum, ví dụ 10^100 hoặc -10^100; lưu chính xác dạng thập phân.")
+            bound.setToolTip(ui_text(ui_value('author_dialogs.FieldDialog.__init__.setToolTip.1.0')))
         self.length = SizePicker(names, original.get("length", 10))
         self.rows_picker = SizePicker(names, original.get("rows", 3))
         self.columns = SizePicker(names, original.get("cols", 3))
         self.alphabet = QLineEdit(original.get("alphabet", "abcdefghijklmnopqrstuvwxyz"))
-        self.unique = QCheckBox("Các phần tử không trùng nhau")
+        self.unique = QCheckBox(ui_text(ui_value('author_dialogs.FieldDialog.__init__.QCheckBox.1.0')))
         self.unique.setChecked(original.get("unique", False))
         self.order = QComboBox()
         for label, key in [("Không yêu cầu", "any"), ("Tăng dần", "ascending"), ("Giảm dần", "descending")]:
             self.order.addItem(label, key)
         self.order.setCurrentIndex(max(0, self.order.findData(original.get("order", "any"))))
-        self.join = QCheckBox("Viết cùng dòng với trường trước (cách nhau bằng dấu cách)")
+        self.join = QCheckBox(ui_text(ui_value('author_dialogs.FieldDialog.__init__.QCheckBox.2.0')))
         self.join.setChecked(original.get("join_previous", False))
         for key, title, widget in [("name", "Tên (không dấu)", self.name), ("type", "Loại dữ liệu", self.kind),
                                    ("min", "Giá trị nhỏ nhất", self.minimum), ("max", "Giá trị lớn nhất", self.maximum),
                                    ("length", "Độ dài", self.length), ("rows", "Số hàng", self.rows_picker),
                                    ("cols", "Số cột", self.columns), ("alphabet", "Ký tự được phép", self.alphabet),
                                    ("unique", "Ràng buộc", self.unique), ("order", "Thứ tự", self.order), ("join", "Xuống dòng", self.join)]:
-            label = QLabel(title)
-            self.form.addRow(label, widget)
+            label = QLabel(ui_text(title))
+            self.form.addRow(ui_text(label), ui_text(widget))
             self.rows[key] = (label, widget)
         self.message = NoticeLabel()
         layout.addWidget(self.message)
-        hint = QLabel("Giá trị hỗ trợ BigNum, ví dụ 10^100. Độ dài tham chiếu số nguyên trước đó; kích thước tối đa 100000 phần tử, Input 1 MiB.")
+        hint = QLabel(ui_text(ui_value('author_dialogs.FieldDialog.__init__.QLabel.2.0')))
         hint.setWordWrap(True)
         layout.addWidget(hint)
         layout.addStretch()
@@ -202,7 +203,7 @@ class FieldDialog(QDialog):
         try:
             self.values()
         except ValueError as error:
-            self.message.setText(str(error))
+            self.message.setText(ui_caption(self.message, str(error)))
             return
         super().accept()
 
@@ -210,16 +211,16 @@ class FieldDialog(QDialog):
 class ReferenceDialog(QDialog):
     def __init__(self, draft, preferences, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Lời giải mẫu của giáo viên")
-        self.resize(800, 650)
+        self.setWindowTitle(ui_text(ui_value('author_dialogs.ReferenceDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('author_dialogs.ReferenceDialog.__init__.resize.1.0'), ui_value('author_dialogs.ReferenceDialog.__init__.resize.1.1'))
         self.pending = {s["language"]: deepcopy(s) for s in draft.document["solutions"]}
         self.active = draft.payload["reference_language"]
         self.loading = False
         layout = QVBoxLayout(self)
-        title = QLabel("Lời giải dùng để tạo Output")
+        title = QLabel(ui_text(ui_value('author_dialogs.ReferenceDialog.__init__.QLabel.1.0')))
         title.setObjectName("dialogHeading")
         layout.addWidget(title)
-        hint = QLabel("Lời giải này sẽ chạy cho từng Input. Khi sửa code, Output liên quan cần được tạo lại.")
+        hint = QLabel(ui_text(ui_value('author_dialogs.ReferenceDialog.__init__.QLabel.2.0')))
         hint.setWordWrap(True)
         layout.addWidget(hint)
         row = QHBoxLayout()
@@ -228,7 +229,7 @@ class ReferenceDialog(QDialog):
         self.language.addItem("C++17", "cpp")
         self.language.setCurrentIndex(self.language.findData(self.active))
         row.addWidget(self.language)
-        choose = QPushButton("Nạp từ file…")
+        choose = QPushButton(ui_text(ui_value('author_dialogs.ReferenceDialog.__init__.QPushButton.1.0')))
         choose.setIcon(icon("folder"))
         choose.clicked.connect(self.import_source)
         row.addWidget(choose)
@@ -237,11 +238,11 @@ class ReferenceDialog(QDialog):
         self.tabs = QTabWidget()
         self.code = CodeEditor()
         self.code.apply_preferences(preferences)
-        self.code.setPlaceholderText("Dán hoặc nạp lời giải C++/Python đúng cho bài toán.")
+        self.code.setPlaceholderText(ui_text(ui_value('author_dialogs.ReferenceDialog.__init__.setPlaceholderText.1.0')))
         self.explanation = QPlainTextEdit()
-        self.explanation.setPlaceholderText("Giải thích lời giải (Markdown, không bắt buộc).")
-        self.tabs.addTab(self.code, "Mã nguồn")
-        self.tabs.addTab(self.explanation, "Giải thích")
+        self.explanation.setPlaceholderText(ui_text(ui_value('author_dialogs.ReferenceDialog.__init__.setPlaceholderText.2.0')))
+        self.tabs.addTab(ui_text(self.code), ui_text(ui_value('author_dialogs.ReferenceDialog.__init__.addTab.1.1')))
+        self.tabs.addTab(ui_text(self.explanation), ui_text(ui_value('author_dialogs.ReferenceDialog.__init__.addTab.2.1')))
         layout.addWidget(self.tabs, 1)
         self.message = NoticeLabel()
         layout.addWidget(self.message)
@@ -271,12 +272,12 @@ class ReferenceDialog(QDialog):
                 self.language.setCurrentIndex(self.language.findData("python" if Path(path).suffix.lower() == ".py" else "cpp"))
                 self.code.setPlainText(source)
             except (OSError, ValueError) as error:
-                self.message.setText(str(error))
+                self.message.setText(ui_caption(self.message, str(error)))
 
     def accept(self):
         self.save_active()
         if any(len(s["source"].encode("utf-8")) > 5 * 1024 * 1024 for s in self.pending.values()):
-            self.message.setText("Lời giải vượt 5 MiB.")
+            self.message.setText(ui_caption(self.message, ui_value('author_dialogs.ReferenceDialog.accept.setText.1.0')))
             return
         super().accept()
 
@@ -285,32 +286,32 @@ class TestDialog(QDialog):
     def __init__(self, test=None, parent=None, *, ready=None, embedded=False):
         super().__init__(parent, Qt.WindowType.Widget if embedded else Qt.WindowType.Dialog)
         self.embedded = embedded
-        self.setWindowTitle("Input / Output của test")
-        self.resize(800, 580)
+        self.setWindowTitle(ui_text(ui_value('author_dialogs.TestDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('author_dialogs.TestDialog.__init__.resize.1.0'), ui_value('author_dialogs.TestDialog.__init__.resize.1.1'))
         self.original = deepcopy(test) if test else None
         layout = QVBoxLayout(self)
         form = QFormLayout()
         self.identity = QLineEdit(test["id"] if test else "manual-" + uuid.uuid4().hex[:12])
         self.identity.setReadOnly(test is not None)
-        self.sample = QCheckBox("Dùng làm một trong 3 ví dụ cho học sinh")
+        self.sample = QCheckBox(ui_text(ui_value('author_dialogs.TestDialog.__init__.QCheckBox.1.0')))
         self.sample.setChecked(bool(test and test["visibility"] == "sample"))
-        form.addRow("ID test", self.identity)
-        form.addRow(self.sample)
+        form.addRow(ui_text(ui_value('author_dialogs.TestDialog.__init__.addRow.1.0')), ui_text(self.identity))
+        form.addRow(ui_text(self.sample))
         layout.addLayout(form)
         split = QSplitter()
         self.input = QPlainTextEdit()
-        self.input.setPlaceholderText("Input (có thể rỗng).")
+        self.input.setPlaceholderText(ui_text(ui_value('author_dialogs.TestDialog.__init__.setPlaceholderText.1.0')))
         self.output = QPlainTextEdit()
-        self.output.setPlaceholderText("Output (để trống và chưa xác nhận nếu cần chạy lời giải mẫu).")
+        self.output.setPlaceholderText(ui_text(ui_value('author_dialogs.TestDialog.__init__.setPlaceholderText.2.0')))
         for title, widget in [("Input", self.input), ("Output", self.output)]:
             host = QWidget(); column = QVBoxLayout(host)
-            column.addWidget(QLabel(title)); column.addWidget(widget)
-            widget.setFont(QFont("Consolas", 11))
+            column.addWidget(QLabel(ui_text(title))); column.addWidget(widget)
+            widget.setFont(QFont(ui_value('author_dialogs.TestDialog.__init__.QFont.1.0'), ui_value('author_dialogs.TestDialog.__init__.QFont.1.1')))
             split.addWidget(host)
         layout.addWidget(split, 1)
         self.input.setPlainText(test["input"] if test else "")
         self.output.setPlainText(test.get("answer", "") if test else "")
-        self.confirm = QCheckBox("Tôi đã kiểm tra đáp án thủ công (kể cả khi Output rỗng)")
+        self.confirm = QCheckBox(ui_text(ui_value('author_dialogs.TestDialog.__init__.QCheckBox.2.0')))
         self.initially_confirmed = bool(test and "answer" in test) if ready is None else ready
         self.confirm.setChecked(self.initially_confirmed)
         layout.addWidget(self.confirm)
@@ -352,7 +353,7 @@ class TestDialog(QDialog):
     def accept(self):
         value = self.values()
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value["id"]) or any(len(value.get(k, "").encode("utf-8")) > 1024 * 1024 for k in ("input", "answer")):
-            self.message.setText("ID không hợp lệ hoặc Input/Output vượt 1 MiB.")
+            self.message.setText(ui_caption(self.message, ui_value('author_dialogs.TestDialog.accept.setText.1.0')))
             return
         super().accept()
 
@@ -360,13 +361,13 @@ class TestDialog(QDialog):
 class SamplesDialog(QDialog):
     def __init__(self, draft, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Nhập tay 3 test mẫu cho học sinh")
-        self.resize(880, 650)
+        self.setWindowTitle(ui_text(ui_value('author_dialogs.SamplesDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('author_dialogs.SamplesDialog.__init__.resize.1.0'), ui_value('author_dialogs.SamplesDialog.__init__.resize.1.1'))
         self.updates = []
         layout = QVBoxLayout(self)
-        heading = QLabel("Test mẫu · giáo viên tự nhập"); heading.setObjectName("dialogHeading")
+        heading = QLabel(ui_text(ui_value('author_dialogs.SamplesDialog.__init__.QLabel.1.0'))); heading.setObjectName("dialogHeading")
         layout.addWidget(heading)
-        hint = QLabel("Nhập Input và Output cho tối đa 3 ví dụ. Xác nhận đáp án đã kiểm tra. Test sinh tự động sẽ nằm riêng trong bộ test chấm.")
+        hint = QLabel(ui_text(ui_value('author_dialogs.SamplesDialog.__init__.QLabel.2.0')))
         hint.setWordWrap(True); layout.addWidget(hint)
         tabs = QTabWidget(); layout.addWidget(tabs, 1)
         existing = [test for test in draft.tests if test["visibility"] == "sample"]
@@ -375,10 +376,10 @@ class SamplesDialog(QDialog):
             test = existing[index] if index < len(existing) else None
             form = TestDialog(test, self, ready=draft.ready(test) if test else False, embedded=True)
             form.layout().itemAt(0).layout().setRowVisible(form.identity, False)
-            form.sample.setText("Dùng ví dụ này cho học sinh")
+            form.sample.setText(ui_caption(form.sample, ui_value('author_dialogs.SamplesDialog.__init__.setText.1.0')))
             form.input.textChanged.connect(lambda f=form: f.sample.setChecked(True))
             form.output.textChanged.connect(lambda f=form: f.sample.setChecked(True))
-            tabs.addTab(form, f"Mẫu {index+1}")
+            tabs.addTab(ui_text(form), ui_text(f"Mẫu {index+1}"))
             self.forms.append(form)
         self.message = NoticeLabel(); layout.addWidget(self.message)
         dialog_buttons(self, layout)
@@ -390,7 +391,7 @@ class SamplesDialog(QDialog):
             ProblemDraft._check_tests(updates)
             self.updates = updates
         except ValueError as error:
-            self.message.setText(str(error)); return
+            self.message.setText(ui_caption(self.message, str(error))); return
         super().accept()
 
 
@@ -403,20 +404,20 @@ class GenerationDialog(QDialog):
 
     def __init__(self, settings, preferences, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Sinh test cho bài toán")
-        self.resize(980, min(820, self.screen().availableGeometry().height() - 70))
+        self.setWindowTitle(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('author_dialogs.GenerationDialog.__init__.resize.1.0'), min(820, self.screen().availableGeometry().height() - 70))
         self.settings = deepcopy(settings)
         self.fields = deepcopy(settings["nocode"]["fields"])
         self.busy = False
         self.close_when_done = False
         self.preview_key = None
         layout = QVBoxLayout(self)
-        title = QLabel("Thiết kế bộ test")
+        title = QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.1.0')))
         title.setObjectName("dialogHeading")
         layout.addWidget(title)
         introduction = QHBoxLayout()
-        introduction.addWidget(QLabel("Input hợp lệ → lời giải mẫu tạo Output → lưu cả lô vào bản soạn."), 1)
-        self.reference_button = QPushButton("Lời giải mẫu…")
+        introduction.addWidget(QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.6.0'))), 1)
+        self.reference_button = QPushButton(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QPushButton.1.0')))
         self.reference_button.setIcon(icon("code"))
         self.reference_button.clicked.connect(self.reference_requested)
         introduction.addWidget(self.reference_button)
@@ -428,7 +429,7 @@ class GenerationDialog(QDialog):
         self.pages = QStackedWidget()
         self.step_buttons = []
         for index, label in enumerate(("1. Cấu trúc Input", "2. Nhóm tình huống", "3. Xem trước")):
-            button = QPushButton(label)
+            button = QPushButton(ui_text(label))
             button.setObjectName("authorStep")
             button.setCheckable(True)
             button.clicked.connect(lambda _=False, i=index: self.set_step(i))
@@ -443,31 +444,31 @@ class GenerationDialog(QDialog):
                            ("Chuỗi có độ dài n", "string"), ("Ma trận r × c", "matrix")]:
             self.preset.addItem(label, key)
         row.addWidget(self.preset, 1)
-        apply = QPushButton("Dùng cấu trúc này")
+        apply = QPushButton(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QPushButton.2.0')))
         apply.clicked.connect(self.apply_preset)
         row.addWidget(apply); structure_layout.addLayout(row)
         self.field_list = QListWidget()
         structure_layout.addWidget(self.field_list, 1)
         row = QHBoxLayout()
         for label, callback in [("Thêm trường…", self.add_field), ("Sửa trường…", self.edit_field), ("Xóa trường", self.remove_field)]:
-            button = QPushButton(label); button.clicked.connect(callback); row.addWidget(button)
+            button = QPushButton(ui_text(label)); button.clicked.connect(callback); row.addWidget(button)
         structure_layout.addLayout(row)
-        note = QLabel("Mỗi trường tạo một dòng. Có thể ghép các số nguyên cùng dòng; độ dài dãy/chuỗi/ma trận tham chiếu biến đã khai báo trước.")
+        note = QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.2.0')))
         note.setWordWrap(True); structure_layout.addWidget(note)
         self.pages.addWidget(structure)
         scenarios = QWidget(); scenario_layout = QVBoxLayout(scenarios)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Tổng test mới"))
+        row.addWidget(QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.7.0'))))
         self.total_count = QSpinBox(); self.total_count.setRange(1, 500)
         old_total = sum(g["count"] for g in settings["nocode"].get("groups", default_groups()))
         self.total_count.setValue(settings["nocode"].get("total_count", old_total or 10))
-        self.total_count.setToolTip("Không bao gồm 3 test mẫu đã nhập. Phần còn lại sau các nhóm tình huống sẽ tự sinh random.")
+        self.total_count.setToolTip(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.setToolTip.1.0')))
         row.addWidget(self.total_count)
-        row.addWidget(QLabel("Seed tái lập"))
+        row.addWidget(QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.8.0'))))
         self.seed = QLineEdit(str(settings["nocode"].get("seed", 2027)))
-        self.seed.setToolTip("Cùng cấu hình và seed sẽ sinh lại cùng Input.")
+        self.seed.setToolTip(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.setToolTip.2.0')))
         row.addWidget(self.seed); scenario_layout.addLayout(row)
-        row = QHBoxLayout(); row.addWidget(QLabel("Phân bố random"))
+        row = QHBoxLayout(); row.addWidget(QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.9.0'))))
         self.distribution = QComboBox()
         for title, key in [("Đều trong toàn miền", "uniform"), ("Thiên về hai biên", "boundary"),
                            ("Gần 0 / cận gần 0", "near_zero"), ("Tập trung quanh một cụm", "clustered")]:
@@ -475,20 +476,20 @@ class GenerationDialog(QDialog):
         self.distribution.setCurrentIndex(max(0, self.distribution.findData(settings["nocode"].get("distribution", "uniform"))))
         row.addWidget(self.distribution, 1); scenario_layout.addLayout(row)
         row = QHBoxLayout()
-        self.pattern_search = QLineEdit(); self.pattern_search.setPlaceholderText("Tìm tình huống: chẵn, đối xứng, gần tăng…")
+        self.pattern_search = QLineEdit(); self.pattern_search.setPlaceholderText(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.setPlaceholderText.1.0')))
         self.category = QComboBox()
         for title, key in [("Tất cả tình huống", "all"), ("Biên giá trị", "boundary"),
                            ("Tính chất số", "numeric"), ("Cấu trúc dãy / chuỗi", "structure")]:
             self.category.addItem(title, key)
         row.addWidget(self.pattern_search, 1); row.addWidget(self.category); scenario_layout.addLayout(row)
         self.groups = QTableWidget(len(PATTERNS), 4)
-        self.groups.setHorizontalHeaderLabels(["Dùng", "Tình huống", "Số test", "Kích thước"])
+        self.groups.setHorizontalHeaderLabels(ui_value('author_dialogs.GenerationDialog.__init__.setHorizontalHeaderLabels.1.0'))
         self.groups.verticalHeader().hide()
         self.groups.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         for col in (0, 2, 3):
             self.groups.horizontalHeader().setSectionResizeMode(col, QHeaderView.ResizeMode.ResizeToContents)
         self.groups.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Fixed)
-        self.groups.setColumnWidth(3, 190)
+        self.groups.setColumnWidth(ui_value('author_dialogs.GenerationDialog.__init__.setColumnWidth.1.0'), ui_value('author_dialogs.GenerationDialog.__init__.setColumnWidth.1.1'))
         self.group_controls = []
         existing = {g["pattern"]: g for g in settings["nocode"].get("groups", default_groups())}
         for index, (key, label, hint) in enumerate(PATTERNS):
@@ -497,22 +498,22 @@ class GenerationDialog(QDialog):
             check.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable)
             check.setCheckState(Qt.CheckState.Checked if config else Qt.CheckState.Unchecked)
             self.groups.setItem(index, 0, check)
-            item = QTableWidgetItem(label); item.setToolTip(hint)
+            item = QTableWidgetItem(label); item.setToolTip(ui_text(hint))
             item.setFlags(Qt.ItemFlag.ItemIsEnabled)
             self.groups.setItem(index, 1, item)
-            count = QSpinBox(); count.setRange(1, 500); count.setValue(config["count"] if config else 1); count.setFixedWidth(92)
+            count = QSpinBox(); count.setRange(1, 500); count.setValue(config["count"] if config else 1); count.setFixedWidth(ui_value('author_dialogs.GenerationDialog.__init__.setFixedWidth.1.0'))
             if key == "random":
                 check.setFlags(Qt.ItemFlag.ItemIsEnabled)
                 count.setRange(0, 500); count.setReadOnly(True)
-                item.setText("Random · tự lấp phần còn lại")
-                item.setToolTip("Tổng test mới trừ số test của các nhóm đã chọn. Không cần nhập số random riêng.")
+                item.setText(ui_caption(item, ui_value('author_dialogs.GenerationDialog.__init__.setText.1.0')))
+                item.setToolTip(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.setToolTip.4.0')))
             sizes = QComboBox()
-            sizes.setMinimumWidth(170)
+            sizes.setMinimumWidth(ui_value('author_dialogs.GenerationDialog.__init__.setMinimumWidth.1.0'))
             for text, value in [("Theo nhóm biên", "auto"), ("Nhỏ nhất", "min"), ("Lớn nhất", "max"), ("Ngẫu nhiên", "random")]:
                 sizes.addItem(text, value)
             sizes.setCurrentIndex(max(0, sizes.findData(config.get("size_mode", "auto") if config else "auto")))
             self.groups.setCellWidget(index, 2, count); self.groups.setCellWidget(index, 3, sizes)
-            self.groups.setRowHeight(index, 43)
+            self.groups.setRowHeight(index, ui_value('author_dialogs.GenerationDialog.__init__.setRowHeight.1.1'))
             self.group_controls.append((key, config.get("id", key) if config else key, check, count, sizes))
         scenario_layout.addWidget(self.groups, 1)
         self.group_summary = QLabel()
@@ -525,58 +526,58 @@ class GenerationDialog(QDialog):
         self.update_group_summary()
         self.pattern_search.textChanged.connect(self.filter_patterns)
         self.category.currentIndexChanged.connect(self.filter_patterns)
-        note = QLabel("Chọn số test cho các tình huống cần kiểm tra; phần còn lại tự random. Kích thước lớn nhất dùng để stress test. Nhóm không phù hợp miền/unique sẽ được báo trước khi sinh.")
+        note = QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.4.0')))
         note.setWordWrap(True); scenario_layout.addWidget(note)
         self.pages.addWidget(scenarios)
         preview = QWidget(); preview_layout = QVBoxLayout(preview)
         self.preview_tabs = QTabWidget()
-        preview_layout.addWidget(QLabel("Xem trước 3 Input đầu bằng cùng engine và seed sẽ dùng khi tạo bộ test."))
+        preview_layout.addWidget(QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.10.0'))))
         preview_layout.addWidget(self.preview_tabs, 1)
         self.pages.addWidget(preview)
-        self.modes.addTab(nocode, "NoCode · chọn cấu trúc và tình huống")
+        self.modes.addTab(ui_text(nocode), ui_text(ui_value('author_dialogs.GenerationDialog.__init__.addTab.1.1')))
         file_page = QWidget(); file_layout = QVBoxLayout(file_page)
         file_form = QFormLayout()
         self.file_path = QLineEdit(settings["file"].get("path", ""))
         self.file_path.setReadOnly(True)
         file_row = QHBoxLayout(); file_row.addWidget(self.file_path, 1)
-        choose = QPushButton("Chọn file…"); choose.clicked.connect(self.choose_generator); file_row.addWidget(choose)
-        file_form.addRow("File sinh C++/Python", file_row)
+        choose = QPushButton(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QPushButton.3.0'))); choose.clicked.connect(self.choose_generator); file_row.addWidget(choose)
+        file_form.addRow(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.addRow.1.0')), ui_text(file_row))
         self.file_mode = QComboBox()
         self.file_mode.addItem("Mỗi lần chạy: stdout là một Input", "stdout")
         self.file_mode.addItem("Chạy một lần: tạo các file .in/.inp và .out/.ans", "folder")
         self.file_mode.setCurrentIndex(max(0, self.file_mode.findData(settings["file"].get("file_mode", "stdout"))))
-        file_form.addRow("Cách nhận test", self.file_mode)
+        file_form.addRow(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.addRow.2.0')), ui_text(self.file_mode))
         self.file_count = QSpinBox(); self.file_count.setRange(1, 500); self.file_count.setValue(settings["file"].get("count", 10))
-        file_form.addRow("Số test / trần số file Input", self.file_count)
+        file_form.addRow(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.addRow.3.0')), ui_text(self.file_count))
         self.file_seed = QLineEdit(str(settings["file"].get("seed", 2027)))
-        file_form.addRow("Seed", self.file_seed)
+        file_form.addRow(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.addRow.4.0')), ui_text(self.file_seed))
         file_layout.addLayout(file_form)
-        hint = QLabel("File nhận argv: seed, index (1-based; index 0 khi sinh cả thư mục). Có MAGIDE_SEED, MAGIDE_INDEX, MAGIDE_OUTPUT_DIR. Chỉ chạy bản mã hiển thị dưới đây; thiếu Output sẽ dùng lời giải mẫu.")
+        hint = QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.5.0')))
         hint.setWordWrap(True); file_layout.addWidget(hint)
         self.file_code = CodeEditor(); self.file_code.apply_preferences(preferences); self.file_code.setReadOnly(True)
         self.file_code.set_language(settings["file"].get("language", "python"))
         self.file_code.setPlainText(settings["file"].get("source", ""))
         file_layout.addWidget(self.file_code, 1)
-        self.modes.addTab(file_page, "Dùng file sinh")
+        self.modes.addTab(ui_text(file_page), ui_text(ui_value('author_dialogs.GenerationDialog.__init__.addTab.2.1')))
         row = QHBoxLayout()
-        row.addWidget(QLabel("Giới hạn mỗi lần chạy file/lời giải"))
+        row.addWidget(QLabel(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QLabel.11.0'))))
         self.timeout = QSpinBox(); self.timeout.setRange(1, 60); self.timeout.setValue(settings.get("wall_ms", 3000) // 1000); self.timeout.setSuffix(" giây")
         row.addWidget(self.timeout); row.addStretch(); layout.addLayout(row)
         self.message = NoticeLabel(); layout.addWidget(self.message)
         self.progress = QProgressBar(); self.progress.setRange(0, 1); self.progress.setValue(0); layout.addWidget(self.progress)
         row = QHBoxLayout()
-        self.preview_button = QPushButton("Xem trước 3 Input")
+        self.preview_button = QPushButton(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QPushButton.4.0')))
         self.preview_button.clicked.connect(self.request_preview)
         row.addWidget(self.preview_button)
-        self.create_button = QPushButton("Tạo và lưu test")
+        self.create_button = QPushButton(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QPushButton.5.0')))
         self.create_button.setObjectName("primaryButton")
         self.create_button.clicked.connect(self.request_create)
         row.addWidget(self.create_button)
-        self.stop_button = QPushButton("Dừng sinh")
+        self.stop_button = QPushButton(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QPushButton.6.0')))
         self.stop_button.clicked.connect(self.cancel_requested)
         self.stop_button.setEnabled(False); row.addWidget(self.stop_button)
         row.addStretch()
-        close = QPushButton("Đóng"); close.clicked.connect(self.reject); row.addWidget(close)
+        close = QPushButton(ui_text(ui_value('author_dialogs.GenerationDialog.__init__.QPushButton.7.0'))); close.clicked.connect(self.reject); row.addWidget(close)
         layout.addLayout(row)
         self.modes.currentChanged.connect(self.mode_changed)
         self.refresh_fields(); self.set_step(0); self.mode_changed()
@@ -598,8 +599,8 @@ class GenerationDialog(QDialog):
             _, _, check, count, _ = next(group for group in self.group_controls if group[0] == "random")
             count.setValue(remaining)
             check.setCheckState(Qt.CheckState.Checked if remaining else Qt.CheckState.Unchecked)
-            self.group_summary.setText(f"{fixed} test tình huống + {remaining} random = {fixed+remaining}/{self.total_count.value()} test mới" +
-                                       (" · nhóm đã chọn vượt tổng; tăng tổng hoặc giảm nhóm" if fixed > self.total_count.value() else " · test mẫu nhập riêng"))
+            self.group_summary.setText(ui_caption(self.group_summary, f"{fixed} test tình huống + {remaining} random = {fixed+remaining}/{self.total_count.value()} test mới" +
+                                       (" · nhóm đã chọn vượt tổng; tăng tổng hoặc giảm nhóm" if fixed > self.total_count.value() else " · test mẫu nhập riêng")))
         finally:
             self._updating_groups = False
 
@@ -630,7 +631,7 @@ class GenerationDialog(QDialog):
 
     def add_field(self):
         if len(self.fields) >= 32:
-            self.message.setText("Tối đa 32 trường."); return
+            self.message.setText(ui_caption(self.message, ui_value('author_dialogs.GenerationDialog.add_field.setText.1.0'))); return
         dialog = FieldDialog(self.fields, parent=self)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.fields.append(dialog.values()); self.refresh_fields(); self.preview_key = None
@@ -648,7 +649,7 @@ class GenerationDialog(QDialog):
         if index >= 0:
             name = self.fields[index]["name"]
             if any(f.get(key) == name for f in self.fields[index+1:] for key in ("length", "rows", "cols")):
-                self.message.setText("Trường khác đang dùng kích thước này; đổi tham chiếu trước khi xóa."); return
+                self.message.setText(ui_caption(self.message, ui_value('author_dialogs.GenerationDialog.remove_field.setText.1.0'))); return
             self.fields.pop(index); self.refresh_fields(); self.preview_key = None
 
     @staticmethod
@@ -691,12 +692,12 @@ class GenerationDialog(QDialog):
         if path:
             try:
                 source = load_source(path)
-                self.file_path.setText(path)
+                self.file_path.setText(ui_caption(self.file_path, path))
                 self.file_code.set_language("python" if Path(path).suffix.lower() == ".py" else "cpp")
                 self.file_code.setPlainText(source)
                 self.settings["file"]["name"] = Path(path).name
             except (OSError, ValueError) as error:
-                self.message.setText(str(error))
+                self.message.setText(ui_caption(self.message, str(error)))
 
     def mode_changed(self):
         self.preview_button.setVisible(self.modes.currentIndex() == 0)
@@ -709,7 +710,7 @@ class GenerationDialog(QDialog):
             self.settings_saved.emit(self.settings_snapshot())
             self.requested.emit(dict(mode="preview", config=config, wall_ms=self.timeout.value()*1000))
         except ValueError as error:
-            self.message.setText(str(error))
+            self.message.setText(ui_caption(self.message, str(error)))
 
     def request_create(self):
         try:
@@ -717,7 +718,7 @@ class GenerationDialog(QDialog):
             if self.modes.currentIndex() == 0:
                 config = settings["nocode"]
                 if self.preview_key != json.dumps(config, sort_keys=True):
-                    self.message.setText("Xem trước 3 Input bằng cấu hình hiện tại trước khi tạo hàng loạt.")
+                    self.message.setText(ui_caption(self.message, ui_value('author_dialogs.GenerationDialog.request_create.setText.2.0')))
                     self.request_preview(); return
                 request = dict(mode="nocode", config=config)
             else:
@@ -730,7 +731,7 @@ class GenerationDialog(QDialog):
             self.settings_saved.emit(settings)
             self.requested.emit(request)
         except ValueError as error:
-            self.message.setText(str(error))
+            self.message.setText(ui_caption(self.message, str(error)))
 
     def set_busy(self, busy):
         self.busy = busy
@@ -741,7 +742,7 @@ class GenerationDialog(QDialog):
         self.stop_button.setEnabled(busy)
         self.timeout.setEnabled(not busy)
         if busy:
-            self.message.setText("Đang xử lý; có thể Dừng sinh. Bộ test cũ chưa thay đổi.")
+            self.message.setText(ui_caption(self.message, ui_value('author_dialogs.GenerationDialog.set_busy.setText.1.0')))
             self.progress.setRange(0, 0)
 
     def job_event(self, event, result):
@@ -750,26 +751,26 @@ class GenerationDialog(QDialog):
             if total:
                 self.progress.setRange(0, total); self.progress.setValue(result.get("completed", 0))
             phase = result.get("phase")
-            self.message.setText("Đang biên dịch " + result.get("label", "") if phase == "compile" else
-                                 f"{'Sinh Input' if phase == 'generate' else 'Tạo Output'} · {result.get('completed', 0)}/{total or '?'}")
+            self.message.setText(ui_caption(self.message, "Đang biên dịch " + result.get("label", "") if phase == "compile" else
+                                 f"{'Sinh Input' if phase == 'generate' else 'Tạo Output'} · {result.get('completed', 0)}/{total or '?'}"))
         elif event == "finished":
             self.set_busy(False)
             self.progress.setRange(0, 1); self.progress.setValue(1 if result.get("status") == "ok" else 0)
             if result.get("status") == "ok" and result.get("mode") == "preview":
                 self.preview_tabs.clear()
                 for preview in result["previews"]:
-                    text = QPlainTextEdit(); text.setReadOnly(True); text.setFont(QFont("Consolas", 11))
+                    text = QPlainTextEdit(); text.setReadOnly(True); text.setFont(QFont(ui_value('author_dialogs.GenerationDialog.job_event.QFont.1.0'), ui_value('author_dialogs.GenerationDialog.job_event.QFont.1.1')))
                     suffix = f"\n\n[Preview thu gọn; Input đầy đủ {preview['bytes']} byte]" if preview["bytes"] > 4096 else ""
                     text.setPlainText(preview["input"] + suffix)
-                    self.preview_tabs.addTab(text, preview["id"])
+                    self.preview_tabs.addTab(ui_text(text), ui_text(preview["id"]))
                 self.preview_key = json.dumps(self.config(), sort_keys=True)
                 self.set_step(2)
-                self.message.setText(f"Cấu hình hợp lệ · sẽ tạo {result['count']} test. Bấm Tạo và lưu test khi đã kiểm tra Input.")
+                self.message.setText(ui_caption(self.message, f"Cấu hình hợp lệ · sẽ tạo {result['count']} test. Bấm Tạo và lưu test khi đã kiểm tra Input."))
             elif result.get("status") == "ok":
-                self.message.setText(f"Đã tạo và lưu {result.get('count', 0)} test vào bản soạn.")
+                self.message.setText(ui_caption(self.message, f"Đã tạo và lưu {result.get('count', 0)} test vào bản soạn."))
                 self.accept()
             else:
-                self.message.setText(result.get("message", "Không tạo được test.") + ("\n" + result["diagnostic"] if result.get("diagnostic") else ""))
+                self.message.setText(ui_caption(self.message, result.get("message", "Không tạo được test.") + ("\n" + result["diagnostic"] if result.get("diagnostic") else "")))
             if self.close_when_done:
                 self.reject()
 

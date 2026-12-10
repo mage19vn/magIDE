@@ -1,4 +1,5 @@
 """Optional form-based composition of repeated input blocks and dependent records."""
+from .ui_config import ui_caption, ui_text, ui_value
 from copy import deepcopy
 import re
 
@@ -46,15 +47,15 @@ class NodeDialog(QDialog):
         self.available = available
         self.only_integer = only_integer
         node = original or scalar("x", 0, 100)
-        self.setWindowTitle("Mô tả biến sinh")
-        self.resize(650, 720)
+        self.setWindowTitle(ui_text(ui_value('recipe_editor.NodeDialog.__init__.setWindowTitle.1.0')))
+        self.resize(ui_value('recipe_editor.NodeDialog.__init__.resize.1.0'), ui_value('recipe_editor.NodeDialog.__init__.resize.1.1'))
         layout = QVBoxLayout(self)
-        title = QLabel("Biến này sinh dữ liệu gì?"); title.setObjectName("dialogHeading"); layout.addWidget(title)
+        title = QLabel(ui_text(ui_value('recipe_editor.NodeDialog.__init__.QLabel.1.0'))); title.setObjectName("dialogHeading"); layout.addWidget(title)
         scroll=QScrollArea();scroll.setWidgetResizable(True)
-        host=QWidget();self.form=QFormLayout(host);self.form.setVerticalSpacing(12);scroll.setWidget(host);layout.addWidget(scroll,1)
+        host=QWidget();self.form=QFormLayout(host);self.form.setVerticalSpacing(ui_value('recipe_editor.NodeDialog.__init__.setVerticalSpacing.1.0'));scroll.setWidget(host);layout.addWidget(scroll,1)
         self.name = QLineEdit(node["name"])
         self.meaning = QLineEdit(node.get("description", "")); self.meaning.setMaxLength(160)
-        self.meaning.setPlaceholderText("Ví dụ: số học sinh, điểm số, danh sách cạnh…")
+        self.meaning.setPlaceholderText(ui_text(ui_value('recipe_editor.NodeDialog.__init__.setPlaceholderText.1.0')))
         self.kind = QComboBox()
         for key, label in TYPES:
             if not only_integer or key == "int": self.kind.addItem(label, key)
@@ -70,7 +71,7 @@ class NodeDialog(QDialog):
         self.vertices = QLineEdit(str(formulas.get("vertices", node.get("vertices", "n")))); self.edges = QLineEdit(str(formulas.get("edges", node.get("edges", "m"))))
         self.count = QLineEdit(str(formulas.get("count", node.get("count", "t" if node["type"] == "repeat" else "q"))))
         self.start = QLineEdit(str(formulas.get("start", node.get("start", 1))))
-        self.unique = QCheckBox("Không trùng phần tử"); self.unique.setChecked(node.get("unique", False))
+        self.unique = QCheckBox(ui_text(ui_value('recipe_editor.NodeDialog.__init__.QCheckBox.1.0'))); self.unique.setChecked(node.get("unique", False))
         self.placement = QComboBox()
         self.placement.addItem("Bắt đầu dòng mới", False)
         self.placement.addItem("Nối vào cuối dòng trước (cách bằng dấu cách)", True)
@@ -81,10 +82,10 @@ class NodeDialog(QDialog):
         self.role = QComboBox()
         self.role.addItem("Giá trị dữ liệu", "value"); self.role.addItem("Kích thước / số lượng", "size")
         self.role.setCurrentIndex(int(node.get("role") == "size"))
-        self.weighted = QCheckBox("Có trọng số"); self.weighted.setChecked("weight" in node)
-        self.directed = QCheckBox("Có hướng"); self.directed.setChecked(node.get("directed", False))
-        self.connected = QCheckBox("Liên thông (yếu nếu có hướng)"); self.connected.setChecked(node.get("connected", False))
-        self.dag = QCheckBox("Không có chu trình (DAG)"); self.dag.setChecked(node.get("dag", False))
+        self.weighted = QCheckBox(ui_text(ui_value('recipe_editor.NodeDialog.__init__.QCheckBox.2.0'))); self.weighted.setChecked("weight" in node)
+        self.directed = QCheckBox(ui_text(ui_value('recipe_editor.NodeDialog.__init__.QCheckBox.3.0'))); self.directed.setChecked(node.get("directed", False))
+        self.connected = QCheckBox(ui_text(ui_value('recipe_editor.NodeDialog.__init__.QCheckBox.4.0'))); self.connected.setChecked(node.get("connected", False))
+        self.dag = QCheckBox(ui_text(ui_value('recipe_editor.NodeDialog.__init__.QCheckBox.5.0'))); self.dag.setChecked(node.get("dag", False))
         self.order = QComboBox()
         for label, key in [("Bất kỳ", "any"), ("Tăng", "ascending"), ("Giảm", "descending")]: self.order.addItem(label, key)
         self.order.setCurrentIndex(max(0, self.order.findData(node.get("order", "any"))))
@@ -92,19 +93,19 @@ class NodeDialog(QDialog):
                             alphabet=self.alphabet, vertices=self.vertices, edges=self.edges, count=self.count, start=self.start,
                             unique=self.unique, placement=self.placement, role=self.role, weighted=self.weighted, directed=self.directed,
                             connected=self.connected, dag=self.dag, order=self.order)
-        self.form.addRow("Tên biến", self.name); self.form.addRow("Ý nghĩa (tùy chọn)", self.meaning); self.form.addRow("Sinh dạng", self.kind)
+        self.form.addRow(ui_text(ui_value('recipe_editor.NodeDialog.__init__.addRow.1.0')), ui_text(self.name)); self.form.addRow(ui_text(ui_value('recipe_editor.NodeDialog.__init__.addRow.2.0')), ui_text(self.meaning)); self.form.addRow(ui_text(ui_value('recipe_editor.NodeDialog.__init__.addRow.3.0')), ui_text(self.kind))
         titles = dict(minimum="Giá trị nhỏ nhất", maximum="Giá trị lớn nhất", length="Độ dài", rows="Hàng", cols="Cột",
                       alphabet="Ký tự cho phép", vertices="Số đỉnh", edges="Số cạnh", count="Số lần / số dòng", start="Giá trị bắt đầu", placement="Vị trí trong Input", role="Vai trò", order="Thứ tự phần tử")
-        for key, widget in self.widgets.items(): self.form.addRow(titles.get(key, ""), widget)
+        for key, widget in self.widgets.items(): self.form.addRow(ui_text(titles.get(key, "")), ui_text(widget))
         self.reference_hint = QLabel(); self.reference_hint.setWordWrap(True)
         if available is None:
-            self.reference_hint.setText("Độ dài / cận có thể dùng biến đã khai báo trước. Ví dụ: n, n-1, min(n,100).")
+            self.reference_hint.setText(ui_caption(self.reference_hint, ui_value('recipe_editor.NodeDialog.__init__.setText.1.0')))
         else:
-            self.reference_hint.setText("Có thể dùng: " + (" · ".join(f"{name} ({description(f)})" for name, f in available.items()) or "chưa có biến trước; nhập số cố định.") )
-        self.form.addRow(self.reference_hint)
+            self.reference_hint.setText(ui_caption(self.reference_hint, "Có thể dùng: " + (" · ".join(f"{name} ({description(f)})" for name, f in available.items()) or "chưa có biến trước; nhập số cố định.")) )
+        self.form.addRow(ui_text(self.reference_hint))
         for widget in (self.minimum, self.maximum, self.length, self.rows, self.cols, self.vertices, self.edges, self.count):
-            widget.setPlaceholderText("Ví dụ: 2^64-1, 10^5, n^2")
-            widget.setToolTip(HELP + " Có thể dùng biến trước.")
+            widget.setPlaceholderText(ui_text(ui_value('recipe_editor.NodeDialog.__init__.setPlaceholderText.2.0')))
+            widget.setToolTip(ui_text(HELP + " Có thể dùng biến trước."))
             if available:
                 widget.setCompleter(QCompleter(list(available), widget))
         self.summary = QLabel(); self.summary.setWordWrap(True); self.summary.setTextFormat(Qt.TextFormat.PlainText)
@@ -133,7 +134,7 @@ class NodeDialog(QDialog):
         try:
             value = self.values()
             meaning = (self.meaning.text().strip() + ": ") if self.meaning.text().strip() else ""
-            self.summary.setText(meaning + value["name"] + " — " + description(value))
+            self.summary.setText(ui_caption(self.summary, meaning + value["name"] + " — " + description(value)))
             kind = value["type"]
             if self.only_integer:
                 example = "Biến này là một cột; mỗi dòng sinh lại giá trị. Cận có thể dùng các cột bên trái."
@@ -144,9 +145,9 @@ class NodeDialog(QDialog):
                 example = "Khuôn Input:\n" + layout_text([value])
                 if kind == "repeat": example += "\nCác biến con được sinh mới trong mỗi lần lặp."
                 if kind == "records": example += "\nMỗi dòng chọn một loại; các cột cách nhau bằng dấu cách."
-            self.example.setText(example)
+            self.example.setText(ui_caption(self.example, example))
         except ValueError as error:
-            self.summary.setText(str(error)); self.example.clear()
+            self.summary.setText(ui_caption(self.summary, str(error))); self.example.clear()
 
     def values(self):
         name, kind = self.name.text().strip(), self.kind.currentData()
@@ -192,7 +193,7 @@ class NodeDialog(QDialog):
                 if shallow["type"] == "repeat": shallow["fields"] = []
                 if shallow["type"] == "records": shallow["variants"] = []
                 check_references([shallow], self.available)
-        except ValueError as error: self.message.setText(str(error)); return
+        except ValueError as error: self.message.setText(ui_caption(self.message, str(error))); return
         super().accept()
 
 
@@ -200,46 +201,46 @@ class RecipeDialog(QDialog):
     def __init__(self, fields, budgets, parent=None):
         super().__init__(parent)
         self.fields = deepcopy(fields); self.budgets = deepcopy(budgets);self.template_dirty=False
-        self.setWindowTitle("Biến & bố cục Input"); self.resize(1000, 720)
+        self.setWindowTitle(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.setWindowTitle.1.0'))); self.resize(ui_value('recipe_editor.RecipeDialog.__init__.resize.1.0'), ui_value('recipe_editor.RecipeDialog.__init__.resize.1.1'))
         layout = QVBoxLayout(self)
-        title = QLabel("Khai báo biến → sắp vào Input"); title.setObjectName("dialogHeading"); layout.addWidget(title)
-        hint = QLabel("Mỗi biến sinh theo quy tắc riêng. Thứ tự bên trái là thứ tự sinh; khuôn bên phải cho biết các biến nằm trên dòng nào.")
+        title = QLabel(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QLabel.1.0'))); title.setObjectName("dialogHeading"); layout.addWidget(title)
+        hint = QLabel(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QLabel.2.0')))
         hint.setWordWrap(True); layout.addWidget(hint)
         row = QHBoxLayout()
-        self.add_button = QPushButton("Thêm biến…"); self.add_button.clicked.connect(self.add); row.addWidget(self.add_button)
-        root_add = QPushButton("Thêm cuối Input…"); root_add.clicked.connect(lambda: self.add(at_end=True)); row.addWidget(root_add)
+        self.add_button = QPushButton(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QPushButton.1.0'))); self.add_button.clicked.connect(self.add); row.addWidget(self.add_button)
+        root_add = QPushButton(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QPushButton.2.0'))); root_add.clicked.connect(lambda: self.add(at_end=True)); row.addWidget(root_add)
         for title, callback in [("Sửa…", self.edit), ("Xóa", self.remove), ("↑", lambda:self.move(-1)), ("↓", lambda:self.move(1))]:
-            button = QPushButton(title); button.clicked.connect(callback); row.addWidget(button)
+            button = QPushButton(ui_text(title)); button.clicked.connect(callback); row.addWidget(button)
         row.addStretch()
         layout.addLayout(row)
         self.destination = QLabel(); self.destination.setWordWrap(True); layout.addWidget(self.destination)
         splitter = QSplitter(Qt.Orientation.Horizontal); layout.addWidget(splitter, 1)
-        self.tree = QTreeWidget(); self.tree.setHeaderLabels(["Biến / khối", "Quy tắc sinh"])
-        self.tree.setColumnWidth(0, 165)
+        self.tree = QTreeWidget(); self.tree.setHeaderLabels(ui_value('recipe_editor.RecipeDialog.__init__.setHeaderLabels.1.0'))
+        self.tree.setColumnWidth(ui_value('recipe_editor.RecipeDialog.__init__.setColumnWidth.1.0'), ui_value('recipe_editor.RecipeDialog.__init__.setColumnWidth.1.1'))
         self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.tree.itemDoubleClicked.connect(lambda *_:self.edit()); splitter.addWidget(self.tree)
-        right = QWidget(); right_layout = QVBoxLayout(right); right_layout.setContentsMargins(12, 0, 0, 0)
-        right_layout.addWidget(QLabel("Khuôn Input · tự viết tên biến và xuống dòng"))
+        right = QWidget(); right_layout = QVBoxLayout(right); right_layout.setContentsMargins(ui_value('recipe_editor.RecipeDialog.__init__.setContentsMargins.1.0'), ui_value('recipe_editor.RecipeDialog.__init__.setContentsMargins.1.1'), ui_value('recipe_editor.RecipeDialog.__init__.setContentsMargins.1.2'), ui_value('recipe_editor.RecipeDialog.__init__.setContentsMargins.1.3'))
+        right_layout.addWidget(QLabel(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QLabel.7.0'))))
         self.layout_view = QPlainTextEdit()
         self.layout_view.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         right_layout.addWidget(self.layout_view, 1)
         self.layout_view.textChanged.connect(self.template_edited)
-        apply_layout=QPushButton("Áp dụng khuôn vừa viết");apply_layout.clicked.connect(self.apply_template);right_layout.addWidget(apply_layout)
-        template_hint=QLabel("Ví dụ: n m rồi xuống dòng a. Khối lặp viết cases: rồi thụt lề biến con.");template_hint.setWordWrap(True);right_layout.addWidget(template_hint)
+        apply_layout=QPushButton(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QPushButton.3.0')));apply_layout.clicked.connect(self.apply_template);right_layout.addWidget(apply_layout)
+        template_hint=QLabel(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QLabel.4.0')));template_hint.setWordWrap(True);right_layout.addWidget(template_hint)
         self.selected_description = QLabel(); self.selected_description.setWordWrap(True)
         self.selected_description.setTextFormat(Qt.TextFormat.PlainText); right_layout.addWidget(self.selected_description)
         self.line_mode = QComboBox(); self.line_mode.addItem("Bắt đầu dòng mới", False); self.line_mode.addItem("Cùng dòng trước", True)
         self.line_mode.currentIndexChanged.connect(self.set_line_mode); right_layout.addWidget(self.line_mode)
-        self.variant_button = QPushButton("Thêm loại dòng truy vấn…"); self.variant_button.clicked.connect(self.add_variant)
+        self.variant_button = QPushButton(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QPushButton.4.0'))); self.variant_button.clicked.connect(self.add_variant)
         right_layout.addWidget(self.variant_button)
-        splitter.addWidget(right); splitter.setSizes([520, 400]); splitter.setChildrenCollapsible(False)
+        splitter.addWidget(right); splitter.setSizes(ui_value('recipe_editor.RecipeDialog.__init__.setSizes.1.0')); splitter.setChildrenCollapsible(False)
         self.tree.currentItemChanged.connect(self.selection_changed)
-        row = QHBoxLayout(); row.addWidget(QLabel("Tổng qua mọi case"))
+        row = QHBoxLayout(); row.addWidget(QLabel(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QLabel.8.0'))))
         self.budget_name = QComboBox(); self.budget_name.setEditable(True)
         self.budget_limit = MathInput(0,1000000,100000)
         row.addWidget(self.budget_name); row.addWidget(self.budget_limit)
-        set_budget=QPushButton("Đặt ngân sách"); set_budget.clicked.connect(self.set_budget); row.addWidget(set_budget)
-        clear_budget=QPushButton("Bỏ ngân sách"); clear_budget.clicked.connect(self.clear_budget); row.addWidget(clear_budget)
+        set_budget=QPushButton(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QPushButton.5.0'))); set_budget.clicked.connect(self.set_budget); row.addWidget(set_budget)
+        clear_budget=QPushButton(ui_text(ui_value('recipe_editor.RecipeDialog.__init__.QPushButton.6.0'))); clear_budget.clicked.connect(self.clear_budget); row.addWidget(clear_budget)
         layout.addLayout(row)
         self.budget_summary = QLabel(); self.budget_summary.setWordWrap(True); layout.addWidget(self.budget_summary)
         self.message = NoticeLabel(); layout.addWidget(self.message); dialog_buttons(self,layout); self.refresh()
@@ -264,7 +265,7 @@ class RecipeDialog(QDialog):
                 path=prefix+(index,)
                 item=QTreeWidgetItem([field["name"],description(field)])
                 item.setData(0,Qt.ItemDataRole.UserRole,(path,"node"))
-                item.setToolTip(1, description(field)); item.setToolTip(0, field.get("description", field["name"]))
+                item.setToolTip(ui_text(1), ui_text(description(field))); item.setToolTip(ui_text(0), ui_text(field.get("description", field["name"])))
                 if path == selected: selected_item = item
                 (parent.addChild(item) if parent else self.tree.addTopLevelItem(item))
                 if field["type"]=="repeat": populate(field["fields"],item,path+("fields",))
@@ -283,39 +284,39 @@ class RecipeDialog(QDialog):
         names=sorted({f["name"] for f in walk(self.fields) if f["type"]=="int"})
         self.budget_name.addItems(names)
         self.budget_name.setCurrentText(current if current in names else "n" if "n" in names else names[0] if names else "")
-        self.budget_summary.setText(" · ".join(f"sum({k}) ≤ {v}" for k,v in self.budgets.items()) or "Chưa đặt ngân sách tổng; giới hạn dung lượng vẫn được kiểm tra.")
+        self.budget_summary.setText(ui_caption(self.budget_summary, " · ".join(f"sum({k}) ≤ {v}" for k,v in self.budgets.items()) or "Chưa đặt ngân sách tổng; giới hạn dung lượng vẫn được kiểm tra."))
         try:
             check_references(self.fields); self.message.clear()
-        except ValueError as error: self.message.setText(str(error))
+        except ValueError as error: self.message.setText(ui_caption(self.message, str(error)))
 
     def selection_changed(self, *_):
         current = self.current()
         self.line_mode.blockSignals(True); self.line_mode.setEnabled(False); self.variant_button.setEnabled(False)
         if not current:
-            self.add_button.setText("Thêm biến…"); self.destination.setText("Biến mới sẽ được thêm vào cuối Input.")
-            self.selected_description.setText("Ví dụ: khai báo n là số nguyên, rồi khai báo a là dãy có độ dài n.")
+            self.add_button.setText(ui_caption(self.add_button, ui_value('recipe_editor.RecipeDialog.selection_changed.setText.1.0'))); self.destination.setText(ui_caption(self.destination, ui_value('recipe_editor.RecipeDialog.selection_changed.setText.2.0')))
+            self.selected_description.setText(ui_caption(self.selected_description, ui_value('recipe_editor.RecipeDialog.selection_changed.setText.3.0')))
         else:
             path, kind = current; value = self.get(path)
             if kind == "variant":
-                self.add_button.setText("Thêm cột…"); self.destination.setText("Cột mới được thêm bên phải trong loại dòng đang chọn.")
-                self.selected_description.setText("Mỗi dòng: " + " ".join([value.get("prefix", "")] + [c["name"] for c in value["fields"]]).strip() + "\nCác cột sinh từ trái sang phải; cột sau có thể dùng cột trước làm cận.")
+                self.add_button.setText(ui_caption(self.add_button, ui_value('recipe_editor.RecipeDialog.selection_changed.setText.4.0'))); self.destination.setText(ui_caption(self.destination, ui_value('recipe_editor.RecipeDialog.selection_changed.setText.5.0')))
+                self.selected_description.setText(ui_caption(self.selected_description, "Mỗi dòng: " + " ".join([value.get("prefix", "")] + [c["name"] for c in value["fields"]]).strip() + "\nCác cột sinh từ trái sang phải; cột sau có thể dùng cột trước làm cận."))
                 self.variant_button.setEnabled(True)
             else:
                 name = value["name"]
                 meaning = value.get("description", "")
-                self.selected_description.setText((meaning + "\n" if meaning else "") + name + " — " + description(value))
+                self.selected_description.setText(ui_caption(self.selected_description, (meaning + "\n" if meaning else "") + name + " — " + description(value)))
                 if value["type"] == "repeat":
-                    self.add_button.setText("Thêm vào khối…"); self.destination.setText(f"Biến mới được thêm bên trong {name}, sinh mới mỗi lần lặp. Chọn biến con để sửa hoặc đổi thứ tự.")
+                    self.add_button.setText(ui_caption(self.add_button, ui_value('recipe_editor.RecipeDialog.selection_changed.setText.8.0'))); self.destination.setText(ui_caption(self.destination, f"Biến mới được thêm bên trong {name}, sinh mới mỗi lần lặp. Chọn biến con để sửa hoặc đổi thứ tự."))
                 elif value["type"] == "records":
-                    self.add_button.setText("Thêm loại dòng…"); self.destination.setText(f"Thêm một loại dòng vào {name}. Chọn loại dòng để thêm cột, ví dụ: 1 p x hoặc 2 l r.")
+                    self.add_button.setText(ui_caption(self.add_button, ui_value('recipe_editor.RecipeDialog.selection_changed.setText.10.0'))); self.destination.setText(ui_caption(self.destination, f"Thêm một loại dòng vào {name}. Chọn loại dòng để thêm cột, ví dụ: 1 p x hoặc 2 l r."))
                     self.variant_button.setEnabled(True)
                 else:
-                    self.add_button.setText("Thêm cột…" if "variants" in path else "Thêm biến sau…")
-                    self.destination.setText(f"Biến mới được chèn ngay sau {name} trong cùng " + ("loại dòng." if "variants" in path else "khối. Dùng Thêm cuối Input để thêm ở ngoài khối."))
+                    self.add_button.setText(ui_caption(self.add_button, "Thêm cột…" if "variants" in path else "Thêm biến sau…"))
+                    self.destination.setText(ui_caption(self.destination, f"Biến mới được chèn ngay sau {name} trong cùng " + ("loại dòng." if "variants" in path else "khối. Dùng Thêm cuối Input để thêm ở ngoài khối.")))
                 if value["type"] == "int":
                     self.line_mode.setCurrentIndex(int(value.get("join_previous", False)))
                     self.line_mode.setEnabled(path[-1] > 0 and "variants" not in path)
-                    if "variants" in path: self.selected_description.setText(self.selected_description.text() + "\nMột cột trong dòng truy vấn; luôn cùng dòng với các cột khác.")
+                    if "variants" in path: self.selected_description.setText(ui_caption(self.selected_description, self.selected_description.text() + "\nMột cột trong dòng truy vấn; luôn cùng dòng với các cột khác."))
         self.line_mode.blockSignals(False)
 
     def template_edited(self):
@@ -324,7 +325,7 @@ class RecipeDialog(QDialog):
     def apply_template(self):
         try:
             fields=apply_input_template(self.fields,self.layout_view.toPlainText())
-        except ValueError as error:self.message.setText(str(error));return False
+        except ValueError as error:self.message.setText(ui_caption(self.message, str(error)));return False
         self.fields=fields;self.template_dirty=False;self.refresh();return True
 
     def set_line_mode(self, *_):
@@ -350,7 +351,7 @@ class RecipeDialog(QDialog):
         dialog=NodeDialog(parent=self,only_integer=only_integer,available=available,previous=target[index-1] if index else None)
         if dialog.exec()==QDialog.DialogCode.Accepted:
             value=dialog.values()
-            if any(f["name"]==value["name"] for f in target): self.message.setText("Tên trường trùng trong cùng khối.");return
+            if any(f["name"]==value["name"] for f in target): self.message.setText(ui_caption(self.message, ui_value('recipe_editor.RecipeDialog.add.setText.1.0')));return
             target.insert(index,value);self.refresh(select=insertion)
 
     def edit(self):
@@ -365,16 +366,16 @@ class RecipeDialog(QDialog):
         dialog=NodeDialog(value,self,only_integer="variants" in path,available=variables_before(self.fields,path),previous=siblings[path[-1]-1] if path[-1] else None)
         if dialog.exec()==QDialog.DialogCode.Accepted:
             candidate=dialog.values(); siblings=self.get(path[:-1])
-            if any(i!=path[-1] and f["name"]==candidate["name"] for i,f in enumerate(siblings)):self.message.setText("Tên trường bị trùng.");return
+            if any(i!=path[-1] and f["name"]==candidate["name"] for i,f in enumerate(siblings)):self.message.setText(ui_caption(self.message, ui_value('recipe_editor.RecipeDialog.edit.setText.1.0')));return
             siblings[path[-1]]=candidate;self.refresh()
 
     def add_variant(self):
         current=self.current()
-        if not current:self.message.setText("Chọn bảng dòng / truy vấn trước.");return
+        if not current:self.message.setText(ui_caption(self.message, ui_value('recipe_editor.RecipeDialog.add_variant.setText.1.0')));return
         path,kind=current
         if kind=="variant":path=path[:-2]
         value=self.get(path)
-        if value.get("type")!="records":self.message.setText("Chọn bảng dòng / truy vấn trước.");return
+        if value.get("type")!="records":self.message.setText(ui_caption(self.message, ui_value('recipe_editor.RecipeDialog.add_variant.setText.2.0')));return
         prefix,ok=QInputDialog.getText(self,"Thêm loại dòng","Tiền tố, ví dụ 1 hoặc 2 (có thể trống)")
         if ok:value["variants"].append(dict(prefix=prefix.strip(),fields=[]));self.refresh()
 
@@ -382,7 +383,7 @@ class RecipeDialog(QDialog):
         current=self.current()
         if not current:return
         path,kind=current; siblings=self.get(path[:-1])
-        if kind=="variant" and len(siblings)==1:self.message.setText("Bảng cần ít nhất một loại dòng.");return
+        if kind=="variant" and len(siblings)==1:self.message.setText(ui_caption(self.message, ui_value('recipe_editor.RecipeDialog.remove.setText.1.0')));return
         siblings.pop(path[-1]);self.start_block_on_new_line(siblings);self.refresh()
 
     @staticmethod
@@ -401,17 +402,17 @@ class RecipeDialog(QDialog):
 
     def set_budget(self):
         name=self.budget_name.currentText().strip()
-        if name not in {f["name"] for f in walk(self.fields) if f["type"]=="int"}:self.message.setText("Chọn biến số nguyên đã có trong cấu trúc.");return
+        if name not in {f["name"] for f in walk(self.fields) if f["type"]=="int"}:self.message.setText(ui_caption(self.message, ui_value('recipe_editor.RecipeDialog.set_budget.setText.1.0')));return
         try: value=self.budget_limit.value()
-        except ValueError as error:self.message.setText(str(error));return
+        except ValueError as error:self.message.setText(ui_caption(self.message, str(error)));return
         self.budgets[name]=value if self.budget_limit.text().strip().isdigit() else self.budget_limit.text().strip();self.refresh()
 
     def clear_budget(self):
         self.budgets.pop(self.budget_name.currentText().strip(),None);self.refresh()
 
     def accept(self):
-        if not self.fields:self.message.setText("Thêm ít nhất một thành phần Input.");return
+        if not self.fields:self.message.setText(ui_caption(self.message, ui_value('recipe_editor.RecipeDialog.accept.setText.1.0')));return
         if self.template_dirty and not self.apply_template():return
         try: check_references(self.fields)
-        except ValueError as error: self.message.setText(str(error));return
+        except ValueError as error: self.message.setText(ui_caption(self.message, str(error)));return
         super().accept()

@@ -1,4 +1,5 @@
 """A collapsible launcher group that leaves live floating panels untouched."""
+from .ui_config import ui_caption, ui_text, ui_value
 from PySide6.QtCore import Qt, QSize, Signal
 from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QToolButton, QWidget
 
@@ -14,21 +15,21 @@ class PanelLaunchers(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._expanded = True
         self.row = QHBoxLayout(self)
-        self.row.setContentsMargins(4, 4, 4, 4)
-        self.row.setSpacing(6)
+        self.row.setContentsMargins(ui_value('panel_launchers.PanelLaunchers.__init__.setContentsMargins.1.0'), ui_value('panel_launchers.PanelLaunchers.__init__.setContentsMargins.1.1'), ui_value('panel_launchers.PanelLaunchers.__init__.setContentsMargins.1.2'), ui_value('panel_launchers.PanelLaunchers.__init__.setContentsMargins.1.3'))
+        self.row.setSpacing(ui_value('panel_launchers.PanelLaunchers.__init__.setSpacing.1.0'))
         self.group = QWidget(self)
         self.group.setObjectName("panelIconGroup")
         self.icons_layout = QHBoxLayout(self.group)
-        self.icons_layout.setContentsMargins(4, 4, 4, 4)
-        self.icons_layout.setSpacing(4)
+        self.icons_layout.setContentsMargins(ui_value('panel_launchers.PanelLaunchers.__init__.setContentsMargins.2.0'), ui_value('panel_launchers.PanelLaunchers.__init__.setContentsMargins.2.1'), ui_value('panel_launchers.PanelLaunchers.__init__.setContentsMargins.2.2'), ui_value('panel_launchers.PanelLaunchers.__init__.setContentsMargins.2.3'))
+        self.icons_layout.setSpacing(ui_value('panel_launchers.PanelLaunchers.__init__.setSpacing.2.0'))
         self.row.addWidget(self.group)
         self.toggle = QToolButton(self)
         self.toggle.setObjectName("panelGroupToggle")
-        self.toggle.setText("Công cụ")
+        self.toggle.setText(ui_caption(self.toggle, ui_value('panel_launchers.PanelLaunchers.__init__.setText.1.0')))
         self.toggle.setIcon(icon("panels"))
-        self.toggle.setIconSize(QSize(18, 18))
+        self.toggle.setIconSize(QSize(ui_value('panel_launchers.PanelLaunchers.__init__.QSize.1.0'), ui_value('panel_launchers.PanelLaunchers.__init__.QSize.1.1')))
         self.toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.toggle.setAccessibleName("Hiện hoặc thu nhóm công cụ")
+        self.toggle.setAccessibleName(ui_text(ui_value('panel_launchers.PanelLaunchers.__init__.setAccessibleName.1.0')))
         self.toggle.setCheckable(True)
         self.toggle.setChecked(True)
         self.toggle.toggled.connect(self.set_expanded)
@@ -53,7 +54,7 @@ class PanelLaunchers(QWidget):
             self.expanded_changed.emit(expanded)
 
     def refresh_tooltip(self):
-        self.toggle.setToolTip("Thu toàn bộ icon công cụ" if self._expanded else "Hiện các icon Input, Output, Đề bài, Terminal, Debug và Online")
+        self.toggle.setToolTip(ui_text("Thu toàn bộ icon công cụ" if self._expanded else "Hiện các icon Input, Output, Đề bài, Terminal, Debug và Online"))
 
     def fit_to_width(self, available):
         count = max(1, self.icons_layout.count())

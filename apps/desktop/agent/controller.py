@@ -1,4 +1,5 @@
 """Gam lifetime, opt-in context, durable local chat and reviewable editor actions."""
+from ..ui_config import ui_caption, ui_text, ui_value
 from copy import deepcopy
 import html
 import json
@@ -268,19 +269,19 @@ class GamController(QObject):
         self.store.settings.setValue("gam/choice", value)
         if value.startswith("ai:"):
             profile = self.store.find(value[3:])
-            self.chat.mode_label.setText("Một AI · " + profile["model"] if profile else "Cấu hình AI không còn tồn tại")
+            self.chat.mode_label.setText(ui_caption(self.chat.mode_label, "Một AI · " + profile["model"] if profile else "Cấu hình AI không còn tồn tại"))
         elif value.startswith("group:"):
             group = next((g for g in read_groups(self.store.settings) if "group:" + g["id"] == value), None)
             if group:
                 summary = self.store.find(group.get("synthesizer"))
                 label = "Phân vai" if group.get("mode") == "roles" else "Nhiều AI"
-                self.chat.mode_label.setText(f"{label} · {len(group['members'])} thành viên · " + ("tổng hợp: " + summary["name"] if summary else "chỉ so sánh"))
+                self.chat.mode_label.setText(ui_caption(self.chat.mode_label, f"{label} · {len(group['members'])} thành viên · " + ("tổng hợp: " + summary["name"] if summary else "chỉ so sánh")))
         else:
-            self.chat.mode_label.setText("Chưa kết nối · Cài đặt → AI của tôi")
+            self.chat.mode_label.setText(ui_caption(self.chat.mode_label, ui_value('agent.controller.GamController.choice_changed.setText.3.0')))
         selected=self.store.find(value[3:]) if value.startswith("ai:") else None
         missing=bool(selected and is_groq(selected) and not self.store.key_for(selected))
         self.chat.connect_button.setVisible(missing)
-        if missing:self.chat.mode_label.setText("Groq sẵn cấu hình · thêm API key để bắt đầu")
+        if missing:self.chat.mode_label.setText(ui_caption(self.chat.mode_label, ui_value('agent.controller.GamController.choice_changed.setText.2.0')))
 
     def current_context(self):
         return build_context(self.window, {key: check.isChecked() for key, check in self.chat.contexts.items()})
@@ -290,16 +291,16 @@ class GamController(QObject):
             context, _ = self.current_context()
         except ValueError as error:
             self.notify(str(error)); return
-        dialog = QDialog(self.chat); dialog.setWindowTitle("Gam · Dữ liệu gửi tới AI"); dialog.resize(800, 600)
+        dialog = QDialog(self.chat); dialog.setWindowTitle(ui_text(ui_value('agent.controller.GamController.preview_context.setWindowTitle.1.0'))); dialog.resize(ui_value('agent.controller.GamController.preview_context.resize.1.0'), ui_value('agent.controller.GamController.preview_context.resize.1.1'))
         layout = QVBoxLayout(dialog)
-        label = QLabel("Người nhận: " + self.chat.choice.currentText() + ". Nhóm tổng hợp sẽ chia sẻ phản hồi giữa các thành viên theo chế độ đã chọn.")
+        label = QLabel(ui_text("Người nhận: " + self.chat.choice.currentText() + ". Nhóm tổng hợp sẽ chia sẻ phản hồi giữa các thành viên theo chế độ đã chọn."))
         label.setWordWrap(True); layout.addWidget(label)
         view = QPlainTextEdit(); view.setReadOnly(True); view.setPlainText(json.dumps(context, ensure_ascii=False, indent=2))
         if self.chat.include_history.isChecked():
             history = [dict(role=e["role"], content=e["text"]) for e in self.session["entries"][-4:] if e.get("role") in ("user", "assistant")]
             view.appendPlainText("\nLịch sử sẽ gửi:\n" + json.dumps(history, ensure_ascii=False, indent=2))
         layout.addWidget(view, 1)
-        close = QPushButton("Đóng"); close.clicked.connect(dialog.accept); layout.addWidget(close)
+        close = QPushButton(ui_text(ui_value('agent.controller.GamController.preview_context.QPushButton.1.0'))); close.clicked.connect(dialog.accept); layout.addWidget(close)
         dialog.exec()
 
     def send(self):
@@ -333,7 +334,7 @@ class GamController(QObject):
             self.session["entries"].append(dict(role="user", text=prompt))
             self.chat.input.clear()
             self.chat.messages.follow_tail=True
-            self.chat.progress.setText("Đã gửi tới AI đã chọn · ngữ cảnh được chốt theo lượt")
+            self.chat.progress.setText(ui_caption(self.chat.progress, ui_value('agent.controller.GamController.send.setText.1.0')))
             self.render()
         except (ValueError, OSError, TypeError) as error:
             self.notify(str(error))
@@ -348,8 +349,8 @@ class GamController(QObject):
         done = sum(b["status"] == "done" for b in branches)
         failed = sum(b["status"] in ("error", "cancelled", "skipped") for b in branches)
         stage=" · chờ bạn duyệt" if self.dispatcher.pending else " · đang dùng công cụ" if any(b["status"]=="tool_running" for b in branches) else " · đang nhận phản hồi" if self.engine.busy else ""
-        self.chat.progress.setText(f"{done}/{len(branches)} hoàn tất" + (f" · {failed} lỗi/dừng" if failed else "") +stage)
-        self.chat.progress.setToolTip(f"Request: {run['request_count']}/{run['max_requests']} · Công cụ tối đa: {run['max_tool_turns']} mỗi nhánh")
+        self.chat.progress.setText(ui_caption(self.chat.progress, f"{done}/{len(branches)} hoàn tất" + (f" · {failed} lỗi/dừng" if failed else "") +stage))
+        self.chat.progress.setToolTip(ui_text(f"Request: {run['request_count']}/{run['max_requests']} · Công cụ tối đa: {run['max_tool_turns']} mỗi nhánh"))
         reviewable=bool(self.dispatcher.pending) or (not self.engine.busy and any(b["status"]=="done" and "```magide-" in b["text"] for b in branches))
         self.chat.review_button.setEnabled(reviewable);self.chat.review_button.setVisible(reviewable)
         details=len(branches)>1 or bool(failed)
@@ -359,7 +360,7 @@ class GamController(QObject):
             QTimer.singleShot(60, self, self.render)
 
     def engine_finished(self, run):
-        self.chat.review_button.setText("Xem bản sửa")
+        self.chat.review_button.setText(ui_caption(self.chat.review_button, ui_value('agent.controller.GamController.engine_finished.setText.1.0')))
         branch = next((b for b in run["branches"] if b["id"] == run["final"]), None)
         if branch:
             self.session["entries"].append(dict(role="assistant", text=branch["text"], ai=branch["profile"]["name"],
@@ -454,7 +455,7 @@ class GamController(QObject):
         self.review(branch)
 
     def tool_review_pending(self, item):
-        self.chat.review_button.setText("Duyệt yêu cầu")
+        self.chat.review_button.setText(ui_caption(self.chat.review_button, ui_value('agent.controller.GamController.tool_review_pending.setText.1.0')))
         self.chat.review_button.setEnabled(True)
         self.chat.review_button.show();self.chat.task_actions.show()
         self.notify("Gam đang chờ bạn xem và duyệt " + {"patch": "bản sửa", "reference": "lời giải mẫu", "commit": "lô test", "generator": "mã file sinh"}[item["kind"]] + ". Bấm Duyệt yêu cầu.")
@@ -474,27 +475,27 @@ class GamController(QObject):
                 dialog = ReviewDialog(replace(snapshot, source=before, name="Lời giải mẫu"), item["arguments"]["source"], self.chat)
             elif item["kind"] == "generator":
                 proposed = self.dispatcher.proposals[item["arguments"]["proposal_id"]]
-                dialog = QDialog(self.chat); dialog.setWindowTitle("Gam · Duyệt file sinh trước khi chạy"); dialog.resize(850, 650)
-                layout = QVBoxLayout(dialog); label = QLabel("Xem mã sinh trước khi cho phép Gam chạy để tạo Input. Core quản lý thời gian và giới hạn output; lô test vẫn cần kiểm chứng và review trước khi lưu.")
+                dialog = QDialog(self.chat); dialog.setWindowTitle(ui_text(ui_value('agent.controller.GamController.review_tool_request.setWindowTitle.1.0'))); dialog.resize(ui_value('agent.controller.GamController.review_tool_request.resize.1.0'), ui_value('agent.controller.GamController.review_tool_request.resize.1.1'))
+                layout = QVBoxLayout(dialog); label = QLabel(ui_text(ui_value('agent.controller.GamController.review_tool_request.QLabel.1.0')))
                 label.setWordWrap(True); layout.addWidget(label)
                 view = QPlainTextEdit(); view.setReadOnly(True); view.setPlainText(proposed["request"]["generator"]["source"]); layout.addWidget(view, 1)
-                row = QHBoxLayout(); yes = QPushButton("Cho phép chạy file sinh"); yes.clicked.connect(dialog.accept); row.addWidget(yes)
-                no = QPushButton("Bỏ qua"); no.clicked.connect(dialog.reject); row.addWidget(no); layout.addLayout(row)
+                row = QHBoxLayout(); yes = QPushButton(ui_text(ui_value('agent.controller.GamController.review_tool_request.QPushButton.1.0'))); yes.clicked.connect(dialog.accept); row.addWidget(yes)
+                no = QPushButton(ui_text(ui_value('agent.controller.GamController.review_tool_request.QPushButton.2.0'))); no.clicked.connect(dialog.reject); row.addWidget(no); layout.addLayout(row)
             else:
                 batch = self.dispatcher.batches[item["arguments"]["batch_id"]]
-                dialog = QDialog(self.chat); dialog.setWindowTitle("Gam · Duyệt cả lô test đã kiểm chứng"); dialog.resize(850, 650)
+                dialog = QDialog(self.chat); dialog.setWindowTitle(ui_text(ui_value('agent.controller.GamController.review_tool_request.setWindowTitle.2.0'))); dialog.resize(ui_value('agent.controller.GamController.review_tool_request.resize.2.0'), ui_value('agent.controller.GamController.review_tool_request.resize.2.1'))
                 layout = QVBoxLayout(dialog)
                 validation = "đã qua" if batch.get("validator") == "passed" else "chưa cấu hình"
-                label = QLabel(f"{len(batch['tests'])} test đã chạy lời giải mẫu. Validator: {validation}. Giữ nguyên các test mẫu; lô mới là private. Preview dài được thu gọn ở 4.000 ký tự mỗi Input/Output.")
+                label = QLabel(ui_text(f"{len(batch['tests'])} test đã chạy lời giải mẫu. Validator: {validation}. Giữ nguyên các test mẫu; lô mới là private. Preview dài được thu gọn ở 4.000 ký tự mỗi Input/Output."))
                 label.setWordWrap(True); layout.addWidget(label)
                 view = QPlainTextEdit(); view.setReadOnly(True)
                 preview = "\n\n".join("TEST " + t["id"] + "\nInput:\n" + t["input"][:4000] + "\nOutput:\n" + t["answer"][:4000] for t in batch["tests"])
                 view.setPlainText(preview[:2 * 1024 * 1024]); layout.addWidget(view, 1)
-                row = QHBoxLayout(); yes = QPushButton("Thêm cả lô vào bản soạn"); yes.clicked.connect(dialog.accept); row.addWidget(yes)
-                no = QPushButton("Bỏ qua"); no.clicked.connect(dialog.reject); row.addWidget(no); layout.addLayout(row)
+                row = QHBoxLayout(); yes = QPushButton(ui_text(ui_value('agent.controller.GamController.review_tool_request.QPushButton.3.0'))); yes.clicked.connect(dialog.accept); row.addWidget(yes)
+                no = QPushButton(ui_text(ui_value('agent.controller.GamController.review_tool_request.QPushButton.4.0'))); no.clicked.connect(dialog.reject); row.addWidget(no); layout.addLayout(row)
             approved = bool(dialog.exec())
             self.dispatcher.resolve_review(item["id"], approved)
-            self.chat.review_button.setText("Xem bản sửa")
+            self.chat.review_button.setText(ui_caption(self.chat.review_button, ui_value('agent.controller.GamController.review_tool_request.setText.1.0')))
         except (ValueError, RuntimeError, KeyError) as error:
             self.dispatcher.resolve_review(item["id"], False)
             self.notify(str(error))
@@ -537,7 +538,7 @@ class GamController(QObject):
         source = json.dumps(proposed["nocode"], ensure_ascii=False, indent=2)
         before = json.dumps(owner.draft.payload["generator_settings"]["nocode"], ensure_ascii=False, indent=2)
         review = ReviewDialog(replace(snapshot, source=before, name="Cấu hình NoCode"), source, self.chat)
-        review.setWindowTitle("Gam · Đề xuất cấu hình sinh test")
+        review.setWindowTitle(ui_text(ui_value('agent.controller.GamController.review_generator.setWindowTitle.1.0')))
         if not review.exec(): return
         if owner.busy or owner.revision != snapshot.owner_revision:
             raise ValueError("Bản soạn đã đổi trong lúc review; chưa thay cấu hình.")
@@ -554,7 +555,7 @@ class GamController(QObject):
         run = self.engine.run
         if not run:
             self.notify("Chưa có lượt AI; gửi một tin nhắn để bắt đầu."); return
-        dialog = QDialog(self.chat); dialog.setWindowTitle("Gam · Kết quả từng AI"); dialog.resize(860, 650)
+        dialog = QDialog(self.chat); dialog.setWindowTitle(ui_text(ui_value('agent.controller.GamController.show_branches.setWindowTitle.1.0'))); dialog.resize(ui_value('agent.controller.GamController.show_branches.resize.1.0'), ui_value('agent.controller.GamController.show_branches.resize.1.1'))
         layout = QVBoxLayout(dialog); tabs = QTabWidget(); layout.addWidget(tabs, 1)
         views = []
         for branch in run["branches"]:
@@ -562,11 +563,11 @@ class GamController(QObject):
             info = QLabel(); info.setWordWrap(True); info.setTextFormat(Qt.TextFormat.PlainText); page_layout.addWidget(info)
             view = QPlainTextEdit(); view.setReadOnly(True); page_layout.addWidget(view, 1)
             row = QHBoxLayout()
-            stop = QPushButton("Dừng AI này"); stop.clicked.connect(lambda _=False, b=branch: self.engine.cancel_branch(b["id"])); row.addWidget(stop)
-            retry = QPushButton("Thử lại"); retry.clicked.connect(lambda _=False, b=branch: self.retry_branch(b["id"], dialog)); row.addWidget(retry)
-            review = QPushButton("Xem đề xuất của AI này"); review.clicked.connect(lambda _=False, b=branch: self.review(b)); row.addWidget(review)
+            stop = QPushButton(ui_text(ui_value('agent.controller.GamController.show_branches.QPushButton.2.0'))); stop.clicked.connect(lambda _=False, b=branch: self.engine.cancel_branch(b["id"])); row.addWidget(stop)
+            retry = QPushButton(ui_text(ui_value('agent.controller.GamController.show_branches.QPushButton.3.0'))); retry.clicked.connect(lambda _=False, b=branch: self.retry_branch(b["id"], dialog)); row.addWidget(retry)
+            review = QPushButton(ui_text(ui_value('agent.controller.GamController.show_branches.QPushButton.4.0'))); review.clicked.connect(lambda _=False, b=branch: self.review(b)); row.addWidget(review)
             row.addStretch(); page_layout.addLayout(row)
-            tabs.addTab(page, branch["profile"]["name"] + (" · tổng hợp" if branch["role"] == "synthesize" else ""))
+            tabs.addTab(ui_text(page), ui_text(branch["profile"]["name"] + (" · tổng hợp" if branch["role"] == "synthesize" else "")))
             views.append((branch, view, info, stop, review, retry))
         def refresh():
             for branch, view, info, stop, review, retry in views:
@@ -574,14 +575,14 @@ class GamController(QObject):
                 if text != view.toPlainText():
                     bar = view.verticalScrollBar(); old = bar.value(); bottom = bar.maximum() - old < 30
                     view.setPlainText(text); bar.setValue(bar.maximum() if bottom else old)
-                info.setText(f"{branch['profile']['name']} · {branch['profile']['model']} · {branch['role']} · {branch['status']}\nUsage: " + (json.dumps(branch["usage"]) if branch["usage"] else "Không được cung cấp"))
+                info.setText(ui_caption(info, f"{branch['profile']['name']} · {branch['profile']['model']} · {branch['role']} · {branch['status']}\nUsage: " + (json.dumps(branch["usage"]) if branch["usage"] else "Không được cung cấp")))
                 stop.setEnabled(branch["status"] in ("running", "queued", "tool_running"))
                 if branch.get("tool_log"):
-                    info.setText(info.text() + "\nCông cụ: " + " → ".join(t["name"] + " (" + t["status"] + ")" for t in branch["tool_log"]))
+                    info.setText(ui_caption(info, info.text() + "\nCông cụ: " + " → ".join(t["name"] + " (" + t["status"] + ")" for t in branch["tool_log"])))
                 review.setEnabled(not self.engine.busy and branch["status"] == "done")
                 retry.setEnabled(not self.engine.busy and "context" in run)
         timer = QTimer(dialog); timer.setInterval(150); timer.timeout.connect(refresh); timer.start(); refresh()
-        close = QPushButton("Đóng"); close.clicked.connect(dialog.accept); layout.addWidget(close)
+        close = QPushButton(ui_text(ui_value('agent.controller.GamController.show_branches.QPushButton.1.0'))); close.clicked.connect(dialog.accept); layout.addWidget(close)
         dialog.exec()
 
     def retry_branch(self, identifier, dialog):
@@ -596,8 +597,8 @@ class GamController(QObject):
 
     def notify(self, message):
         if self.closed: return
-        self.chat.progress.setText(message)
-        self.chat.progress.setToolTip(message)
+        self.chat.progress.setText(ui_caption(self.chat.progress, message))
+        self.chat.progress.setToolTip(ui_text(message))
 
     def new_session(self):
         if self.engine.busy or self.owned_job:
@@ -665,12 +666,12 @@ class GamController(QObject):
     def show_history(self):
         if self.engine.busy:
             self.notify("Dừng lượt đang chạy trước khi chuyển hội thoại."); return
-        dialog = QDialog(self.chat); dialog.setWindowTitle("Gam · Hội thoại trên máy này"); dialog.resize(650, 460)
+        dialog = QDialog(self.chat); dialog.setWindowTitle(ui_text(ui_value('agent.controller.GamController.show_history.setWindowTitle.1.0'))); dialog.resize(ui_value('agent.controller.GamController.show_history.resize.1.0'), ui_value('agent.controller.GamController.show_history.resize.1.1'))
         layout = QVBoxLayout(dialog); listing = QListWidget(); layout.addWidget(listing, 1)
         values = list(reversed(self.sessions))
         for session in values: listing.addItem(session["title"])
-        buttons = QHBoxLayout(); open_button = QPushButton("Mở hội thoại"); buttons.addWidget(open_button)
-        close = QPushButton("Đóng"); close.clicked.connect(dialog.reject); buttons.addWidget(close); layout.addLayout(buttons)
+        buttons = QHBoxLayout(); open_button = QPushButton(ui_text(ui_value('agent.controller.GamController.show_history.QPushButton.1.0'))); buttons.addWidget(open_button)
+        close = QPushButton(ui_text(ui_value('agent.controller.GamController.show_history.QPushButton.2.0'))); close.clicked.connect(dialog.reject); buttons.addWidget(close); layout.addLayout(buttons)
         def choose():
             index = listing.currentRow()
             if index < 0: return

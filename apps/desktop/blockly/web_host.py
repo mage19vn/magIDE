@@ -1,4 +1,5 @@
 """Lazy Qt WebEngine host for the bundled, offline-only Blockly editor."""
+from ..ui_config import ui_value
 import json
 from pathlib import Path
 import time
@@ -39,7 +40,7 @@ class Bridge(QObject):
         return json.dumps(dict(session=self.host.session,catalog=BLOCKS,groups=GROUPS,state=self.host.state,theme=dict(name=theme_name(),colors=colors())),ensure_ascii=False)
     @Slot()
     def editorReady(self):
-        self.host.loaded=True;self.host.load_ms=round((time.monotonic()-self.host.started)*1000);self.host.ready.emit()
+        self.host.loaded=True;self.host.load_ms=round((time.monotonic()-self.host.started)*1000);self.host.refresh_theme();self.host.ready.emit()
     @Slot(str)
     def workspaceChanged(self,payload):
         try:
@@ -63,7 +64,7 @@ class BlocklyHost(QWidget):
         self.read_only_error=False
         if unsupported_blocks(self.state['workspace']):raise ValueError('Bộ sinh có khối từ phiên bản khác; dữ liệu được giữ nguyên. Hãy dùng bản MagIDE tương thích hoặc chọn mẫu mới.')
         if not(ASSETS/'vendor'/'blockly_compressed.js').is_file():raise ValueError('Thiếu thư viện Blockly offline. Chạy dev.cmd blockly-setup.')
-        layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0)
+        layout=QVBoxLayout(self);layout.setContentsMargins(ui_value('blockly.web_host.BlocklyHost.__init__.setContentsMargins.1.0'),ui_value('blockly.web_host.BlocklyHost.__init__.setContentsMargins.1.1'),ui_value('blockly.web_host.BlocklyHost.__init__.setContentsMargins.1.2'),ui_value('blockly.web_host.BlocklyHost.__init__.setContentsMargins.1.3'))
         self.view=QWebEngineView(self);layout.addWidget(self.view)
         self.profile=QWebEngineProfile(self)
         self.profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies)
@@ -78,7 +79,16 @@ class BlocklyHost(QWidget):
         events.changed.connect(self.refresh_theme)
         self.view.setUrl(QUrl.fromLocalFile(str(ASSETS/'index.html')))
     def refresh_theme(self,*_):
-        if self.loaded:self.page.runJavaScript('window.magide.setTheme('+json.dumps(dict(name=theme_name(),colors=colors()))+')')
+        if self.loaded:
+            self.page.runJavaScript('window.magide.setTheme('+json.dumps(dict(name=theme_name(),colors=colors()))+')')
+            from ..ui_config import ui_config
+            config=ui_config()
+            style_path=config.path.with_suffix('.blockly.css')if config.path else None
+            css=''
+            if style_path and style_path.is_file():
+                try:css=style_path.read_text(encoding='utf-8-sig')
+                except (OSError,UnicodeError) as error:config.errors.append(str(error))
+            self.page.runJavaScript("(()=>{let s=document.getElementById('magide-user-style');if(!s){s=document.createElement('style');s.id='magide-user-style';document.head.appendChild(s);}s.textContent="+json.dumps(css)+";})()")
     def loaded_page(self,success):
         if not success:self.error.emit('Không mở được canvas Blockly offline. Kiểm tra tài nguyên trong assets/blockly.')
     def apply_snapshot(self,data):
