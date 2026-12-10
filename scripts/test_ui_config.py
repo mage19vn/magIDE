@@ -50,6 +50,13 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(self.config.data,self.config.defaults)
         self.assertEqual(self.config.errors,[])
 
+    def test_hiding_system_buttons_preserves_custom_window_chrome(self):
+        flags=module.ui_window_flags(Qt.WindowType.Tool,'online')
+        self.assertTrue(flags & Qt.WindowType.CustomizeWindowHint)
+        self.assertFalse(flags & Qt.WindowType.WindowCloseButtonHint)
+        self.assertFalse(flags & Qt.WindowType.WindowSystemMenuHint)
+        self.assertEqual(flags & Qt.WindowType.WindowType_Mask,Qt.WindowType.Tool)
+
     def test_bad_json_does_not_overwrite_file_or_live_settings(self):
         self.write({'appearance':{'font_size':14}})
         original=deepcopy(self.config.data)

@@ -145,14 +145,16 @@ def ui_window_flags(flags, kind='dialog'):
     from PySide6.QtCore import Qt
     hints={'minimize':Qt.WindowType.WindowMinimizeButtonHint,'maximize':Qt.WindowType.WindowMaximizeButtonHint,
            'close':Qt.WindowType.WindowCloseButtonHint}
-    flags |= Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint
-    for hint in hints.values(): flags &= ~hint
-    flags &= ~Qt.WindowType.WindowContextHelpButtonHint
+    # Qt's IntFlag complement can truncate higher bits, including Customize.
+    # Clear bits as integers and convert once, after the complete mask is ready.
+    flags = int(flags) | int(Qt.WindowType.CustomizeWindowHint) | int(Qt.WindowType.WindowTitleHint)
+    for hint in hints.values(): flags &= ~int(hint)
+    flags &= ~int(Qt.WindowType.WindowContextHelpButtonHint)
     buttons=ui_config().data['popup'][kind+'_buttons']
-    if buttons: flags |= Qt.WindowType.WindowSystemMenuHint
-    else: flags &= ~Qt.WindowType.WindowSystemMenuHint
-    for button in buttons: flags |= hints[button]
-    return flags
+    if buttons: flags |= int(Qt.WindowType.WindowSystemMenuHint)
+    else: flags &= ~int(Qt.WindowType.WindowSystemMenuHint)
+    for button in buttons: flags |= int(hints[button])
+    return Qt.WindowType(flags)
 
 
 def ui_format(key, **values):

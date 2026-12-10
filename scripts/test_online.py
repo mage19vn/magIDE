@@ -143,6 +143,11 @@ class OnlineTests(unittest.TestCase):
         self.window.remember_action.setChecked(True);self.window.hide();self.window.open_for_editor(self.editor);self.loaded('/problem/dzero27')
         self.assertFalse(self.window.host.profile.isOffTheRecord());self.login();self.js("localStorage.setItem('fixture','saved');true");QTest.qWait(150)
         self.window.release_host();self.window.create_host();self.loaded('/problem/dzero27')
+        # Cookie-store initialization is asynchronous after replacing a profile.
+        # Check persistence once the stored cookie has actually been delivered.
+        wait_for(lambda:any(bytes(c.name())==b'session'and bytes(c.value())==b'fixture'
+                            for c in self.window.host.cookies.values()))
+        self.window.safe_reload();self.loaded('/problem/dzero27')
         self.assertEqual(self.js("localStorage.getItem('fixture')"),'saved');self.assertIn('Đã đăng nhập fixture',self.js('document.body.innerText'))
         self.window.clear_session();wait_for(lambda:not self.window.resetting and self.window.host and not self.window.host.loading,seconds=15)
         self.assertNotEqual(self.js("localStorage.getItem('fixture')"),'saved');self.assertIn('Chưa đăng nhập',self.js('document.body.innerText'));self.assertTrue(self.window.copy_button.isEnabled())
