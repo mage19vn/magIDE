@@ -1,5 +1,5 @@
 """Native code editor: line numbers, breakpoints, highlighting and small editing helpers."""
-from .ui_config import ui_value, ui_text
+from .ui_config import ui_config, ui_value, ui_text
 import keyword
 import re
 
@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QCompleter, QPlainTextEdit, QTextEdit, QWidget
 
 from .preferences import DEFAULTS, validated_preferences
 from .theme_tokens import colors, events
+from .syntax_tokens import syntax_spans
 
 CPP_KEYWORDS = "alignas auto bool break case catch char class const constexpr continue default delete do double else enum explicit extern false float for friend if inline int long namespace new noexcept nullptr operator override private protected public return short signed sizeof static struct switch template this throw true try typedef typename union unsigned using virtual void volatile while".split()
 
@@ -17,32 +18,25 @@ class Highlighter(QSyntaxHighlighter):
     def __init__(self, document):
         super().__init__(document)
         self.language = "cpp"
+        self.states = {'': 0}
+        self.state_names = {0: ''}
         events.changed.connect(self.rehighlight)
 
     def highlightBlock(self, text):
-        def color(start, count, name):
-            self.setFormat(start, count, QColor(name))
-        words = keyword.kwlist if self.language == "python" else CPP_KEYWORDS
-        for match in re.finditer(r"\b[A-Za-z_]\w*\b|\b\d+(?:\.\d+)?\b", text):
-            if match[0] in words:
-                color(match.start(), len(match[0]), colors()["keyword"])
-            elif match[0][0].isdigit():
-                color(match.start(), len(match[0]), colors()["number"])
-        pattern = r'''(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\#.*)''' if self.language == "python" else r'''(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|//.*)'''
-        for match in re.finditer(pattern, text):
-            comment = match[0].startswith("#" if self.language == "python" else "//")
-            color(match.start(), len(match[0]), colors()["comment" if comment else "string"])
-        self.setCurrentBlockState(0)
-        opening, closing = ('"""', '"""') if self.language == "python" else ("/*", "*/")
-        start = 0 if self.previousBlockState() == 1 else text.find(opening)
-        while start >= 0:
-            end = text.find(closing, start if self.previousBlockState() == 1 and start == 0 else start + len(opening))
-            if end < 0:
-                self.setCurrentBlockState(1)
-                color(start, len(text) - start, colors()["comment"])
-                break
-            color(start, end + len(closing) - start, colors()["comment"])
-            start = text.find(opening, end + len(closing))
+        weight = ui_config().data['editor_font']['highlight_weight']
+        palette = colors()
+        spans, state = syntax_spans(text, self.language, self.state_names.get(self.previousBlockState(), ''))
+        if state not in self.states:
+            self.states[state] = len(self.states)
+            self.state_names[self.states[state]] = state
+        self.setCurrentBlockState(self.states[state])
+        offsets = [0]
+        for char in text: offsets.append(offsets[-1] + (2 if ord(char) > 0xffff else 1))
+        for start, end, token in spans:
+            formatting = QTextCharFormat()
+            formatting.setForeground(QColor(palette[token]))
+            formatting.setFontWeight(weight)
+            self.setFormat(offsets[start], offsets[end]-offsets[start], formatting)
 
 
 class LineData(QTextBlockUserData):

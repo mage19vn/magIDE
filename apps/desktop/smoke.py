@@ -103,3 +103,49 @@ def check_ui(window):
         window.last_output_file = None
     for index in range(window.tabs.count()):
         window.tabs.widget(index).document().setModified(False)
+    from .theme_presets import load_presets
+    from .theme_settings import ThemeSettingsPage
+    from .ui_config import ui_config
+    from .syntax_tokens import syntax_spans
+    from .submission_progress import ProgressStore, problem_key
+    checks = []
+    assert window.insert_template_action.shortcut().toString() == 'Ctrl+J'
+    editor = window.new_document()
+    editor.set_language('cpp')
+    original_templates = window.custom_templates
+    window.custom_templates = [dict(id='smoke-saved', name='Saved template', language='cpp', source='int n;\n')]
+    window.quick_template_ids.clear()
+    assert window.insert_template() and window.editor is editor
+    assert editor.toPlainText() == 'int n;\n'
+    editor.undo()
+    assert editor.toPlainText() == ''
+    window.custom_templates = original_templates
+    checks.append('Ctrl+J inserts saved template in place with one-step undo')
+    window.workspace.set_preset('sublime')
+    assert {'code', 'input', 'output'} <= {g.key for g in window.tabs.groups()}
+    window.workspace.set_preset('free')
+    other = window.new_document()
+    window.tabs.move(editor, window.tabs.group_for(other), 'right')
+    assert len(window.tabs.groups()) == 2 and window.editor is editor
+    checks.append('Sublime/free pages and live tab splitting')
+    presets, errors = load_presets(ui_config())
+    assert not errors and {'classic-dark', 'classic-light', 'ocean', 'forest', 'paper'} <= {p.identifier for p in presets}
+    preview = ThemeSettingsPage(window=window)
+    preview.refresh_samples('ocean')
+    assert preview.preview.tokens['bg'] == '#14212b'
+    preview.deleteLater()
+    checks.append('Bundled theme samples and isolated preview')
+    spans, _ = syntax_spans('int main() { return LIMIT + 42; }', 'cpp')
+    assert {'type', 'function', 'bracket', 'keyword', 'constant', 'operator', 'number'} <= {s[2] for s in spans}
+    checks.append('Extended syntax groups and embedded AI config guide')
+    assert 'workflow' in ui_config().data['_ai_guide']
+    with tempfile.TemporaryDirectory(prefix='magide-progress-smoke-') as folder:
+        store = ProgressStore(Path(folder)/'magide-progress.mgp')
+        key = problem_key(dict(id='smoke', title='Smoke', statement_md='Statement'))
+        index = store.begin(key, 'cpp', 1)
+        store.finish(key, index, dict(status='completed', verdict='AC', passed=1, total=1), 'cpp')
+        assert ProgressStore(store.path).get(key)['accepted']
+    checks.append('Portable submission metadata survives reopening')
+    for index in range(window.tabs.count()):
+        window.tabs.widget(index).document().setModified(False)
+    return checks

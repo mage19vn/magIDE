@@ -14,6 +14,7 @@ from .problem_ui import atomic_write
 from .theme_tokens import colors, events
 from .icons import icon
 from .difficulty import add_star_options, stars_text, matches_stars
+from .submission_progress import status_label
 
 
 from .window_controls import AppDialog as QDialog
@@ -269,12 +270,14 @@ class ContestReader(QWidget):
         self.stack.setCurrentIndex(1)
         self.sync_navigation()
 
-    def load(self, contest):
+    def load(self, contest, progress=None):
         self.set_reader_context(True)
         self.contest = contest
         self.opening_notice.hide()
         self.current = -1
-        self.results = {}
+        self.results = {i: progress[p.info['progress_key']] for i, p in enumerate(contest.problems)
+                        if progress and p.info.get('progress_key') in progress
+                        and progress[p.info['progress_key']]['attempts']}
         self.search.blockSignals(True)
         self.search.clear()
         self.search.blockSignals(False)
@@ -302,14 +305,14 @@ class ContestReader(QWidget):
         solved = sum(result.get('verdict')=='AC' for result in self.results.values())
         total = len(self.contest.problems)
         duration = f' · {self.contest.duration_minutes} phút' if self.contest.duration_minutes else ''
-        self.caption.setText(ui_caption(self.caption, f'{total} bài{duration} · Đã hoàn thành {solved}/{total} trong phiên này'))
+        self.caption.setText(ui_caption(self.caption, f'{total} bài{duration} · Đã hoàn thành {solved}/{total}'))
         self.progress.setRange(0,total)
         self.progress.setValue(solved)
-        self.progress.setToolTip(ui_text(f'{solved}/{total} bài đạt AC trong phiên này'))
+        self.progress.setToolTip(ui_text(f'{solved}/{total} bài đã đạt AC'))
         for index,problem in enumerate(self.contest.problems):
             info = problem.info
             result = self.results.get(index,{})
-            status = result.get('verdict') or ('Lỗi công cụ' if result else 'Chưa nộp')
+            status = status_label(result.get('verdict') or ('system_error' if result else 'Chưa nộp'))
             limits = info['limits']
             title = f"{letter(index)} · {info['title']}"
             rating = f"{info['difficulty_stars']} sao" if info.get('difficulty_stars') is not None else 'Chưa xếp sao'
@@ -318,7 +321,9 @@ class ContestReader(QWidget):
             item = self.cards.item(index)
             item.setText(ui_caption(item, title+'\n'+rating+' · '+status))
             item.setData(Qt.ItemDataRole.UserRole,data)
-            item.setToolTip(ui_text(title+'\n'+info['id']+' · '+rating+' · '+status))
+            history = (f"\nĐã nộp {result['attempts']} lần · Gần nhất: {status_label(result['last_verdict'])}"
+                       if result.get('attempts') else '')
+            item.setToolTip(ui_text(title+'\n'+info['id']+' · '+rating+' · '+status+history))
             self.problem_choice.setItemText(index,title)
             self.problem_choice.setItemData(index,status,Qt.ItemDataRole.ToolTipRole)
         self.cards.viewport().update()
@@ -363,7 +368,7 @@ class ContestReader(QWidget):
 
     def record_result(self,result):
         if self.contest and self.current>=0:
-            if self.results.get(self.current,{}).get('verdict')!='AC':
+            if 'attempts' in result or self.results.get(self.current,{}).get('verdict')!='AC':
                 self.results[self.current] = dict(result)
             self.refresh()
 

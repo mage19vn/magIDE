@@ -82,16 +82,25 @@ class EditorSettingsDialog(QDialog):
         docked_form = QFormLayout(self.docked_options)
         docked_form.setContentsMargins(ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.0'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.1'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.2'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.3'))
         self.docked_preset = QComboBox()
-        for key, text in [("code", "Viết code"), ("solve", "Giải bài"), ("author", "Soạn đề")]:
+        for key, text in [("code", "Viết code"), ("solve", "Giải bài"), ("author", "Soạn đề"),
+                          ('sublime', 'Sublime · Code trái, Input/Output phải'), ('free', 'Tự do · Chỉ code, kéo tab để chia vùng')]:
             self.docked_preset.addItem(text, key)
         self.docked_preset.setCurrentIndex(max(0, self.docked_preset.findData(workspace.get("preset", "code"))))
         docked_form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.5.0')), ui_text(self.docked_preset))
         options.addWidget(self.docked_options)
+        split_hint = QLabel(ui_text('Sublime và Tự do có hai trang Code / Đề bài. Kéo tab tới cạnh để chia vùng, '
+                                   'thả giữa để gộp, hoặc bấm chuột phải trong vùng để chia. Terminal ẩn ban đầu. '
+                                   'Màu và font tiếp tục dùng cấu hình giao diện.'))
+        split_hint.setWordWrap(True)
+        options.addWidget(split_hint)
         self.docked_layout.toggled.connect(self.docked_options.setEnabled)
         self.docked_layout.setChecked(workspace.get("mode") == "docked")
         self.floating_layout.setChecked(not self.docked_layout.isChecked())
         self.docked_options.setEnabled(self.docked_layout.isChecked())
         options.addStretch()
+        from .theme_settings import ThemeSettingsPage
+        self.theme_page = ThemeSettingsPage(self, window=parent if hasattr(parent, 'reload_ui_config') else None)
+        self.pages.addTab(self.theme_page, ui_text('Giao diện'))
         if gam is not None:
             gam_page = QWidget()
             gam_layout = QVBoxLayout(gam_page)
@@ -131,10 +140,14 @@ class EditorSettingsDialog(QDialog):
     def workspace_values(self):
         return dict(mode="docked" if self.docked_layout.isChecked() else "floating", preset=self.docked_preset.currentData())
 
+    def theme_values(self):
+        return self.theme_page.selected_patch()
+
     def restore_defaults(self):
         self.set_values(DEFAULTS)
-        self.floating_layout.setChecked(True)
-        self.docked_preset.setCurrentIndex(0)
+        self.docked_layout.setChecked(True)
+        self.docked_preset.setCurrentIndex(self.docked_preset.findData('free'))
+        self.theme_page.restore_defaults()
 
 
 class CommandDialog(QDialog):

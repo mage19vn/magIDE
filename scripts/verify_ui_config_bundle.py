@@ -26,6 +26,9 @@ def verify(app, output):
         assert defaults['version']==1
         assert defaults['popup']['online_buttons']==[]
         assert len(defaults['values'])>1000
+        assert 'workflow' in defaults['_ai_guide']
+        assert defaults['editor_font']['highlight_weight'] == 900
+        assert {'function','type','operator','variable','decorator'} <= defaults['themes']['dark'].keys()
         assert config.with_suffix('.qss').is_file()
         assert config.with_suffix('.blockly.css').is_file()
         report['checks'].append('frozen JSON/QSS/Blockly CSS defaults export')
@@ -39,6 +42,8 @@ def verify(app, output):
         assert result['ui']['font_size']==11,result
         assert result['ui']['input_title']=='Configured input',result
         assert not result['ui']['config_errors'],result
+        assert len(result['ui']['feature_checks']) >= 5, result
+        report['checks'].extend(result['ui']['feature_checks'])
         report['version']=result['version']
         report['checks'].append('custom palette, font and caption take effect in frozen UI')
         config.write_text('{ invalid config',encoding='utf-8')

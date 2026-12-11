@@ -2,8 +2,13 @@
 
 Giao diện có thể chỉnh bằng JSON, QSS và CSS cho Blockly. Mở **Hiển thị → Giao diện → Mở file cấu hình giao diện…**, sửa rồi chọn **Tải lại cấu hình giao diện**. Xem [hướng dẫn config](docs/ui-config.md) và [mẫu cấu hình](config/ui.example.json).
 
-**[Tải bộ cài MagIDE 0.12.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.12.0/MagIDE-Setup-0.12.0-windows-x64.exe)**
-· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.12.0)
+**[Tải bộ cài MagIDE 0.13.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.13.0/MagIDE-Setup-0.13.0-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.13.0)
+
+**0.13.0:** bố cục Sublime/Tự do, kéo tab chia vùng, trang Code/Đề riêng;
+theme có preview và prompt AI trong config; 14 nhóm màu cú pháp đậm; tiến độ nộp
+gọn nhẹ đi kèm MGC/MGJ và mở lại đúng tab bài giải. **Ctrl+J** chèn code mẫu đã lưu
+vào tab hiện tại; **Ctrl+B** ẩn/hiện thanh thư mục.
 
 Tải EXE rồi mở để cài đặt theo tài khoản Windows. Không cần cài Python hoặc Rust để
 mở ứng dụng. Các bản 0.7.2 trở về trước cần cài bản này một lần để nhận updater.
@@ -148,6 +153,7 @@ thanh trạng thái hiển thị dòng/cột, độ rộng tab, LF/CRLF, ngôn n
   và báo lỗi; dùng **Lưu / Lưu thành** để xử lý. Tab khóa khi debug được lưu nháp, sau debug mới tự ghi file gốc.
   Mỗi cửa sổ giữ bản nháp riêng. Đóng riêng một tab vẫn hỏi lưu/bỏ thay đổi; chọn bỏ sẽ xóa bản nháp của tab đó.
 - **Kho mẫu code…** (`Ctrl+Alt+N`) có 5 mẫu C++17/Python: khởi đầu, nhiều test và BFS C++.
+- **Chèn code mẫu** (`Ctrl+J`) dùng mẫu cá nhân đã lưu từ các bản trước theo ngôn ngữ hiện tại. Nếu có nhiều mẫu, hỏi một lần rồi nhớ lựa chọn. Không có mẫu cá nhân thì dùng mẫu khởi đầu có sẵn. Chèn tại con trỏ/thay vùng chọn trong tab hiện tại, hoàn tác một bước bằng Ctrl+Z. Mở mẫu khác từ kho để đổi mẫu chèn mặc định.
   Tìm mẫu, xem trước, nhân bản mẫu có sẵn, tạo/sửa/đặt tên/chọn ngôn ngữ/xóa mẫu cá nhân.
   **Lưu thay đổi** lưu kho trên máy; **Mở thành tệp mới** tạo tab chưa lưu.
   **Tệp → Lưu code thành mẫu…** tạo mẫu từ buffer hiện tại. Đóng kho có thay đổi sẽ hỏi lưu.

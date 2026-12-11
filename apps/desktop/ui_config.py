@@ -12,6 +12,17 @@ DEFAULT_PATH = Path(__file__).with_name('ui') / 'defaults.json'
 STYLESHEET_PATH = Path(__file__).with_name('theme.qss')
 
 
+def merge_json(base, patch):
+    """Merge JSON objects without mutating either input; arrays are replaced."""
+    result = deepcopy(base)
+    for key, value in patch.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = merge_json(result[key], value)
+        else:
+            result[key] = deepcopy(value)
+    return result
+
+
 class UIConfig:
     def __init__(self):
         self.defaults = json.loads(DEFAULT_PATH.read_text(encoding='utf-8'))
@@ -33,6 +44,13 @@ class UIConfig:
         except (OSError, ValueError, RecursionError) as error:
             self.errors.append(str(error))
             return False
+        return self.load_data(source)
+
+    def load_data(self, source):
+        self.errors = []
+        if not isinstance(source, dict) or source.get('version', 1) != 1:
+            self.errors.append('Expected a version 1 JSON object')
+            return False
         result = deepcopy(self.defaults)
         def merge(target, incoming, prefix=''):
             for key, value in incoming.items():
@@ -53,7 +71,12 @@ class UIConfig:
         labels = source.get('labels', {})
         if isinstance(labels,dict): result['labels'].update({k:v for k,v in labels.items() if isinstance(v,str)})
         else: self.errors.append('Expected object: labels')
-        incoming = {k:v for k,v in source.items() if k not in ('icons','labels')}
+        for key in ('_ai_guide', '_preset'):
+            if key in source:
+                if isinstance(source[key], (dict, str)):
+                    result[key] = deepcopy(source[key])
+                else: self.errors.append('Expected object or text: ' + key)
+        incoming = {k:v for k,v in source.items() if k not in ('icons','labels','_ai_guide','_preset')}
         merge(result, incoming)
         self.data = result
         return True
@@ -70,8 +93,13 @@ class UIConfig:
         if key == 'values.startup.duration_ms': return type(value)is int and 0<=value<=60000
         if key == 'appearance.theme': return value in (None, 'dark', 'light')
         if key == 'workspace.mode': return value in (None, 'floating', 'docked')
-        if key == 'workspace.preset': return value in (None, 'code', 'solve', 'author')
+        if key == 'workspace.preset': return value in (None, 'code', 'solve', 'author', 'sublime', 'free')
+        if key in ('workspace.split.code_percent', 'workspace.split.input_percent'):
+            return type(value) is int and 20 <= value <= 80
+        if key == 'workspace.split.drop_edge_percent': return type(value) is int and 10 <= value <= 35
+        if key == 'workspace.split.max_groups': return type(value) is int and 2 <= value <= 16
         if key == 'editor_font.size': return value is None or type(value)is int and 8<=value<=96
+        if key == 'editor_font.highlight_weight': return type(value) is int and 100 <= value <= 900
         if key == 'reader_font.size': return type(value)is int and 6<=value<=96
         if '.setPointSize' in key: return type(value)in(int,float) and math.isfinite(value) and 1<=value<=96
         if key.startswith('themes.'):
@@ -90,18 +118,56 @@ class UIConfig:
                     and all(UIConfig.valid(v,d,key) for v,d in zip(value,default)))
         return False
 
-    def export(self, path):
+    @staticmethod
+    def _write_json(path, data, *, expected=None, check_existing=False):
         """Write the complete effective config without truncating existing files on failure."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         descriptor, temporary = tempfile.mkstemp(prefix=path.name+'.', suffix='.tmp', dir=path.parent)
         try:
             with os.fdopen(descriptor, 'w', encoding='utf-8', newline='\n') as stream:
-                json.dump(self.data, stream, ensure_ascii=False, indent=2)
+                json.dump(data, stream, ensure_ascii=False, indent=2)
                 stream.write('\n')
+            if check_existing:
+                current = path.read_bytes() if path.exists() else None
+                if current != expected:
+                    raise OSError('Config vừa được sửa bên ngoài; tải lại rồi chọn mẫu lần nữa.')
             os.replace(temporary, path)
         finally:
             if os.path.exists(temporary): os.unlink(temporary)
+
+    def export(self, path):
+        self._write_json(path, self.data)
+
+    def write_patch(self, patch, *, backup=True):
+        """Rebase a preset onto the file on disk, retaining manual/custom metadata."""
+        if self.path is None: raise ValueError('Chưa có đường dẫn file cấu hình.')
+        check = UIConfig()
+        if not check.load_data(patch) or check.errors:
+            raise ValueError('; '.join(check.errors))
+        original = self.path.read_bytes() if self.path.exists() else None
+        source = json.loads(original.decode('utf-8-sig')) if original is not None else {}
+        if not isinstance(source, dict) or source.get('version', 1) != 1:
+            raise ValueError('Config phải là JSON object, version 1.')
+        updated = merge_json(source, patch)
+        updated.setdefault('version', 1)
+        updated.setdefault('_ai_guide', deepcopy(self.defaults['_ai_guide']))
+        candidate = UIConfig()
+        candidate.load_data(updated)
+        if backup and original is not None:
+            # Preserve the actual partial config, rather than an expanded default export.
+            self._write_json(self.path.with_name(self.path.name + '.bak'), source)
+        self._write_json(self.path, updated, expected=original, check_existing=True)
+        self.data, self.errors = candidate.data, candidate.errors
+
+    def ensure_ai_guide(self):
+        if self.path is None or not self.path.is_file(): return
+        try:
+            source = json.loads(self.path.read_text(encoding='utf-8-sig'))
+            if isinstance(source, dict) and '_ai_guide' not in source:
+                self.write_patch({'_ai_guide': self.defaults['_ai_guide']}, backup=False)
+        except (OSError, ValueError, RecursionError) as error:
+            self.errors.append(str(error))
 
     def icon_path(self, name):
         value = self.data['icons'].get(name)
@@ -189,7 +255,8 @@ def initialize_ui(app, path=None, *, create=True):
             if not blockly_style.exists():
                 blockly_style.write_text((STYLESHEET_PATH.parent/'assets/blockly/workspace.css').read_text(encoding='utf-8'),encoding='utf-8')
         except OSError as error: config.errors.append(str(error))
-    if config.path.exists(): config.load(config.path)
+    if config.path.exists() and config.load(config.path) and create:
+        config.ensure_ai_guide()
     apply_ui(app)
     return config
 

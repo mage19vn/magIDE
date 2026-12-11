@@ -77,13 +77,14 @@ def main(argv=None):
     def smoke():
         try:
             from .smoke import check_ui
-            check_ui(window)
+            feature_checks = check_ui(window)
             print("PASS: PySide6 editor/save/open, docked workbench/runner/legacy/restore" + (", Rust hello/ping" if args.smoke_test else " (UI only)"), flush=True)
             from .theme_tokens import theme_name
             finish_blockly(True, {'core': bool(args.smoke_test), 'ui': {
                 'theme': theme_name(), 'font_size': app.font().pointSize(),
                 'input_title': window.panels['input'].titleBarWidget().title.text(),
                 'config_errors': list(ui_config().errors),
+                'feature_checks': feature_checks,
             }})
         except Exception:
             traceback.print_exc()

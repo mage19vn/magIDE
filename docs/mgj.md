@@ -6,6 +6,12 @@ package as a separate editable draft. Author drafts still use `.magide.json`;
 submission result reports still use JSON. Legacy problem JSON remains supported.
 The sample DZERO27 menu opens the MGJ teacher package when available.
 
+Submission history and accepted status persist in the compact portable
+`magide-progress.mgp` beside the package. Copy it with the MGJ/MGC to another
+machine to restore progress; it contains no source code. New authored packages
+carry an optional stable `progress_key`, retained by all exports and MGC manifests.
+Legacy packages use a derived public identity. See [submission progress](submission-progress.md).
+
 ## Wire format (MGJ2)
 
 The entire file has exactly two LF-terminated lines. Metadata is part of line 1:

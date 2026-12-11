@@ -43,7 +43,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           MAGIDE_TEST_CORE: target/release/magide-core.exe
         run: |
-          foreach ($test in @('test_ui_config.py', 'test_popup_controls.py', 'test_online.py', 'test_reading_navigation.py', 'test_terminal.py', 'test_mgj.py', 'test_mgc.py', 'test_difficulty.py', 'test_statement_authoring.py', 'test_contest_library.py', 'test_agent_brain.py')) {
+          foreach ($test in @('test_ui_config.py', 'test_theme_presets.py', 'test_syntax_highlighting.py', 'test_quick_templates.py', 'test_document_workspace.py', 'test_submission_progress.py', 'test_popup_controls.py', 'test_online.py', 'test_reading_navigation.py', 'test_terminal.py', 'test_mgj.py', 'test_mgc.py', 'test_difficulty.py', 'test_statement_authoring.py', 'test_contest_library.py', 'test_agent_brain.py')) {
             python "scripts/$test"
             if ($LASTEXITCODE -ne 0) { throw "Release feature test failed: $test" }
           }

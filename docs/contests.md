@@ -8,8 +8,12 @@ Bản soạn `.magide.json` cần xuất thành gói đề trước khi thêm.
 **Mở bộ đề .mgc…** hoặc **Ctrl+Alt+C** mở tổng quan các bài. Cũng có thể dùng Ctrl+O.
 Danh sách gọn hiển thị ký hiệu A/B/C, tên, mã, độ khó và trạng thái từng bài. Chọn một dòng để đọc; dùng ô chọn bài hoặc mũi tên trước/sau để chuyển bài. **Danh sách** đưa về tổng quan và giữ bộ lọc đang dùng. Mỗi bài vẫn có tab code riêng.
 Trình đọc giữ Markdown, mục lục, cỡ chữ, ví dụ/copy Input và chấm offline như khi mở
-một gói `.mgj`. Kết quả AC được giữ trên tổng quan trong phiên hiện tại; thời lượng
+một gói `.mgj`. Kết quả nộp và AC được lưu qua các phiên trong file
+`magide-progress.mgp` cạnh gói đề; chép file này cùng đề để chuyển máy hoặc gửi
+giáo viên. Mỗi bài chỉ mở một tab code, mở lại đề sẽ quay về tab sẵn có. Thời lượng
 chỉ là thông tin dự kiến, không tự chạy đồng hồ hoặc tính bảng xếp hạng.
+
+Chi tiết key dùng chung MGC/MGJ và định dạng lưu gọn: [Tiến độ bài nộp](submission-progress.md).
 
 Menu **···** cạnh ô chuyển bài có **Xuất riêng bài đang đọc…**, **Sửa bộ đề…** và mở nguồn khác. Xuất riêng giữ nguyên gói bài; Sửa bộ đề mở lại danh sách để
 thêm/bỏ/sắp xếp bài và lưu file. Muốn chỉnh nội dung một bài, xuất riêng `.mgj`,

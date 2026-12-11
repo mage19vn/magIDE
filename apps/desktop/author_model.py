@@ -8,6 +8,7 @@ import uuid
 from math import isfinite
 from .math_input import normalize_math
 from .difficulty import validate_stars
+from .submission_progress import problem_key, KEY
 
 MAX_JSON = 16 * 1024 * 1024
 MAX_INTEGER_TEXT = 1024 * 1024
@@ -68,6 +69,7 @@ def preset_fields(kind):
 
 def default_document():
     return dict(format="magide.problem", schema_version=1, kind="judge", id="bai_moi", title="Đề mới", difficulty_stars=None,
+                progress_key=uuid.uuid4().hex,
                 statement_md="## Mô tả\n\nViết nội dung bài toán tại đây.\n\n## Input\n\nMô tả dữ liệu vào.\n\n## Output\n\nMô tả kết quả cần in.\n",
                 languages=["cpp", "python"], limits=dict(wall_ms=1000, memory_mib=256, output_bytes=8388608),
                 checker=dict(type="tokens", version=1), io=dict(mode="stdio"), solutions=[], tests=[])
@@ -104,6 +106,9 @@ class ProblemDraft:
             raise ValueError("Bản soạn hỗ trợ tối đa 500 test.")
         if not isinstance(self.document.get("solutions"), list):
             raise ValueError("Danh sách lời giải không hợp lệ.")
+        self.document.setdefault('progress_key', problem_key(self.document))
+        if not isinstance(self.document['progress_key'], str) or not KEY.fullmatch(self.document['progress_key']):
+            raise ValueError('progress_key phải gồm 32 ký tự hex thường.')
         for solution in self.document["solutions"]:
             if not isinstance(solution, dict) or solution.get("language") not in ("cpp", "python") or not isinstance(solution.get("source"), str):
                 raise ValueError("Lời giải trong bản soạn không hợp lệ.")

@@ -16,6 +16,8 @@ DATA=[('apps/desktop/theme.qss','apps/desktop'),('apps/desktop/ui','apps/desktop
       ('docs/online.md','docs'),('docs/reports/M4.1.md','docs/reports'),('docs/features/M4-online-submission.md','docs/features'),
       ('docs/workbench.md','docs'),('docs/reports/M4.2.md','docs/reports'),('docs/reports/M4.3.md','docs/reports'),('docs/reports/M4.4.md','docs/reports'),('docs/reports/M4.5.md','docs/reports'),('docs/reports/M4.6.md','docs/reports'),('docs/features/AG1-agent.md','docs/features'),('docs/features/M4.2-uiux-workbench.md','docs/features')]
 DATA += [('docs/popup-controls.md','docs'),('docs/ui-config.md','docs'),('config/ui.example.json','config')]
+DATA += [('docs/submission-progress.md','docs'),('config/ui.theme.example.json','config'),
+         ('config/ui.sublime.example.json','config')]
 DATA += [('docs/mgj.md','docs'),('docs/terminal.md','docs'),('docs/bundled-contests.md','docs'),('docs/contests.md','docs')]
 DATA += [('docs/gam.md', 'docs'), ('docs/reports/M4.7.md', 'docs/reports'),
          ('docs/reports/M4.8.md', 'docs/reports'),

@@ -12,6 +12,7 @@ import zipfile
 import zlib
 
 from .package_io import MAX_MGJ, convert, unpack
+from .submission_progress import problem_key
 
 MAGIC = b"MGC1\n"
 MAX_FILE = 128 * 1024 * 1024
@@ -76,6 +77,7 @@ def problem_from_bytes(data, core, *, encoded=True):
     info["difficulty_stars"] = document.get("difficulty_stars")
     info["tests"] = len(document["tests"])
     info["solutions"] = bool(document.get("solutions"))
+    info['progress_key'] = problem_key(document)
     info["audience"] = document.get("audience", "teacher" if info["solutions"] else "student")
     return ContestProblem(data, info)
 
@@ -96,6 +98,7 @@ def encode_contest(contest, core):
     entries = []
     for index, problem in enumerate(contest.problems):
         entries.append(dict(file=f"problems/{index:04d}.mgj", id=problem.info["id"],
+                            progress_key=problem.info['progress_key'],
                             sha256=hashlib.sha256(problem.package).hexdigest(), size=len(problem.package)))
     manifest = dict(format="magide.contest", schema_version=1, title=contest.title,
                     description=contest.description, duration_minutes=contest.duration_minutes, problems=entries)
@@ -156,6 +159,8 @@ def decode_contest(data, core, progress=lambda message: None):
                 if entry.get("size") != len(raw) or entry.get("sha256") != hashlib.sha256(raw).hexdigest():
                     raise ValueError("Một gói đề bị hỏng hoặc bị thay đổi.")
                 problem = problem_from_bytes(raw, core)
+                if entry.get('progress_key', problem.info['progress_key']) != problem.info['progress_key']:
+                    raise ValueError('Key tiến độ không khớp gói đề.')
                 if entry.get("id") != problem.info["id"]:
                     raise ValueError("Mã bài không khớp gói đề.")
                 problems.append(problem)

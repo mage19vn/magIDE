@@ -1,0 +1,72 @@
+[
+  {
+    "_preset": {"id": "classic-dark", "name": "MagIDE Dark", "description": "Nền than, chữ dịu và màu nhấn xanh của giao diện mặc định."},
+    "appearance": {"theme": "dark"},
+    "themes": {"dark": {
+      "bg": "#1e1f22", "surface": "#25262a", "raised": "#2b2d31", "line": "#383b40",
+      "text": "#d6d8dc", "muted": "#a2a7af", "accent": "#6ba5ce", "selection": "#303f4b",
+      "keyword": "#8eb7df", "number": "#c7b091", "comment": "#91a08b", "string": "#a6c69a",
+      "type": "#c5a6ef", "function": "#e8d38a", "builtin": "#7ed4c5", "constant": "#f2ac83",
+      "variable": "#c2d7ed", "operator": "#e5a3c7", "bracket": "#c5c9d3", "preprocessor": "#ef9fad",
+      "decorator": "#e6ba7d", "namespace": "#a2c9df",
+      "success": "#8bc99e", "warning": "#dfba82", "error": "#ee939c", "debug": "#493e2d",
+      "disabled": "#717780", "link": "#8ebcde"
+    }}
+  },
+  {
+    "_preset": {"id": "classic-light", "name": "MagIDE Light", "description": "Nền trắng và xanh lam, tương ứng bảng màu sáng mặc định."},
+    "appearance": {"theme": "light"},
+    "themes": {"light": {
+      "bg": "#ffffff", "surface": "#f4f4f5", "raised": "#e9eaec", "line": "#d0d3d7",
+      "text": "#272c34", "muted": "#59636f", "accent": "#266f9e", "selection": "#dce9f3",
+      "keyword": "#215d8c", "number": "#85551c", "comment": "#557049", "string": "#386c37",
+      "type": "#703a9e", "function": "#735d00", "builtin": "#006f68", "constant": "#a34416",
+      "variable": "#334d6a", "operator": "#973b70", "bracket": "#535d71", "preprocessor": "#a12e51",
+      "decorator": "#8c5716", "namespace": "#386b89",
+      "success": "#2b713e", "warning": "#87540e", "error": "#ac283d", "debug": "#f4e8cc",
+      "disabled": "#787d85", "link": "#215d8c"
+    }}
+  },
+  {
+    "_preset": {"id": "ocean", "name": "Ocean", "description": "Xanh biển đêm, điểm nhấn xanh ngọc và màu cú pháp dịu."},
+    "appearance": {"theme": "dark"},
+    "themes": {"dark": {
+      "bg": "#14212b", "surface": "#1b2c39", "raised": "#243b4b", "line": "#365061",
+      "text": "#e1edf4", "muted": "#a1b9c9", "accent": "#79cde3", "selection": "#294b60",
+      "keyword": "#8fc8f8", "number": "#e5be8b", "comment": "#92b8ac", "string": "#abd5a8",
+      "type": "#c5aaf4", "function": "#e9d58d", "builtin": "#80dcd0", "constant": "#f5b38d",
+      "variable": "#c2dcec", "operator": "#f0a6d0", "bracket": "#bbcbd8", "preprocessor": "#ffa8b9",
+      "decorator": "#ecc78b", "namespace": "#98d9f1",
+      "success": "#93d5b2", "warning": "#efca86", "error": "#f49fa7", "debug": "#3c4540",
+      "disabled": "#708d9f", "link": "#85d2ed"
+    }}
+  },
+  {
+    "_preset": {"id": "forest", "name": "Forest", "description": "Nền xanh rừng trầm, chữ ấm và điểm nhấn bạc hà."},
+    "appearance": {"theme": "dark"},
+    "themes": {"dark": {
+      "bg": "#19241f", "surface": "#233129", "raised": "#2d3e34", "line": "#43564a",
+      "text": "#e4ede5", "muted": "#a9bbad", "accent": "#9bd0ae", "selection": "#365342",
+      "keyword": "#a9c9ea", "number": "#e2c293", "comment": "#a0b894", "string": "#c5d99e",
+      "type": "#c4b0ed", "function": "#e1d797", "builtin": "#83d4be", "constant": "#edb28b",
+      "variable": "#c7d9cf", "operator": "#e8a8c9", "bracket": "#becfc0", "preprocessor": "#f1a4a8",
+      "decorator": "#e9ca8f", "namespace": "#a2cbd6",
+      "success": "#a1dbad", "warning": "#efd08a", "error": "#f2a6a2", "debug": "#484635",
+      "disabled": "#809286", "link": "#9cd5c8"
+    }}
+  },
+  {
+    "_preset": {"id": "paper", "name": "Paper", "description": "Nền giấy kem, chữ mực đậm và màu nhấn nâu ấm."},
+    "appearance": {"theme": "light"},
+    "themes": {"light": {
+      "bg": "#faf6ed", "surface": "#f0eade", "raised": "#e7dfd0", "line": "#cfc3af",
+      "text": "#353128", "muted": "#68604f", "accent": "#80582e", "selection": "#e5d8bd",
+      "keyword": "#365b85", "number": "#89521e", "comment": "#546b47", "string": "#3f6c52",
+      "type": "#70448b", "function": "#755817", "builtin": "#2b6a60", "constant": "#9b471b",
+      "variable": "#4a5242", "operator": "#93426c", "bracket": "#615944", "preprocessor": "#9d3545",
+      "decorator": "#85571c", "namespace": "#386b7a",
+      "success": "#356747", "warning": "#875d16", "error": "#a93445", "debug": "#eedfb7",
+      "disabled": "#8b816f", "link": "#3c6486"
+    }}
+  }
+]

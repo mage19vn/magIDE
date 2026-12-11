@@ -3,7 +3,6 @@ from .ui_config import ui_text
 from pathlib import Path
 import tempfile
 
-from shiboken6 import isValid
 from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QFileDialog
 
@@ -75,10 +74,23 @@ class ContestController(QObject):
             self.current = -1
             self.code_tabs = {}
             window.problem = window.problem_path = None
+            window.progress_store = window.progress_store_for(path)
+            window.progress_key = None
             window.judge_editor = None
-            window.contest_reader.load(contest)
+            states = {}
+            progress_failure = None
+            try:
+                keys = [entry.info['progress_key'] for entry in contest.problems]
+                states = window.progress_store.summaries(keys)
+            except (OSError, ValueError) as error:
+                progress_failure = str(error)
+            window.contest_reader.load(contest, states)
             window.show_panel("statement")
             window.statusBar().showMessage(f"Đã mở {contest.title} · {len(paths)} bài. Chọn bài để bắt đầu.", 6000)
+            if progress_failure:
+                window.progress_error(progress_failure)
+                window.contest_reader.opening_notice.setText(ui_text('Không đọc được tiến độ: ' + progress_failure))
+                window.contest_reader.opening_notice.show()
         task.succeeded.connect(loaded)
         task.failed.connect(lambda message: window.statusBar().showMessage("Không mở được bộ đề: " + message, 15000))
         task.failed.connect(window.contest_reader.fail_loading)
@@ -116,6 +128,7 @@ class ContestController(QObject):
         if not self.contest or not 0 <= index < len(self.paths):
             return False
         if index == self.current and not self.window.core.pending_problem:
+            self.code_tabs[index] = self.window.ensure_problem_document(self.window.problem)
             self.window.contest_reader.show_problem(index)
             return True
         return self.window.open_problem(self.paths[index], contest_index=index)
@@ -123,18 +136,15 @@ class ContestController(QObject):
     def problem_loaded(self):
         if self.pending_index is None:
             self.clear()
+            self.window.ensure_problem_document(self.window.problem)
             return
         index = self.current = self.pending_index
         self.pending_index = None
         window = self.window
         info = self.contest.problems[index].info
-        editor = self.code_tabs.get(index)
-        if editor is None or not isValid(editor) or window.tabs.indexOf(editor) < 0:
-            editor = window.new_document()
-            editor.setProperty("contestTitle", f"{letter(index)} · {info['id']}")
-            if editor.language not in info["languages"]:
-                editor.set_language(info["languages"][0])
-            self.code_tabs[index] = editor
+        editor = window.ensure_problem_document(window.problem)
+        editor.setProperty("contestTitle", f"{letter(index)} · {info['id']}")
+        self.code_tabs[index] = editor
         window.tabs.setCurrentWidget(editor)
         window.update_title()
         window.contest_reader.show_problem(index)
@@ -156,6 +166,12 @@ class ContestController(QObject):
         except OSError as error:
             self.window.statusBar().showMessage("Không xuất được bài: " + str(error), 10000)
             return False
+        try:
+            self.window.progress_store_for(self.source).export_to(
+                self.window.progress_store_for(path).path, problem.info['progress_key'])
+        except (OSError, ValueError) as error:
+            self.window.progress_error(error)
+            return True
         self.window.statusBar().showMessage("Đã xuất nguyên gói đề: " + path.name, 5000)
         return True
 

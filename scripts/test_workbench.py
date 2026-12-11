@@ -162,6 +162,50 @@ class WorkbenchTests(unittest.TestCase):
         self.assertFalse(w.editor.isReadOnly())
         self.assertEqual(w.output.toPlainText().strip(), '2')
 
+    def test_sublime_run_keeps_source_owner_when_selecting_io_file(self):
+        w = self.window
+        w.workspace.set_preset('sublime')
+        source = w.editor
+        source.set_language('python')
+        source.setPlainText('print(int(input()) * 2)\n')
+        path = Path(self.temp.name)/'example.inp'
+        path.write_text('99\n', encoding='utf-8')
+        w.open_document(path)
+        data = w.editor
+        w.tabs.setCurrentWidget(source)
+        w.tools['python'] = sys.executable
+        w.input_box.setPlainText('21\n')
+        w.run_code()
+        w.tabs.setCurrentWidget(data)
+        wait_for(lambda: w.core.active_job is None)
+        self.assertIs(w.job_editor, source)
+        self.assertEqual(w.output.toPlainText().strip(), '42')
+        self.assertEqual(path.read_text(encoding='utf-8'), '99\n')
+        self.assertTrue(w.workspace.run_dock.isHidden())
+
+    def test_free_debug_follows_source_across_split_groups(self):
+        w = self.window
+        w.workspace.set_preset('free')
+        source = w.editor
+        source.set_language('python')
+        source.setPlainText('n = 1\nn += 1\nprint(n)\n')
+        source.toggle_breakpoint(2)
+        other = w.new_document()
+        w.tabs.move(source, w.tabs.group_for(other), 'right')
+        w.tools['python'] = sys.executable
+        w.run_code(debug=True)
+        wait_for(lambda: w.debug_paused, seconds=10)
+        self.assertIs(w.editor, source)
+        self.assertTrue(source.isReadOnly())
+        w.tabs.setCurrentWidget(other)
+        for _ in range(4):
+            if w.core.active_job is None: break
+            if w.debug_paused: w.debug_control('continue')
+            wait_for(lambda: w.debug_paused or w.core.active_job is None, seconds=8)
+        self.assertIsNone(w.core.active_job)
+        self.assertFalse(source.isReadOnly())
+        self.assertEqual(w.output.toPlainText().strip(), '2')
+
     def test_startup_finishes_after_real_core_handshake(self):
         import time
         started = time.monotonic()

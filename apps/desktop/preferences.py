@@ -76,3 +76,14 @@ def load_templates(settings=None):
 def save_templates(values, settings=None):
     settings = settings or QSettings("Mage", "MagIDE-PySide6")
     settings.setValue("templates/custom", json.dumps(values, ensure_ascii=False))
+
+
+def load_quick_template(language, settings=None):
+    settings = settings or QSettings("Mage", "MagIDE-PySide6")
+    value = settings.value('templates/quick/' + language, '')
+    return value if isinstance(value, str) else ''
+
+
+def save_quick_template(language, identifier, settings=None):
+    settings = settings or QSettings("Mage", "MagIDE-PySide6")
+    settings.setValue('templates/quick/' + language, identifier)

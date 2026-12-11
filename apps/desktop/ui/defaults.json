@@ -1,5 +1,87 @@
 {
   "version": 1,
+  "_ai_guide": {
+    "purpose": "HƯỚNG DẪN CHO AI CHỈNH GIAO DIỆN MAGIDE. Đây là metadata để con người/AI đọc, không phải mã thực thi. Hãy đọc toàn bộ hướng dẫn và config hiện có trước khi sửa.",
+    "role": "Bạn là người chỉnh config trình bày của ứng dụng desktop MagIDE (PySide6/Qt). Nhiệm vụ là chuyển yêu cầu giao diện của người dùng thành thay đổi JSON nhỏ, hợp lệ, dễ kiểm tra. Chỉ chỉnh giao diện trong phạm vi được yêu cầu.",
+    "response_contract": [
+      "Nếu người dùng yêu cầu file hoàn chỉnh, trả về một JSON object hợp lệ, UTF-8, không có comment // hoặc /* */, không có dấu phẩy cuối, không có Python/JavaScript hoặc biểu thức thực thi. Nếu yêu cầu patch, chỉ đưa các key cần đổi và mô tả rõ đó là patch để merge, không thay cả file bằng patch khi cần giữ tùy chỉnh cũ.",
+      "Giữ version = 1. Giữ các key và giá trị không liên quan. Không rút gọn file bằng dấu ...; không tự xóa values, labels, widgets, icons hoặc các palette không được yêu cầu đổi. Tên key phân biệt chữ hoa/thường.",
+      "Không bịa key. Dùng schema và các key đã có trong file; key lạ được app báo và bỏ qua. Một config có thể là bản đầy đủ hoặc chỉ khai báo mục cần đổi; phần thiếu dùng mặc định của ứng dụng.",
+      "Giữ nguyên _ai_guide khi trả lại file hoàn chỉnh. _preset là metadata tên/mô tả mẫu; không phải bảng màu đang dùng. Đừng biến nội dung hướng dẫn thành code, lệnh shell, URL tải về hoặc tự động gửi dữ liệu ra ngoài."
+    ],
+    "priority_and_storage": [
+      "File này thuộc người dùng và nằm ngoài thư mục cài đặt. --ui-config được ưu tiên hơn MAGIDE_UI_CONFIG; khi không đặt đường dẫn, app dùng MagIDE/ui.json trong thư mục config của tài khoản hiện tại.",
+      "Giá trị trong JSON được merge lên defaults đi kèm ứng dụng. Chọn theme mẫu trong Cài đặt cũng merge các mục mẫu khai báo vào chính file này; mục không có trong mẫu được giữ. App lưu bản trước đó tại <tên-file>.json.bak khi áp dụng mẫu.",
+      "Object được merge đệ quy; mảng được thay toàn bộ, không nối tự động. Khi sửa widgets, popup.size_presets hoặc danh sách nút, hãy mang theo các phần tử cũ cần giữ. Không dùng một mảng widgets chỉ có rule mới nếu người dùng còn cần những rule đang có.",
+      "appearance.theme khác workspace.preset: theme chọn bảng màu dark/light, preset chọn cấu trúc làm việc. Đổi màu không đòi hỏi đổi bố cục, font, shortcut hoặc dữ liệu bài toán.",
+      "Font editor trong JSON được ưu tiên hơn thiết lập editor đã lưu khi khác null. workspace.mode khác null có thể áp lại bố cục khai báo khi khởi động/tải lại; null giữ quyền chọn bố cục của người dùng.",
+      "QSS cục bộ trên widget có độ ưu tiên theo Qt và có thể ghi đè QSS chung. Nếu đổi token nhưng một widget không đổi màu, kiểm tra values có style cục bộ và widgets[].properties.styleSheet trước khi thêm quy tắc mới."
+    ],
+    "appearance": {
+      "theme": "Chỉ nhận dark, light hoặc null. null dùng lựa chọn theme đã lưu của ứng dụng. Các tên mẫu như Ocean/Forest là tên bộ patch; không đặt chúng vào appearance.theme.",
+      "font_family": "Font giao diện chung, ví dụ Segoe UI; null dùng font hệ thống. Chọn font có đủ dấu tiếng Việt. Không ép font code lên mọi nhãn nếu không được yêu cầu.",
+      "font_size": "Cỡ chữ giao diện chung, số nguyên từ 6 đến 96, đơn vị point. Giá trị thực tế dễ đọc thường gần cỡ hiện tại; tránh làm các nút/tab không đủ chỗ."
+    },
+    "themes": {
+      "schema": "themes.dark và themes.light có cùng bộ token. Mỗi màu dùng #RRGGBB hoặc #AARRGGBB (alpha đứng đầu). Không dùng rgb(), tên màu, biến CSS hoặc gradient trong các token này. Chỉ chỉnh palette mà người dùng yêu cầu; giữ palette còn lại.",
+      "surfaces": "bg = nền editor/nội dung chính; surface = nền panel/thanh công cụ; raised = nền nổi/hover; line = viền và vạch chia; selection = vùng chọn; debug = nền dòng debug.",
+      "text": "text = chữ chính; muted = chữ phụ; disabled = chữ vô hiệu hóa; accent = màu nhấn và trạng thái chọn; link = liên kết.",
+      "syntax": "keyword = từ khóa; type = kiểu dữ liệu/tên lớp; function = hàm tự định nghĩa/gọi hàm; builtin = hàm hoặc đối tượng chuẩn như print, len, cin, cout; constant = hằng, macro và True/False/None; variable = tên biến; operator = toán tử; bracket = các dấu ()[]{}; preprocessor = chỉ thị C++ như #include/#define; decorator = @decorator trong Python; namespace = namespace C++ hoặc module import Python; number = số; comment = chú thích; string = chuỗi và header include. Tô màu nhận diện theo cú pháp, không thực thi code. Không đổi văn bản code mẫu thành dữ liệu cấu hình.",
+      "status": "success = thành công/AC; warning = cảnh báo; error = lỗi. Giữ đủ khác biệt để phân biệt trạng thái, vẫn có nhãn/văn bản hỗ trợ; đừng chỉ dựa vào màu.",
+      "contrast": "Giữ text rõ trên bg và surface, muted vẫn đọc được, selection không che chữ. Ưu tiên độ tương phản chữ thông thường khoảng 4.5:1, chữ lớn khoảng 3:1. Kiểm tra cả trạng thái disabled, hover, focus và thông báo lỗi; không dùng màu trong suốt khiến kết quả phụ thuộc nền khó đoán."
+    },
+    "fonts_and_motion": {
+      "editor_font": "family và size là font editor; null giữ lựa chọn đã lưu. size nhận số nguyên 8–96 khi cấu hình bằng JSON. highlight_weight là độ đậm phần tô cú pháp, số nguyên 100–900; mặc định 900 (Black, rất đậm), 700 là Bold, 400 là thường. Dùng font monospace hỗ trợ Unicode, ví dụ Consolas. Một số công cụ cài đặt editor có giới hạn riêng 8–32.",
+      "reader_font": "family là font đọc Markdown, size là số nguyên 6–96. Đây là thiết lập cho trang đọc đề, không phải font code.",
+      "motion": "enabled là boolean bật/tắt hiệu ứng; popup_duration_ms là số nguyên 0–2000. values.startup.duration_ms là thời gian màn hình khởi động 0–60000 ms; muốn bỏ chờ hiệu ứng, đặt motion.enabled = false."
+    },
+    "workspace": {
+      "mode": "floating = panel nổi riêng; docked = dùng bố cục ghim/chia vùng; null = giữ lựa chọn đã lưu. Không có mode sublime hoặc free.",
+      "preset": "Trong mode docked, preset nhận code, solve, author, sublime, free hoặc null. code = workbench code cũ; solve = kèm đề ghim; author = soạn đề; sublime = code trái, Input trên phải, Output dưới phải; free = ban đầu chỉ có code và cho kéo tab để chia vùng.",
+      "restore_geometry": "Boolean. true ưu tiên kích thước cửa sổ đã lưu; false cho phép kích thước khởi tạo từ config có hiệu lực. Không ghi kích thước màn hình của riêng bạn vào config dùng chung nếu không cần.",
+      "split": "code_percent và input_percent là số nguyên 20–80; lần lượt chỉ chiều rộng code và chiều cao Input trong cột phải. drop_edge_percent là số nguyên 10–35, vùng cạnh nhận thao tác kéo tab để chia. max_groups là số nguyên 2–16.",
+      "saved_layout": "Tỷ lệ/vị trí đã kéo của người dùng được ưu tiên khi khôi phục preset. code_percent/input_percent dùng khi tạo mới hoặc Khôi phục bố cục. Cây nhóm tab được lưu trong thiết lập ứng dụng, không phải một key layout tùy ý trong JSON này. Terminal ẩn khi tạo bố cục mới, có thể mở bằng Ctrl+`. Ctrl+B bật/tắt thanh thư mục."
+    },
+    "popup": {
+      "screen_margin": "Số nguyên 0–96, lề giới hạn popup trong màn hình.",
+      "buttons": "dialog_buttons và online_buttons là mảng các tên minimize, maximize, close; có thể rỗng. Giữ online_buttons = [] nếu người dùng muốn bỏ nút hệ thống của Online.",
+      "size_presets": "Danh sách 1–20 object gồm label (chuỗi), width (số nguyên 240–8192), height (số nguyên 160–8192). Dùng kích thước vừa màn hình, không làm popup vượt vùng nhìn thấy."
+    },
+    "values": [
+      "values chứa các key trình bày cố định theo module/lớp/lời gọi, ví dụ main_window.MainWindow.__init__.resize.1.0. Không đổi tên key hoặc suy ra key mới từ số dòng Python; số trong key không phải số dòng hiện tại.",
+      "Đọc ngữ cảnh tên key để phân biệt width/height, margin trái/trên/phải/dưới, spacing, caption, tooltip, shortcut, style cục bộ. Tìm key đã có chứa tên widget hoặc chuỗi đang hiển thị rồi chỉnh đúng mục.",
+      "Giữ đúng kiểu dữ liệu hiện có: boolean, số nguyên/số thực, chuỗi hoặc mảng. Với mảng cố định, giữ số phần tử và kiểu từng phần tử. Không đặt số dưới dạng chuỗi. Đừng đặt -1 trừ khi key hiện có hoặc tài liệu xác nhận đó là giá trị Qt hợp lệ.",
+      "Style template có {v0}, {v1}... phải giữ nguyên tên placeholder. Ngoặc CSS tĩnh trong template dùng {{ và }} để không bị hiểu là placeholder. Đừng thêm biểu thức, truy cập thuộc tính hoặc chuyển đổi format phức tạp vào placeholder.",
+      "Shortcut dùng cú pháp Qt, ví dụ Ctrl+B hoặc Ctrl+K, Ctrl+O. Kiểm tra xung đột phím tắt; không đổi phím chạy/lưu/nộp bài chỉ để đổi theme."
+    ],
+    "labels_icons_widgets": {
+      "labels": "Object ánh xạ chính xác chuỗi UI gốc sang chuỗi muốn hiển thị, ví dụ Input -> Dữ liệu vào. Không dùng labels để đổi tên biến, code, nội dung đề hoặc dữ liệu nhập của học sinh.",
+      "icons": "Object ánh xạ tên icon sang đường dẫn file ảnh, ví dụ app, brand, copy, input, output, settings. Đường dẫn tương đối tính từ thư mục chứa JSON. Không tự thêm đường dẫn tuyệt đối chỉ tồn tại trên máy của AI; dùng asset người dùng cung cấp.",
+      "widgets": "Mảng các rule gồm selector và properties và/hoặc layout. Các điều kiện selector trong một rule được kết hợp, rule sau ghi đè rule trước. selector hỗ trợ class, name, ancestor, text; name/text hỗ trợ * và ?. Hạn chế dùng class toàn cục khi chỉ muốn đổi một widget.",
+      "selectors": "Ví dụ objectName có sẵn: editorTabs (vùng quản lý tài liệu), documentGroup_* (nhóm QTabWidget), workspacePages, inputDock, outputDock, statementDock, terminalDock, debugDock, filesDock, runTabs, onlineWindow, popupPanelHeader, popupPanelTitle, popupZoom, popupTextEditor, popupTextToolbar, popupResultBar, statementDocument, problemHeading, gamChatWindow. editorTabs hiện là QWidget, không phải QTabWidget; dùng documentGroup_* nếu muốn chỉnh tab tài liệu.",
+      "properties": "Chỉ thuộc tính Qt có thể ghi: text, toolTip, placeholderText, visible, enabled, minimumSize, maximumSize, size, geometry, iconSize, font, styleSheet, alignment, shortcut... Kích thước [width,height], geometry [x,y,width,height], enum dạng AlignRight|AlignVCenter. font nhận family, size, bold. Rule không gọi method hay thực thi Python.",
+      "layout": "layout nhận margins [left,top,right,bottom] và spacing khi phù hợp. Giữ vùng code, Input/Output và nút điều khiển còn dùng được trên cửa sổ hẹp. Đừng đặt visible=false hoặc enabled=false vào nút lưu/chạy/nộp hay thanh điều hướng trừ khi được yêu cầu rõ."
+    },
+    "stylesheet_files": [
+      "File cùng tên đổi đuôi .qss chứa stylesheet Qt đầy đủ; .blockly.css chứa style canvas Blockly. Không nhét cú pháp CSS ngoài schema vào JSON. QSS ngoài file có thể dùng token @BG@, @SURFACE@, @RAISED@, @LINE@, @TEXT@, @MUTED@, @ACCENT@, @SELECTION@, @KEYWORD@, @TYPE@, @FUNCTION@, @BUILTIN@, @CONSTANT@, @VARIABLE@, @OPERATOR@, @BRACKET@, @PREPROCESSOR@, @DECORATOR@, @NAMESPACE@, @NUMBER@, @COMMENT@, @STRING@, @SUCCESS@, @WARNING@, @ERROR@, @DEBUG@, @DISABLED@, @LINK@; @ASSETS@ là thư mục asset ứng dụng.",
+      "Chọn mẫu JSON không tự thay các file .qss/.blockly.css của người dùng. Giữ các stylesheet riêng khi không được yêu cầu sửa. Trang website online có stylesheet của website, không phải mọi thành phần đều nhận QSS Qt."
+    ],
+    "workflow": [
+      "1. Đọc yêu cầu và file hiện tại. Xác định chỉ đổi màu, font, bố cục hay widget cụ thể; tránh trộn các thay đổi không liên quan.",
+      "2. Chọn nhóm đúng và tạo patch nhỏ. Nếu cần mẫu import trong UI, thêm _preset: {id: mã-không-dấu, name: tên hiển thị, description: mô tả ngắn}; các key còn lại giữ schema config bình thường.",
+      "3. Merge patch vào bản hiện có. Kiểm tra JSON parse được, version và kiểu/range đúng, màu hợp lệ, tên token đầy đủ và placeholder không bị mất.",
+      "4. Kiểm tra khả năng đọc: code, chữ phụ, vùng chọn, AC/lỗi, nút focus/hover. Kiểm tra các vùng có đủ chỗ trên cửa sổ hẹp và rộng, cả code và trang đề.",
+      "5. Lưu UTF-8 rồi dùng Tải lại cấu hình giao diện hoặc nút tải lại trong Cài đặt. Kiểm tra thông báo lỗi. Một số mục chỉ đọc khi tạo widget cần mở cửa sổ mới hoặc khởi động lại; không khẳng định mọi thay đổi đều có hiệu lực tức thì.",
+      "6. Nếu kích thước/tỷ lệ chưa đổi vì state cũ, dùng Khôi phục bố cục của preset hiện tại sau khi đã lưu công việc. JSON lỗi giữ config hợp lệ gần nhất trong phiên; không xóa file người dùng để chữa lỗi.",
+      "7. Khi trả lời, liệt kê ngắn các key đã đổi, mục đích và cách áp dụng/khôi phục. Không khẳng định đã chạy kiểm thử hoặc đo tương phản nếu bạn chưa làm. Không tạo ảnh hưởng đến code, đề, file .mgc/.mgj, tiến độ nộp hay tài khoản."
+    ],
+    "examples": {
+      "change_colors_only": {"appearance": {"theme": "dark"}, "themes": {"dark": {"bg": "#17212b", "surface": "#1e2b38", "accent": "#78c4ed", "text": "#e5edf5"}}},
+      "sublime_layout_only": {"workspace": {"mode": "docked", "preset": "sublime", "split": {"code_percent": 68, "input_percent": 50}}},
+      "keep_saved_editor_font": {"editor_font": {"family": null, "size": null}},
+      "target_one_widget": {"widgets": [{"selector": {"name": "popupPanelTitle"}, "properties": {"font": {"size": 11, "bold": true}}}]}
+    }
+  },
   "appearance": {
     "theme": null,
     "font_family": null,
@@ -22,11 +104,18 @@
   "workspace": {
     "mode": null,
     "preset": null,
-    "restore_geometry": true
+    "restore_geometry": true,
+    "split": {
+      "code_percent": 68,
+      "input_percent": 50,
+      "drop_edge_percent": 23,
+      "max_groups": 16
+    }
   },
   "editor_font": {
     "family": null,
-    "size": null
+    "size": null,
+    "highlight_weight": 900
   },
   "reader_font": {
     "family": "Segoe UI",
@@ -43,6 +132,16 @@
       "accent": "#6ba5ce",
       "selection": "#303f4b",
       "keyword": "#8eb7df",
+      "type": "#c5a6ef",
+      "function": "#e8d38a",
+      "builtin": "#7ed4c5",
+      "constant": "#f2ac83",
+      "variable": "#c2d7ed",
+      "operator": "#e5a3c7",
+      "bracket": "#c5c9d3",
+      "preprocessor": "#ef9fad",
+      "decorator": "#e6ba7d",
+      "namespace": "#a2c9df",
       "number": "#c7b091",
       "comment": "#91a08b",
       "string": "#a6c69a",
@@ -63,6 +162,16 @@
       "accent": "#266f9e",
       "selection": "#dce9f3",
       "keyword": "#215d8c",
+      "type": "#703a9e",
+      "function": "#735d00",
+      "builtin": "#006f68",
+      "constant": "#a34416",
+      "variable": "#334d6a",
+      "operator": "#973b70",
+      "bracket": "#535d71",
+      "preprocessor": "#a12e51",
+      "decorator": "#8c5716",
+      "namespace": "#386b89",
       "number": "#85551c",
       "comment": "#557049",
       "string": "#386c37",
@@ -659,7 +768,7 @@
     "editor_dialogs.EditorSettingsDialog.__init__.QLabel.3.0": "Tệp đang mở giữ kiểu LF/CRLF riêng. Đổi kiểu tại menu Sửa → Kiểu xuống dòng.",
     "editor_dialogs.EditorSettingsDialog.__init__.addTab.2.1": "Bố cục",
     "editor_dialogs.EditorSettingsDialog.__init__.setSpacing.1.0": 6,
-    "editor_dialogs.EditorSettingsDialog.__init__.QRadioButton.1.0": "Nổi · mặc định",
+    "editor_dialogs.EditorSettingsDialog.__init__.QRadioButton.1.0": "Nổi · các khung độc lập",
     "editor_dialogs.EditorSettingsDialog.__init__.QRadioButton.2.0": "Ghim · tùy chọn",
     "editor_dialogs.EditorSettingsDialog.__init__.QLabel.4.0": "Đề bài, Input, Output, Nhật ký và Debug là các khung nổi riêng.\nMở hoặc thu từng khung bằng icon; kéo và đổi kích thước độc lập.",
     "editor_dialogs.EditorSettingsDialog.__init__.addSpacing.1.0": 8,

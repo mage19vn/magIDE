@@ -80,6 +80,12 @@ impl Problem {
             return Err(invalid("kind must be judge or statement"));
         }
         identifier(&d["id"])?;
+        if let Some(key) = d.get("progress_key") {
+            let key = text(key, "progress_key", 32, false)?;
+            if key.len() != 32 || !key.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+                return Err(invalid("progress_key: expected 32 lowercase hex characters"));
+            }
+        }
         if let Some(stars) = d.get("difficulty_stars").filter(|v| !v.is_null()) {
             limit(stars, "difficulty_stars", 0, 6)?;
         }
@@ -254,6 +260,17 @@ mod tests {
     use super::*;
     pub fn fixture() -> Value {
         json!({"format":"magide.problem","schema_version":1,"kind":"judge","id":"sum","title":"Tổng","statement_md":"# Tổng", "languages":["cpp","python"],"limits":{"wall_ms":1000,"output_bytes":1024,"memory_mib":256},"checker":{"type":"tokens","version":1},"io":{"mode":"stdio"},"solutions":[],"tests":[{"id":"001","input":"","answer":"","visibility":"sample"}]})
+    }
+    #[test]
+    fn progress_identity_is_optional_and_validated() {
+        let mut d = fixture();
+        d["progress_key"] = json!("0123456789abcdef0123456789abcdef");
+        let problem = Problem::validate(d.clone()).unwrap();
+        assert_eq!(problem.view()["progress_key"], d["progress_key"]);
+        for key in [json!("short"), json!(null), json!(5), json!("ABCDEF0123456789ABCDEF0123456789") ] {
+            d["progress_key"] = key;
+            assert!(Problem::validate(d.clone()).is_err());
+        }
     }
     #[test]
     fn empty_answer_is_valid_missing_is_not() {

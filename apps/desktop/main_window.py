@@ -25,7 +25,8 @@ from .dialogs import FindDialog, ToolchainDialog, tool_defaults
 from .editor import CodeEditor
 from .editor_dialogs import CommandDialog, EditorSettingsDialog, TemplateDialog
 from .icons import FileIcons, icon
-from .preferences import DEFAULTS, load_preferences, load_templates, save_preferences, save_templates, validated_preferences
+from .preferences import (BUILTIN_TEMPLATES, DEFAULTS, load_preferences, load_templates, save_preferences,
+                          save_templates, validated_preferences, load_quick_template, save_quick_template)
 from .recovery import RecoveryStore
 from .problem_ui import ProblemPanel, SolutionDialog, atomic_write, public_problem, sample_problem_path, write_json
 from .problem_editor import ProblemEditor
@@ -33,6 +34,8 @@ from .author_model import ProblemDraft
 from .theme_tokens import colors, theme_name
 from .panel_launchers import PanelLaunchers
 from .panel_widgets import PanelHeader, TextPanel
+from .document_workspace import DocumentWorkspace
+from .submission_progress import ProgressStore, problem_key, sidecar_path, KEY
 
 
 from .window_controls import AppDialog as QDialog
@@ -52,11 +55,15 @@ class MainWindow(QMainWindow):
         self.problem = self.problem_path = None
         self.judge_editor = None
         self.judge_source = ""
+        self.progress_store = None
+        self.progress_key = None
+        self.submission_progress = None
         self.author_job = None
         self.online_window = None
         self.tools = tool_defaults()
         self.preferences = dict(DEFAULTS) if test_mode else load_preferences()
         self.custom_templates = [] if test_mode else load_templates()
+        self.quick_template_ids = {}
         self._restoring_drafts = True
         self._autosave_running = False
         self._closing = False
@@ -65,6 +72,7 @@ class MainWindow(QMainWindow):
         recovery_root = recovery_dir or (self.recovery_temp.name if self.recovery_temp else
                                          Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)) / "recovery")
         self.recovery = RecoveryStore(recovery_root)
+        self.progress_dir = self.recovery.root / 'progress' if test_mode else None
         self.autosave_timer = QTimer(self)
         self.autosave_timer.setSingleShot(True)
         self.autosave_timer.setInterval(1000)
@@ -85,9 +93,8 @@ class MainWindow(QMainWindow):
         self.setCorner(Qt.Corner.BottomLeftCorner, Qt.DockWidgetArea.LeftDockWidgetArea)
         self.setCorner(Qt.Corner.BottomRightCorner, Qt.DockWidgetArea.RightDockWidgetArea)
 
-        self.tabs = QTabWidget(self)
+        self.tabs = DocumentWorkspace(self)
         self.tabs.setObjectName("editorTabs")
-        self.tabs.setDocumentMode(True)
         self.editor = CodeEditor(self.tabs)
         self.editor.setObjectName("codeEditor")
         self.code_font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
@@ -96,8 +103,6 @@ class MainWindow(QMainWindow):
         self.editor.line_ending = self.preferences["line_ending"]
         self.editor.setPlaceholderText(ui_text(ui_value('main_window.MainWindow.__init__.setPlaceholderText.1.0')))
         self.tabs.addTab(ui_text(self.editor), ui_text(icon("file")), ui_text(ui_value('main_window.MainWindow.__init__.addTab.1.2')))
-        self.tabs.setTabsClosable(True)
-        self.tabs.setMovable(True)
         workspace = QWidget()
         outer = QVBoxLayout(workspace)
         outer.setContentsMargins(ui_value('main_window.MainWindow.__init__.setContentsMargins.1.0'), ui_value('main_window.MainWindow.__init__.setContentsMargins.1.1'), ui_value('main_window.MainWindow.__init__.setContentsMargins.1.2'), ui_value('main_window.MainWindow.__init__.setContentsMargins.1.3'))
@@ -130,6 +135,7 @@ class MainWindow(QMainWindow):
         self.autosave_action.setChecked(self.preferences["auto_save"])
         file_menu.addSeparator()
         self.template_action = self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.9.1'), self.show_templates, ui_value('main_window.MainWindow.__init__.action.9.3'))
+        self.insert_template_action = self.action(file_menu, 'Chèn code mẫu', self.insert_template, 'Ctrl+J')
         self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.10.1'), lambda: self.show_templates(from_editor=True))
         file_menu.addSeparator()
         self.action(file_menu, ui_value('main_window.MainWindow.__init__.action.11.1'), self.close, QKeySequence.StandardKey.Quit)
@@ -441,6 +447,10 @@ class MainWindow(QMainWindow):
                                     cursor=editor.textCursor().position())
                 if isinstance(editor, ProblemEditor):
                     record["kind"] = "problem"
+                key = editor.property('problemKey')
+                if isinstance(key, str) and KEY.fullmatch(key):
+                    record['problem_key'] = key
+                    record['problem_title'] = editor.property('contestTitle') or ''
                 records.append(record)
         return records
 
@@ -477,6 +487,12 @@ class MainWindow(QMainWindow):
             if self.file_path or self.editor.toPlainText():
                 self.new_document()
             editor = self.editor
+            editor.setProperty('problemKey', '')
+            editor.setProperty('contestTitle', '')
+            key = record.get('problem_key')
+            if isinstance(key, str) and KEY.fullmatch(key):
+                editor.setProperty('problemKey', key)
+                editor.setProperty('contestTitle', record.get('problem_title', ''))
             editor.setProperty("filePath", record["path"])
             editor.setProperty("diskHash", record["disk_hash"])
             editor.set_language(record["language"])
@@ -573,10 +589,8 @@ class MainWindow(QMainWindow):
             config = ui_config()
             if config.path is not None:
                 try:
-                    if config.load(config.path):
-                        config.data['appearance']['theme'] = name if name in ('dark','light') else 'dark'
-                        config.export(config.path)
-                except OSError as error:
+                    config.write_patch({'appearance': {'theme': name if name in ('dark', 'light') else 'dark'}})
+                except (OSError, ValueError) as error:
                     self.statusBar().showMessage(str(error), 15000)
         apply_theme(QApplication.instance(), name)
         for action in self.theme_actions.actions():
@@ -592,6 +606,7 @@ class MainWindow(QMainWindow):
         if config.path is None:
             config = initialize_ui(QApplication.instance())
         if config.path and config.path.is_file():
+            config.ensure_ai_guide()
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(config.path)))
         if config.errors:
             self.statusBar().showMessage('; '.join(config.errors), 15000)
@@ -606,6 +621,7 @@ class MainWindow(QMainWindow):
         if not config.load(config.path):
             self.statusBar().showMessage('; '.join(config.errors), 15000)
             return False
+        config.ensure_ai_guide()
         apply_ui(QApplication.instance())
         apply_theme(QApplication.instance(), config.data['appearance']['theme'] or theme_name())
         QApplication.instance()._ui_config_rules.apply_all()
@@ -663,6 +679,10 @@ class MainWindow(QMainWindow):
         self.editor.setProperty("filePath", str(value) if value else "")
 
     @property
+    def data_document(self):
+        return bool(self.file_path and self.file_path.suffix.lower() in ('.inp', '.out'))
+
+    @property
     def text_editor(self):
         return self.editor.statement_editor if isinstance(self.editor, ProblemEditor) else self.editor
 
@@ -675,7 +695,7 @@ class MainWindow(QMainWindow):
         if index < 0:
             return
         self.editor = self.tabs.widget(index)
-        if hasattr(self, "workspace") and not self.workspace.legacy:
+        if hasattr(self, "workspace") and not self.workspace.legacy and not self.workspace.modern:
             if isinstance(self.editor, ProblemEditor) and self.workspace.preset != "author":
                 self.workspace.previous_code_preset = self.workspace.preset
                 self.workspace.set_preset("author")
@@ -690,7 +710,7 @@ class MainWindow(QMainWindow):
             self.update_run_actions()
 
     def language_changed(self):
-        if isinstance(self.editor, ProblemEditor):
+        if isinstance(self.editor, ProblemEditor) or self.data_document:
             return
         self.editor.set_language(self.language.currentData())
         self.update_editor_status()
@@ -706,7 +726,8 @@ class MainWindow(QMainWindow):
                 action.setEnabled(False)
             return
         cursor = self.editor.textCursor()
-        language = "Python" if self.editor.language == "python" else "C++17"
+        language = ('Dữ liệu ' + self.file_path.suffix if self.data_document else
+                    "Python" if self.editor.language == "python" else "C++17")
         self.editor_status.setText(ui_caption(self.editor_status, f"Dòng {cursor.blockNumber() + 1}, cột {cursor.positionInBlock() + 1}    "
                                    f"Tab: {self.preferences['tab_size']}    {self.editor.line_ending}    {language}    {self.editor.font().pointSize()} pt"))
         for action in self.eol_actions.actions():
@@ -742,14 +763,48 @@ class MainWindow(QMainWindow):
         self.update_editor_status()
 
     def configure_editor(self):
-        dialog = EditorSettingsDialog(self.preferences, self, workspace=dict(mode="floating" if self.workspace.legacy else "docked", preset=self.workspace.docked_preset), gam=self.gam)
+        initial_layout = dict(mode="floating" if self.workspace.legacy else "docked", preset=self.workspace.docked_preset)
+        dialog = EditorSettingsDialog(self.preferences, self, workspace=initial_layout, gam=self.gam)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            self.set_editor_preferences(dialog.values())
             layout = dialog.workspace_values()
-            self.workspace.docked_preset = layout["preset"]
-            self.workspace.set_preset(layout["preset"] if layout["mode"] == "docked" else "legacy")
+            theme_patch = dialog.theme_values()
+            if theme_patch is not None and layout != initial_layout:
+                from .ui_config import merge_json
+                theme_patch = merge_json(theme_patch, {'workspace': layout})
+            if theme_patch is not None and not self.apply_theme_preset(theme_patch):
+                return
+            self.set_editor_preferences(dialog.values())
+            if layout != initial_layout or theme_patch is None or 'workspace' not in theme_patch:
+                self.workspace.docked_preset = layout["preset"]
+                self.workspace.set_preset(layout["preset"] if layout["mode"] == "docked" else "legacy")
             if not self.test_mode:
                 self.workspace.save(QSettings("Mage", "MagIDE-PySide6"))
+
+    def apply_theme_preset(self, patch):
+        from .ui_config import apply_ui, initialize_ui, merge_json, ui_config
+        from .theme import apply_theme
+        config = ui_config()
+        try:
+            if config.path is None and not self.test_mode:
+                config = initialize_ui(QApplication.instance())
+            if config.path is not None:
+                config.write_patch(patch)
+            else:
+                candidate = type(config)()
+                if not candidate.load_data(merge_json(config.data, patch)) or candidate.errors:
+                    raise ValueError('; '.join(candidate.errors))
+                config.data = candidate.data
+            apply_ui(QApplication.instance())
+            apply_theme(QApplication.instance(), config.data['appearance']['theme'] or theme_name())
+            QApplication.instance()._ui_config_rules.apply_all()
+            for action in self.theme_actions.actions():
+                action.setChecked(action.data() == theme_name())
+            self.apply_ui_workspace()
+            self.statusBar().showMessage('; '.join(config.errors) or ui_text('Đã áp dụng mẫu giao diện. Bạn có thể tiếp tục chỉnh file config.'), 10000)
+            return True
+        except (OSError, ValueError, RecursionError) as error:
+            self.statusBar().showMessage(ui_text('Không áp dụng được mẫu: ') + str(error), 15000)
+            return False
 
     def toggle_word_wrap(self):
         self.set_editor_preferences(dict(self.preferences, word_wrap=not self.preferences["word_wrap"]))
@@ -783,6 +838,7 @@ class MainWindow(QMainWindow):
             save_templates(values)
 
     def open_template(self, template):
+        self.remember_quick_template(template)
         editor = self.new_document()
         editor.set_language(template["language"])
         editor.setPlainText(template["source"])
@@ -790,6 +846,42 @@ class MainWindow(QMainWindow):
         editor.setFocus()
         self.select_document(self.tabs.currentIndex())
         self.statusBar().showMessage(f"Đã tạo tệp từ mẫu: {template['name']}", 4000)
+
+    def remember_quick_template(self, template):
+        identifier = template.get('id')
+        if not identifier or not any(t['id'] == identifier for t in self.custom_templates + BUILTIN_TEMPLATES):
+            return
+        self.quick_template_ids[template['language']] = identifier
+        if not self.test_mode:
+            save_quick_template(template['language'], identifier)
+
+    def insert_template(self):
+        if isinstance(self.editor, ProblemEditor) or self.data_document or self.editor.isReadOnly():
+            self.statusBar().showMessage('Chọn tab code có thể chỉnh sửa để chèn mẫu.', 3000)
+            return False
+        language = self.editor.language
+        custom = [t for t in self.custom_templates if t['language'] == language]
+        available = custom + [t for t in BUILTIN_TEMPLATES if t['language'] == language]
+        preferred = self.quick_template_ids.get(language) or ('' if self.test_mode else load_quick_template(language))
+        template = next((t for t in available if t['id'] == preferred), None)
+        if template is None and len(custom) > 1:
+            choices = [f"{i+1} · {t['name']}" for i, t in enumerate(custom)]
+            selected, accepted = QInputDialog.getItem(self, 'Chèn code mẫu · Ctrl+J',
+                                                     'Chọn mẫu đã lưu (sẽ nhớ cho lần chèn sau):', choices, 0, False)
+            if not accepted: return False
+            template = custom[choices.index(selected)]
+        if template is None:
+            template = available[0]
+        cursor = self.editor.textCursor()
+        cursor.beginEditBlock()
+        cursor.insertText(template['source'])
+        cursor.endEditBlock()
+        self.editor.setTextCursor(cursor)
+        self.remember_quick_template(template)
+        if self.workspace.modern: self.workspace.pages.setCurrentIndex(0)
+        self.editor.setFocus()
+        self.statusBar().showMessage(f"Đã chèn mẫu: {template['name']} · Ctrl+Z để hoàn tác.", 4000)
+        return True
 
     def save_as(self):
         default = (self.editor.draft.document["id"] + ".magide.json") if isinstance(self.editor, ProblemEditor) else "main.py" if self.editor.language == "python" else "main.cpp"
@@ -806,6 +898,8 @@ class MainWindow(QMainWindow):
 
     def close_tab(self, index):
         editor = self.tabs.widget(index)
+        if editor is None:
+            return
         if self.core.active_job and editor is self.job_editor:
             self.statusBar().showMessage("Dừng chương trình trước khi đóng tệp đang chạy/debug.", 4000)
             return
@@ -878,7 +972,8 @@ class MainWindow(QMainWindow):
     def update_run_actions(self, *_):
         busy = self.core.active_job is not None
         loading = self.core.pending_problem is not None or (hasattr(self, "contests") and self.contests.task is not None)
-        code_tab = not isinstance(self.editor, ProblemEditor)
+        code_tab = not isinstance(self.editor, ProblemEditor) and not self.data_document
+        self.insert_template_action.setEnabled(code_tab and not self.editor.isReadOnly())
         self.panel_bar.setVisible(code_tab and self.workspace.legacy)
         self.code_tools_action.setVisible(code_tab)
         self.code_tools.setVisible(code_tab)
@@ -947,11 +1042,50 @@ class MainWindow(QMainWindow):
 
     def problem_loaded(self, problem, path):
         self.problem, self.problem_path = problem, Path(path)
+        source = self.contests.source if self.contests.pending_index is not None else Path(path)
+        self.progress_store = self.progress_store_for(source)
+        self.progress_key = problem_key(problem)
         self.judge_editor = None
         self.problem_widget.load_problem(problem, path)
         self.contests.problem_loaded()
+        try:
+            self.problem_widget.show_saved_progress(self.progress_store.get(self.progress_key))
+        except (OSError, ValueError) as error:
+            self.progress_error(error)
         self.show_panel("statement")
         self.update_run_actions()
+
+    def progress_store_for(self, source):
+        path = sidecar_path(source)
+        if self.progress_dir is not None:
+            folder = hashlib.sha256(str(Path(source).resolve().parent).encode('utf-8')).hexdigest()[:24]
+            path = self.progress_dir / (folder + '.mgp')
+        return ProgressStore(path)
+
+    def progress_error(self, error):
+        message = 'Không lưu/đọc được tiến độ: ' + str(error)
+        self.statusBar().showMessage(message, 15000)
+        self.problem_widget.message.setText(ui_caption(self.problem_widget.message, message))
+
+    def ensure_problem_document(self, problem):
+        key = problem_key(problem)
+        editor = next((self.tabs.widget(i) for i in range(self.tabs.count())
+                       if self.tabs.widget(i).property('problemKey') == key
+                       and isinstance(self.tabs.widget(i), CodeEditor)), None)
+        if editor is None:
+            current = self.editor
+            if (isinstance(current, CodeEditor) and not current.property('problemKey')
+                    and not self.data_document and not current.isReadOnly()):
+                editor = current
+            else:
+                editor = self.new_document()
+            editor.setProperty('problemKey', key)
+            editor.setProperty('contestTitle', problem['id'])
+            if editor.language not in problem['languages']:
+                editor.set_language(problem['languages'][0])
+        self.tabs.setCurrentWidget(editor)
+        self.update_title()
+        return editor
 
     def problem_load_error(self, message):
         if self._closing:
@@ -999,6 +1133,12 @@ class MainWindow(QMainWindow):
             else:
                 data = unpack(data, self.core_path, required=self.problem_path.suffix.lower() == ".mgj")
             atomic_write(path, pack(data, path, self.core_path))
+            if self.progress_store is not None:
+                try:
+                    self.progress_store.export_to(self.progress_store_for(path).path, self.progress_key)
+                except (OSError, ValueError) as error:
+                    self.progress_error(error)
+                    return True  # The package itself was saved successfully.
             self.problem_widget.message.setText(ui_caption(self.problem_widget.message, "Đã xuất đề công khai (không có lời giải/test ẩn)." if export_public else "Đã lưu bản sao gói đầy đủ."))
             return True
         except (OSError, ValueError) as error:
@@ -1006,6 +1146,9 @@ class MainWindow(QMainWindow):
             return False
 
     def submit_code(self):
+        if self.data_document:
+            self.statusBar().showMessage("Chọn tab mã nguồn để nộp bài.", 3000)
+            return False
         if isinstance(self.editor, ProblemEditor):
             self.editor.notify("Chọn tab code của bài giải để nộp; tab này dùng soạn đề.")
             return False
@@ -1029,6 +1172,7 @@ class MainWindow(QMainWindow):
         self.job_hash = hashlib.sha256(source.encode("utf-8")).hexdigest()
         self.last_result_base = None
         self.problem_widget.start_submission(self.job_hash)
+        self.submission_progress = None
         try:
             self.core.start_job(dict(problem_path=str(self.problem_path), package_hash=self.problem["package_hash"],
                                      language=self.editor.language, source=source, tools=self.tools,
@@ -1039,11 +1183,21 @@ class MainWindow(QMainWindow):
             self.update_run_actions()
             self.show_panel("statement")
             return False
+        if self.progress_store is not None:
+            slot = None
+            try:
+                slot = self.progress_store.begin(self.progress_key, self.editor.language, len(self.problem['tests']))
+            except (OSError, ValueError) as error:
+                self.progress_error(error)
+            self.submission_progress = (self.progress_store, self.progress_key, slot, self.editor.language)
         self.show_panel("statement")
         self.update_run_actions()
         return True
 
     def run_code(self, debug=False):
+        if self.data_document:
+            self.statusBar().showMessage("Chọn tab mã nguồn để chạy chương trình.", 3000)
+            return
         if isinstance(self.editor, ProblemEditor):
             self.editor.notify("Tab này dùng soạn đề; dùng Sinh test để chạy file sinh/lời giải mẫu.")
             return
@@ -1138,7 +1292,17 @@ class MainWindow(QMainWindow):
                 if result.get("diagnostic"):
                     self.terminal.appendPlainText(result["diagnostic"])
                 self.judging = False
-                self.contest_reader.record_result(result)
+                progress_state = None
+                context, self.submission_progress = self.submission_progress, None
+                if context is not None:
+                    store, key, slot, language = context
+                    try:
+                        state = store.finish(key, slot, result, language)
+                        progress_state = state
+                        self.problem_widget.show_saved_progress(state, keep_current=True)
+                    except (OSError, ValueError) as error:
+                        self.progress_error(error)
+                self.contest_reader.record_result(progress_state or result)
                 self.update_run_actions()
                 self.update_title()
             return
@@ -1328,7 +1492,10 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.folder_empty, 1)
         self.files_dock.setWidget(host)
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.files_dock)
-        view_menu.addAction(ui_text(self.files_dock.toggleViewAction()))
+        folder_toggle = self.files_dock.toggleViewAction()
+        folder_toggle.setText(ui_text('Thanh thư mục'))
+        folder_toggle.setShortcut(QKeySequence('Ctrl+B'))
+        view_menu.addAction(ui_text(folder_toggle))
 
     def choose_folder(self):
         start_directory = str(self.folder_path) if self.folder_path is not None else (
@@ -1649,6 +1816,7 @@ class MainWindow(QMainWindow):
         editor.document().setModified(False)
         self.update_title()
         if not automatic:
+            self.tabs.route(editor)
             self.checkpoint_recovery()
             self.statusBar().showMessage("Đã lưu UTF-8", 2000)
         return True
@@ -1706,6 +1874,7 @@ class MainWindow(QMainWindow):
         self.editor.setPlainText(text)
         self.editor.document().setModified(False)
         self.update_title()
+        self.tabs.route(self.editor)
         return True
 
     def restore_layout(self):

@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import sys
+from datetime import datetime
 
 from PySide6.QtCore import QAbstractTableModel, QIODevice, QModelIndex, QSaveFile, Qt, Signal
 from PySide6.QtGui import QColor
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from .editor import CodeEditor
+from .submission_progress import problem_key, status_label
 from .icons import icon
 from .theme_tokens import colors
 from .statement_view import ExamplesPage, MarkdownView, NoticeLabel, ReaderPage
@@ -49,6 +51,7 @@ def public_problem(document):
               ("format", "schema_version", "id", "title", "statement_md", "languages", "limits", "checker", "io")}
     if "difficulty_stars" in document:
         result["difficulty_stars"] = document["difficulty_stars"]
+    result['progress_key'] = problem_key(document)
     result.update(kind="statement", solutions=[], tests=[])
     for test in document["tests"]:
         if test["visibility"] == "sample":
@@ -197,6 +200,12 @@ class ProblemPanel(QWidget):
         self.title.setTextFormat(Qt.TextFormat.PlainText)
         self.title.setMaximumHeight(ui_value('problem_ui.ProblemPanel.__init__.setMaximumHeight.1.0'))
         heading.addWidget(self.title)
+        self.saved_progress = QLabel()
+        self.saved_progress.setTextFormat(Qt.TextFormat.PlainText)
+        self.saved_progress.setObjectName('readerCaption')
+        self.saved_progress.setWordWrap(True)
+        self.saved_progress.hide()
+        heading.addWidget(self.saved_progress)
         self.limits_line = QLabel()
         self.limits_line.setObjectName("readerCaption")
         self.limits_line.setWordWrap(True)
@@ -368,6 +377,7 @@ class ProblemPanel(QWidget):
         self.solution_button.setEnabled(has_solution)
 
     def load_problem(self, problem, path):
+        self.saved_progress.hide()
         self.problem = deepcopy(problem)
         self.difficulty_label.setText(ui_caption(self.difficulty_label, f"{problem['difficulty_stars']} sao" if problem.get("difficulty_stars") is not None else "Chưa xếp sao"))
         self.difficulty_label.show()
@@ -424,6 +434,24 @@ class ProblemPanel(QWidget):
         self.mark_stale(False)
         self.tabs.setCurrentIndex(0)
         self.update_reader_layout()
+
+    def show_saved_progress(self, state, *, keep_current=False):
+        if not state['attempts']:
+            self.saved_progress.hide()
+            return
+        last = status_label(state['last_verdict'])
+        text = f"Đã nộp {state['attempts']} lần · {'Đã đạt AC' if state['accepted'] else 'Chưa đạt AC'} · Gần nhất: {last}"
+        self.saved_progress.setText(ui_caption(self.saved_progress, text))
+        self.saved_progress.show()
+        if keep_current: return
+        self.base_summary = text
+        self.mark_stale(False)
+        rows = []
+        for index, attempt in enumerate(state['history'], 1):
+            stamp = datetime.fromtimestamp(attempt['time']).strftime('%d/%m/%Y %H:%M:%S')
+            rows.append(f"{index}. {stamp} · {attempt['language']} · {status_label(attempt['verdict'])} · "
+                        f"{attempt['passed']}/{attempt['total']} test")
+        self.detail.setPlainText('\n'.join(rows))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

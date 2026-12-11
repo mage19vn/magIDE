@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "workspace": {
+    "mode": "docked",
+    "preset": "sublime",
+    "split": {
+      "code_percent": 68,
+      "input_percent": 50,
+      "drop_edge_percent": 23,
+      "max_groups": 16
+    }
+  }
+}

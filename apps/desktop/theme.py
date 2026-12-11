@@ -1,7 +1,7 @@
 """Load the stylesheet with absolute asset paths, including in portable builds."""
 from pathlib import Path
 from PySide6.QtGui import QColor, QPalette
-from .theme_tokens import colors, events, select_theme
+from .theme_tokens import colors, events, select_theme, theme_name
 from .ui_config import ui_config
 
 
@@ -10,7 +10,7 @@ def load_theme(name=None):
     source = ui_config().stylesheet().replace("@ASSETS@", (root / "assets").as_posix())
     for key, value in colors(name).items():
         source = source.replace("@" + key.upper() + "@", value)
-    if colors(name)["bg"] == "#ffffff":
+    if (name or theme_name()) == 'light':
         for filename in ("chevron-down", "chevron-up", "close", "check"):
             source = source.replace("/" + filename + ".svg", "/" + filename + "-light.svg")
     return source

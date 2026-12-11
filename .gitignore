@@ -10,6 +10,8 @@
 /.venv/
 __pycache__/
 *.pyc
+magide-progress.mgp
+magide-progress.mgp.lock
 
 
 .env

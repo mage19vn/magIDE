@@ -591,6 +591,9 @@ pub fn export_document(document: Value, audience: &str) -> std::result::Result<V
     if let Some(stars) = d.get("difficulty_stars") {
         public["difficulty_stars"] = stars.clone();
     }
+    if let Some(key) = d.get("progress_key") {
+        public["progress_key"] = key.clone();
+    }
     public["kind"] = json!("statement");
     public["solutions"] = json!([]);
     public["tests"] = json!(d["tests"]
@@ -1006,15 +1009,18 @@ mod tests {
     fn student_export_is_exactly_three_and_allowlisted() {
         let mut d = json!({"format":"magide.problem","schema_version":1,"kind":"judge","id":"sum","title":"Sum","statement_md":"Sum","languages":["python"],"limits":{"wall_ms":1000,"memory_mib":256,"output_bytes":1024},"checker":{"type":"tokens","version":1},"io":{"mode":"stdio"},"solutions":[{"language":"python","source":"print(1)"}],"tests":[],"generator":{"seed":7},"authoring":{"secret":"hidden"}});
         d["tests"]=json!((0..5).map(|i|json!({"id":format!("t{i}"),"input":"","answer":"","visibility":if i<3{"sample"}else{"private"},"provenance":{"secret":"x"}})).collect::<Vec<_>>());
+        d["progress_key"] = json!("0123456789abcdef0123456789abcdef");
         let contest = export_document(d.clone(), "contest").unwrap();
         assert_eq!(contest["kind"], "judge");
         assert_eq!(contest["audience"], "contest");
+        assert_eq!(contest["progress_key"], d["progress_key"]);
         assert_eq!(contest["solutions"], json!([]));
         assert_eq!(contest["tests"].as_array().unwrap().len(), 5);
         assert!(contest.get("authoring").is_none());
         assert!(contest.get("generator").is_none());
         assert!(contest["tests"][4].get("provenance").is_none());
         let student = export_document(d.clone(), "student").unwrap();
+        assert_eq!(student["progress_key"], d["progress_key"]);
         assert_eq!(student["tests"].as_array().unwrap().len(), 3);
         assert_eq!(student["solutions"], json!([]));
         assert!(student.get("generator").is_none());
