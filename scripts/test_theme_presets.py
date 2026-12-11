@@ -35,7 +35,9 @@ class ThemePresetTests(unittest.TestCase):
         module._config = UIConfig()
         self.config = module._config
         self.temp = tempfile.TemporaryDirectory()
-        self.path = Path(self.temp.name)/'ui.json'
+        # CI may expose TEMP through an 8.3 alias; compare the same canonical
+        # destination used by UIConfig.load(), including inside failure mocks.
+        self.path = Path(self.temp.name).resolve()/'ui.json'
         self.path.write_text('{}', encoding='utf-8')
         self.config.load(self.path)
         apply_ui(APP)

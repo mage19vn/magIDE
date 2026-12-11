@@ -3,14 +3,14 @@
 Từ **0.8.0**, MagIDE hỗ trợ bộ cài Windows x64 và cập nhật từ GitHub Releases của
 [`mage19vn/magIDE`](https://github.com/mage19vn/magIDE/releases).
 
-[Tải bộ cài MagIDE 0.13.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.13.0/MagIDE-Setup-0.13.0-windows-x64.exe)
-hoặc mở [trang phát hành](https://github.com/mage19vn/magIDE/releases/tag/v0.13.0)
-để xem ghi chú và checksum. Bản 0.13.0 thêm bố cục Sublime/Tự do, theme có preview,
+[Tải bộ cài MagIDE 0.13.1 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.13.1/MagIDE-Setup-0.13.1-windows-x64.exe)
+hoặc mở [trang phát hành](https://github.com/mage19vn/magIDE/releases/tag/v0.13.1)
+để xem ghi chú và checksum. Bản 0.13.1 thêm bố cục Sublime/Tự do, theme có preview,
 tiến độ nộp đi kèm gói đề, highlight chi tiết và Ctrl+J chèn code mẫu đã lưu.
 
 ## Dành cho người dùng
 
-1. Cài bản đầu bằng `MagIDE-Setup-0.13.0-windows-x64.exe`.
+1. Cài bản đầu bằng `MagIDE-Setup-0.13.1-windows-x64.exe`.
    Bộ cài mặc định dùng `%LOCALAPPDATA%\Programs\MagIDE`, không yêu cầu quyền quản trị.
 2. Sau khi mở khoảng 8 giây, MagIDE kiểm tra bản ổn định mới; sau đó kiểm tra mỗi 6 giờ.
    Có thể tắt tại **Trợ giúp → Tự kiểm tra phiên bản mới**.
