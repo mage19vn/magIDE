@@ -95,8 +95,8 @@ class CodeEditor(QPlainTextEdit):
         self.highlight_lines()
         self.gutter.update()
 
-    def apply_preferences(self, values):
-        self.preferences = validated_preferences(values)
+    def apply_preferences(self, values, *, use_config_overrides=True):
+        self.preferences = validated_preferences(values, use_config_overrides=use_config_overrides)
         font = QFont(self.preferences["font_family"], self.preferences["font_size"])
         font.setStyleHint(QFont.StyleHint.Monospace)
         self.setFont(font)

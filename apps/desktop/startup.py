@@ -115,7 +115,7 @@ def launch_window(app, core_path, *, minimum_ms=SPLASH_DURATION_MS):
             return
         completed[0] = True
         splash.progress.setValue(4)
-        window.show()
+        window.showMaximized()
         splash.close()
         window.raise_()
         window.activateWindow()

@@ -1,0 +1,32 @@
+/* Shared polish. Keep native title bars and all existing palette tokens. */
+QPushButton, QToolButton, QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { border-radius: 6px; }
+QMenu { border-radius: 6px; }
+QMenu::item { border-radius: 4px; }
+QTabBar::tab { border-top-left-radius: 5px; border-top-right-radius: 5px; }
+QPlainTextEdit, QTextBrowser, QFrame#sampleCodeSurface, QFrame#authorMetadata,
+QFrame#onlineSource, QWidget#blocklyInspector { border-radius: 6px; }
+QPlainTextEdit#codeEditor, QTextBrowser#statementDocument, QPlainTextEdit#popupTextEditor { border-radius: 0; }
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal { border-radius: 4px; }
+QProgressBar { border-radius: 4px; }
+QProgressBar::chunk { border-radius: 3px; }
+QProgressBar#onlineProgress { border-radius: 0; }
+
+QDialog#settingsDialog { background: @BG@; }
+QTabWidget#settingsTabs::pane { border: 1px solid @LINE@; border-radius: 8px; background: @BG@; }
+QTabWidget#settingsTabs > QTabBar::tab { padding: 7px 12px; margin-right: 2px; border-right: none; }
+QTabWidget#settingsTabs > QTabBar::tab:selected { background: @SELECTION@; color: @ACCENT@; }
+QScrollArea#settingsPageScroll { background: @BG@; border: none; }
+QWidget#settingsPageContent { background: @BG@; }
+QFrame#settingsCard { background: @BG@; border: none; border-bottom: 1px solid @LINE@; border-radius: 0; }
+QLabel#settingsSectionTitle { font-size: 10pt; font-weight: 600; color: @TEXT@; }
+QLabel#settingsDescription { color: @MUTED@; background: transparent; }
+QDialog#settingsDialog QPushButton, QDialog#settingsDialog QComboBox,
+QDialog#settingsDialog QSpinBox, QDialog#settingsDialog QFontComboBox { min-height: 22px; }
+QPushButton[settingsChoice="true"] { background: @BG@; border: 1px solid @LINE@; padding: 4px 8px; }
+QPushButton[settingsChoice="true"]:hover { background: @RAISED@; border-color: @MUTED@; }
+QPushButton[settingsChoice="true"]:checked { background: @SELECTION@; border-color: @ACCENT@; color: @ACCENT@; font-weight: 600; }
+QPushButton[settingsChoice="true"]:focus { border: 2px solid @ACCENT@; padding: 3px 7px; }
+QPushButton[settingsChoice="true"]:disabled { color: @DISABLED@; border-color: @LINE@; background: @SURFACE@; }
+QPlainTextEdit#settingsCodePreview { border: 1px solid @LINE@; background: @BG@; border-radius: 6px; padding: 6px; }
+QDialog#settingsDialog QCheckBox { padding: 2px 0; background: transparent; }
+QDialog#settingsDialog QDialogButtonBox { background: transparent; }

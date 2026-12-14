@@ -1,0 +1,80 @@
+name: macOS Apple Silicon preview
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'run.py'
+      - 'scripts/*macos*'
+      - 'scripts/test_settings.py'
+      - 'scripts/test_contest_performance.py'
+      - 'installer/macos/**'
+      - 'config/macos-runtime.json'
+      - 'requirements*.txt'
+      - '.github/workflows/macos-preview.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '15.1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      MAGIDE_TEST_CORE: target/debug/magide-core
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          architecture: arm64
+      - name: Verify native toolchain
+        run: |
+          python -c 'import platform; assert platform.machine() == "arm64"'
+          xcrun --find clang++
+          rustup target add aarch64-apple-darwin
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements-macos-build.txt
+      - name: Test source and core
+        run: |
+          cargo test --locked
+          cargo build --locked
+          python scripts/test_macos.py
+          python scripts/test_settings.py
+          python scripts/test_contest_performance.py
+          python scripts/test_toolchains.py
+          python scripts/test_updates.py
+          python scripts/test_submission_progress.py
+      - name: Build bundle
+        run: python scripts/build_macos.py
+      - name: Sign ad-hoc, test relocated app and create internal DMG
+        run: python scripts/package_macos.py
+      - name: Record dependency versions
+        if: always()
+        run: |
+          mkdir -p build/macos/evidence
+          python -m pip freeze > build/macos/evidence/python-packages.txt
+          sw_vers > build/macos/evidence/macos.txt
+          rustc --version > build/macos/evidence/rust.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: MagIDE-macos-arm64-evidence
+          path: build/macos/evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MagIDE-macos-arm64-internal-preview
+          path: |
+            dist/macos/*.dmg
+            dist/macos/*.sha256
+            dist/macos/release-status.json
+            build/macos/runtime-provenance.json
+          compression-level: 0
+          if-no-files-found: error

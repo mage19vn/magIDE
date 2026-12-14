@@ -1,11 +1,9 @@
 """Small native dialogs for toolchains and document search."""
 from .ui_config import ui_caption, ui_text, ui_value
 import os
-import shutil
 import sys
-from pathlib import Path
 
-from .toolchains import resolve_tools
+from .toolchains import resolve_tools, runtime_python
 
 from PySide6.QtCore import QProcess, QSettings, QTimer
 from PySide6.QtGui import QTextCursor, QTextDocument
@@ -16,10 +14,7 @@ from .window_controls import AppDialog as QDialog
 
 
 def tool_defaults():
-    python = shutil.which("python") or "python" if getattr(sys, "frozen", False) else sys.executable
-    if getattr(sys,'frozen',False):
-        bundled=Path(sys._MEIPASS)/'python'/'python.exe'
-        if bundled.is_file():python=str(bundled)
+    python = runtime_python()
     return resolve_tools({"cpp": os.environ.get("MAGIDE_CPP", "g++"),
             "python": os.environ.get("MAGIDE_RUN_PYTHON", python),
             "gdb": os.environ.get("MAGIDE_GDB", "gdb")})
@@ -33,6 +28,12 @@ class ToolchainDialog(QDialog):
         self.fields = {}
         self.probes = []
         layout = QVBoxLayout(self)
+        if sys.platform == 'darwin':
+            hint = QLabel('C++: cài Xcode Command Line Tools bằng xcode-select --install. '
+                          'Apple Clang hỗ trợ C++17; bits/stdc++.h/PBDS cần GNU GCC riêng. '
+                          'Preview chưa hỗ trợ debug C++ qua LLDB; debug Python vẫn dùng được.')
+            hint.setWordWrap(True)
+            layout.addWidget(hint)
         form = QFormLayout()
         layout.addLayout(form)
         for key, title in [("cpp", "C++ compiler"), ("python", "Python interpreter"), ("gdb", "GDB debugger")]:

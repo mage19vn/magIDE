@@ -20,12 +20,18 @@ def default_core_path():
     if os.environ.get("MAGIDE_CORE_PATH"):
         return Path(os.environ["MAGIDE_CORE_PATH"]).resolve()
     candidates = [PROJECT_ROOT / "target" / "debug" / name, PROJECT_ROOT / "target" / "release" / name]
+    if sys.platform == 'darwin':
+        candidates += [PROJECT_ROOT / 'target/aarch64-apple-darwin' / mode / name
+                       for mode in ('debug', 'release')]
     if getattr(sys, "frozen", False):
         candidates.insert(0, Path(sys._MEIPASS) / name)
     return next((path for path in candidates if path.is_file()), candidates[0])
 
 
 def main(argv=None):
+    if sys.platform == 'darwin':
+        # Child interpreters must never create __pycache__ in the signed runtime.
+        os.environ['PYTHONDONTWRITEBYTECODE'] = '1'
     parser = argparse.ArgumentParser(description="MagIDE M3 — PySide6 + Rust")
     parser.add_argument("--core", type=Path, help="Path to magide-core executable")
     parser.add_argument('--ui-config', type=Path, help='Use a user UI JSON file (stylesheet: same name with .qss)')
@@ -51,6 +57,7 @@ def main(argv=None):
     app.setOrganizationName("Mage")
     app.setApplicationName("MagIDE-PySide6")
     app.setApplicationVersion(APP_VERSION)
+    app.setApplicationDisplayName('MagIDE')
     app.setStyle("Fusion")
     if testing and args.ui_config is None and not os.environ.get('MAGIDE_UI_CONFIG'):
         apply_ui(app)

@@ -71,7 +71,7 @@ fn serve(mut input: impl BufRead) -> io::Result<()> {
             }
         }
         match request["method"].as_str().unwrap_or("") {
-            "hello" => sink.emit("hello", json!({"name":"magide-core","version":env!("CARGO_PKG_VERSION"),"capabilities":["ping","run","cancel","debug","problem_load","mgj_v1","mgj_v2","judge","author","author_structured","author_blockly","input_validator","shutdown"]})),
+            "hello" => sink.emit("hello", json!({"name":"magide-core","version":env!("CARGO_PKG_VERSION"),"capabilities":["ping","run","cancel","debug","problem_load","problem_inspect","mgj_v1","mgj_v2","judge","author","author_structured","author_blockly","input_validator","shutdown"]})),
             "ping" => sink.emit("finished", json!({"pong":true})),
             "run" => {
                 if job.is_some() { sink.fail("A job is already running"); continue; }
@@ -80,12 +80,19 @@ fn serve(mut input: impl BufRead) -> io::Result<()> {
                     Err(error) => sink.fail(&error.to_string()),
                 }
             }
-            "problem_load" => {
+            "problem_load" | "problem_inspect" => {
                 if job.is_some() { sink.fail("Finish the current job before opening a problem"); continue; }
                 let path = request["params"]["path"].as_str().unwrap_or("");
-                match problem::Problem::load(std::path::Path::new(path)) {
+                let inspected = request["method"] == "problem_inspect";
+                let loaded = if inspected { problem::Problem::inspect(std::path::Path::new(path)) }
+                             else { problem::Problem::load(std::path::Path::new(path)) };
+                match loaded {
                     Ok(problem) => {
-                        let view = problem.view();
+                        let view = if request["method"] == "problem_inspect" {
+                            problem.summary()
+                        } else {
+                            problem.view()
+                        };
                         if serde_json::to_vec(&view)?.len() > MAX_FRAME - 1024 { sink.fail("Problem preview exceeds IPC limit"); }
                         else { sink.emit("finished", json!({"problem":view})); }
                     },

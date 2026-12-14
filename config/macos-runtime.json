@@ -1,0 +1,7 @@
+{
+  "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.12.16%2B20261211-aarch64-apple-darwin-install_only.tar.gz",
+  "sha256": "d23c2f686408b109ed02e3ad3aa23cbd7dcc2da2cc98b52a7992f1b368a74d97",
+  "python": "3.12.16",
+  "architecture": "arm64",
+  "source": "https://github.com/astral-sh/python-build-standalone/releases/tag/20261211"
+}

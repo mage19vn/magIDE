@@ -7,7 +7,8 @@ from .ui_config import ui_config
 
 def load_theme(name=None):
     root = Path(__file__).resolve().parent
-    source = ui_config().stylesheet().replace("@ASSETS@", (root / "assets").as_posix())
+    source = ui_config().stylesheet() + '\n' + (root / 'assets/settings.qss').read_text(encoding='utf-8')
+    source = source.replace("@ASSETS@", (root / "assets").as_posix())
     for key, value in colors(name).items():
         source = source.replace("@" + key.upper() + "@", value)
     if (name or theme_name()) == 'light':

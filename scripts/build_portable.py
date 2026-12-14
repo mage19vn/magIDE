@@ -19,6 +19,7 @@ DATA += [('docs/popup-controls.md','docs'),('docs/ui-config.md','docs'),('config
 DATA += [('docs/submission-progress.md','docs'),('config/ui.theme.example.json','config'),
          ('config/ui.sublime.example.json','config')]
 DATA += [('docs/mgj.md','docs'),('docs/terminal.md','docs'),('docs/bundled-contests.md','docs'),('docs/contests.md','docs')]
+DATA += [('docs/settings.md', 'docs'), ('docs/reports/workspace-and-contest-performance.md', 'docs/reports')]
 DATA += [('docs/gam.md', 'docs'), ('docs/reports/M4.7.md', 'docs/reports'),
          ('docs/reports/M4.8.md', 'docs/reports'),
          ('docs/reports/M4.8.1.md', 'docs/reports'),

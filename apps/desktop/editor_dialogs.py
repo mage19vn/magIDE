@@ -6,148 +6,20 @@ import uuid
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialogButtonBox, QFontComboBox, QFormLayout,
+    QCheckBox, QComboBox, QDialogButtonBox, QFormLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
-    QPushButton, QRadioButton, QSpinBox, QSplitter, QTabWidget, QVBoxLayout, QWidget,
+    QPushButton, QSplitter, QVBoxLayout, QWidget,
 )
 
 from .editor import CodeEditor
 from .icons import icon
-from .preferences import BUILTIN_TEMPLATES, DEFAULTS
+from .preferences import BUILTIN_TEMPLATES
 
 
 from .window_controls import AppDialog as QDialog
 
 
-class EditorSettingsDialog(QDialog):
-    def __init__(self, values, parent=None, *, workspace=None, gam=None):
-        super().__init__(parent)
-        self.setWindowTitle(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.setWindowTitle.1.0')))
-        self.resize(ui_value('editor_dialogs.EditorSettingsDialog.__init__.resize.1.0'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.resize.1.1'))
-        root = QVBoxLayout(self)
-        title = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.1.0')))
-        title.setObjectName("dialogHeading")
-        root.addWidget(title)
-        self.pages = QTabWidget()
-        root.addWidget(self.pages, 1)
-        editor_page = QWidget()
-        self.pages.addTab(ui_text(editor_page), ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addTab.1.1')))
-        layout = QVBoxLayout(editor_page)
-        hint = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.2.0')))
-        hint.setWordWrap(True)
-        layout.addWidget(hint)
-        form = QFormLayout()
-        form.setVerticalSpacing(ui_value('editor_dialogs.EditorSettingsDialog.__init__.setVerticalSpacing.1.0'))
-        layout.addLayout(form)
-        self.family = QFontComboBox()
-        self.family.setFontFilters(QFontComboBox.FontFilter.MonospacedFonts)
-        self.size = QSpinBox()
-        self.size.setRange(8, 32)
-        self.tabs = QSpinBox()
-        self.tabs.setRange(1, 8)
-        self.tabs.setSuffix(" cột")
-        self.eol = QComboBox()
-        self.eol.addItems(["LF", "CRLF"])
-        form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.1.0')), ui_text(self.family))
-        form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.2.0')), ui_text(self.size))
-        form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.3.0')), ui_text(self.tabs))
-        form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.4.0')), ui_text(self.eol))
-        self.checks = {}
-        for key, label in [("auto_indent", "Tự động thụt lề khi Enter"), ("auto_pairs", "Tự đóng ngoặc và dấu nháy"),
-                           ("word_wrap", "Ngắt dòng theo chiều rộng editor"), ("show_whitespace", "Hiện dấu cách và tab"),
-                           ("auto_save", "Tự lưu code / bản soạn sau 1 giây và khôi phục bản nháp")]:
-            self.checks[key] = QCheckBox(ui_text(label))
-            form.addRow(ui_text(self.checks[key]))
-        note = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.3.0')))
-        note.setWordWrap(True)
-        layout.addWidget(note)
-        layout.addStretch()
-        workspace = workspace or {}
-        layout_page = QWidget()
-        self.pages.addTab(ui_text(layout_page), ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addTab.2.1')))
-        options = QVBoxLayout(layout_page)
-        options.setSpacing(ui_value('editor_dialogs.EditorSettingsDialog.__init__.setSpacing.1.0'))
-        self.floating_layout = QRadioButton(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QRadioButton.1.0')))
-        self.docked_layout = QRadioButton(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QRadioButton.2.0')))
-        options.addWidget(self.floating_layout)
-        floating_hint = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.4.0')))
-        floating_hint.setWordWrap(True)
-        options.addWidget(floating_hint)
-        options.addSpacing(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addSpacing.1.0'))
-        options.addWidget(self.docked_layout)
-        docked_hint = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.5.0')))
-        docked_hint.setWordWrap(True)
-        options.addWidget(docked_hint)
-        self.docked_options = QWidget()
-        docked_form = QFormLayout(self.docked_options)
-        docked_form.setContentsMargins(ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.0'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.1'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.2'), ui_value('editor_dialogs.EditorSettingsDialog.__init__.setContentsMargins.1.3'))
-        self.docked_preset = QComboBox()
-        for key, text in [("code", "Viết code"), ("solve", "Giải bài"), ("author", "Soạn đề"),
-                          ('sublime', 'Sublime · Code trái, Input/Output phải'), ('free', 'Tự do · Chỉ code, kéo tab để chia vùng')]:
-            self.docked_preset.addItem(text, key)
-        self.docked_preset.setCurrentIndex(max(0, self.docked_preset.findData(workspace.get("preset", "code"))))
-        docked_form.addRow(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addRow.5.0')), ui_text(self.docked_preset))
-        options.addWidget(self.docked_options)
-        split_hint = QLabel(ui_text('Sublime và Tự do có hai trang Code / Đề bài. Kéo tab tới cạnh để chia vùng, '
-                                   'thả giữa để gộp, hoặc bấm chuột phải trong vùng để chia. Terminal ẩn ban đầu. '
-                                   'Màu và font tiếp tục dùng cấu hình giao diện.'))
-        split_hint.setWordWrap(True)
-        options.addWidget(split_hint)
-        self.docked_layout.toggled.connect(self.docked_options.setEnabled)
-        self.docked_layout.setChecked(workspace.get("mode") == "docked")
-        self.floating_layout.setChecked(not self.docked_layout.isChecked())
-        self.docked_options.setEnabled(self.docked_layout.isChecked())
-        options.addStretch()
-        from .theme_settings import ThemeSettingsPage
-        self.theme_page = ThemeSettingsPage(self, window=parent if hasattr(parent, 'reload_ui_config') else None)
-        self.pages.addTab(self.theme_page, ui_text('Giao diện'))
-        if gam is not None:
-            gam_page = QWidget()
-            gam_layout = QVBoxLayout(gam_page)
-            gam_note = QLabel(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QLabel.6.0')))
-            gam_note.setWordWrap(True)
-            gam_layout.addWidget(gam_note)
-            gam_button = QPushButton(ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.QPushButton.1.0')))
-            gam_button.clicked.connect(lambda: gam.configure(self))
-            gam_layout.addWidget(gam_button)
-            gam_layout.addStretch()
-            self.pages.addTab(ui_text(gam_page), ui_text(ui_value('editor_dialogs.EditorSettingsDialog.__init__.addTab.3.1')))
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel |
-                                  QDialogButtonBox.StandardButton.RestoreDefaults)
-        for key, text in [(QDialogButtonBox.StandardButton.Save, "Lưu"),
-                          (QDialogButtonBox.StandardButton.Cancel, "Hủy"),
-                          (QDialogButtonBox.StandardButton.RestoreDefaults, "Khôi phục mặc định")]:
-            buttons.button(key).setText(text)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults).clicked.connect(self.restore_defaults)
-        root.addWidget(buttons)
-        self.set_values(values)
-
-    def set_values(self, values):
-        self.family.setCurrentFont(QFont(values["font_family"]))
-        self.size.setValue(values["font_size"])
-        self.tabs.setValue(values["tab_size"])
-        self.eol.setCurrentText(values["line_ending"])
-        for key, check in self.checks.items():
-            check.setChecked(values[key])
-
-    def values(self):
-        return dict(font_family=self.family.currentFont().family(), font_size=self.size.value(),
-                    tab_size=self.tabs.value(), line_ending=self.eol.currentText(),
-                    **{key: check.isChecked() for key, check in self.checks.items()})
-
-    def workspace_values(self):
-        return dict(mode="docked" if self.docked_layout.isChecked() else "floating", preset=self.docked_preset.currentData())
-
-    def theme_values(self):
-        return self.theme_page.selected_patch()
-
-    def restore_defaults(self):
-        self.set_values(DEFAULTS)
-        self.docked_layout.setChecked(True)
-        self.docked_preset.setCurrentIndex(self.docked_preset.findData('free'))
-        self.theme_page.restore_defaults()
+from .settings_dialog import EditorSettingsDialog
 
 
 class CommandDialog(QDialog):

@@ -3,6 +3,33 @@ import os
 from pathlib import Path
 import shutil
 import sys
+import subprocess
+
+
+def runtime_python():
+    """The frozen GUI executable cannot interpret student programs."""
+    if not getattr(sys, 'frozen', False):
+        return sys.executable
+    base = Path(sys._MEIPASS)
+    relative = 'python/python.exe' if sys.platform == 'win32' else 'python/bin/python3'
+    bundled = base / relative
+    if bundled.is_file():
+        return str(bundled)
+    name = 'python3' if sys.platform == 'darwin' else 'python'
+    return shutil.which(name) or name
+
+
+def apple_compiler():
+    """Finder launches without the user's shell PATH; xcrun knows the SDK."""
+    try:
+        result = subprocess.run(['/usr/bin/xcrun', '--find', 'clang++'],
+                                capture_output=True, text=True, timeout=3, check=True)
+        candidate = Path(result.stdout.strip())
+        if candidate.is_absolute() and candidate.is_file():
+            return str(candidate)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return 'clang++'
 
 
 def compiler_bins():
@@ -25,6 +52,10 @@ def resolve_tools(tools):
     bins = list(compiler_bins())
     for key, default in (("cpp", "g++"), ("python", "python"), ("gdb", "gdb")):
         value = str(tools.get(key) or default).strip().strip('"') or default
+        if sys.platform == 'darwin' and key == 'cpp' and value == default:
+            value = apple_compiler()
+        if sys.platform == 'darwin' and key == 'python' and value == default:
+            value = runtime_python()
         found = shutil.which(value)
         if found:
             value = str(Path(found).resolve())

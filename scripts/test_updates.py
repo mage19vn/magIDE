@@ -39,7 +39,8 @@ PAYLOAD = b"MZ" + b"installer fixture\x00" * 200
 
 
 def release_data(version="9.0.0"):
-    name = f"MagIDE-Setup-{version}-windows-x64.exe"
+    name = (f'MagIDE-{version}-macos-arm64.dmg' if sys.platform == 'darwin'
+            else f"MagIDE-Setup-{version}-windows-x64.exe")
     return dict(tag_name=f"v{version}", draft=False, prerelease=False, body="Notes <script>never HTML</script>",
                 assets=[dict(name=name, size=len(PAYLOAD), digest="sha256:" + hashlib.sha256(PAYLOAD).hexdigest(),
                              browser_download_url=f"https://github.com/{REPOSITORY}/releases/download/v{version}/{name}")])
@@ -317,6 +318,7 @@ class HelperTests(unittest.TestCase):
                 child.wait()
 
 
+@unittest.skipUnless(sys.platform == 'win32', 'Windows installer handoff; macOS DMG tested in test_macos.py')
 class WindowIntegrationTests(unittest.TestCase):
     def setUp(self):
         from apps.desktop.main_window import MainWindow

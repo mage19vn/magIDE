@@ -13,7 +13,31 @@ def shell_choices():
         system=Path(os.environ.get("SystemRoot",r"C:\Windows"))/"System32"
         powershell=shutil.which("pwsh") or str(system/"WindowsPowerShell/v1.0/powershell.exe")
         return [("PowerShell",[powershell,"-NoLogo","-NoProfile"]),("Command Prompt",[str(system/"cmd.exe"),"/Q"])]
-    return [("Shell",[os.environ.get("SHELL") or "/bin/sh","-i"])]
+    shell = os.environ.get('SHELL')
+    if not shell:
+        try:
+            import pwd
+            shell = pwd.getpwuid(os.getuid()).pw_shell
+        except (ImportError, KeyError, OSError):
+            pass
+    return [("Shell",[shell or "/bin/sh","-i"])]
+
+
+def posix_descendants(parent):
+    """Include interactive jobs that have moved out of the shell's process group."""
+    try:
+        result = subprocess.run(['/bin/ps', '-axo', 'pid=,ppid='],
+                                capture_output=True, text=True, check=True, timeout=2)
+        pairs = [tuple(map(int, line.split())) for line in result.stdout.splitlines() if line.strip()]
+        descendants, pending = [], [parent]
+        while pending:
+            current = pending.pop()
+            children = [pid for pid, ppid in pairs if ppid == current and pid != parent]
+            descendants.extend(children)
+            pending.extend(children)
+        return descendants
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
 
 
 class WindowsJob:
@@ -73,6 +97,10 @@ class PtySession:
         env.update(TERM="xterm-256color",COLORTERM="truecolor",PYTHONUTF8="1",PYTHONIOENCODING="utf-8")
         if os.name=="nt":
             from winpty import PTY,Backend
+            import ctypes
+            # Build hosts can inherit Windows' ignore-Ctrl+C flag. Clear it
+            # before spawning so the shell and its children can receive ETX.
+            ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
             self.pty=PTY(columns,rows,backend=Backend.ConPTY)
             environment="\0".join(f"{key}={value}" for key,value in sorted(env.items(),key=lambda item:item[0].casefold()))+"\0"
             self.pty.spawn(str(argv[0]),cmdline=" "+subprocess.list2cmdline(argv[1:]),cwd=str(cwd),env=environment)
@@ -92,8 +120,10 @@ class PtySession:
                 raise
         else:
             import pty
+            from .toolchains import runtime_python
             self.master,slave=pty.openpty()
-            try:self.process=subprocess.Popen(argv,cwd=str(cwd),env=env,stdin=slave,stdout=slave,stderr=slave,start_new_session=True)
+            command = [runtime_python(), '-I', '-B', str(Path(__file__).with_name('pty_shell.py')), *argv]
+            try:self.process=subprocess.Popen(command,cwd=str(cwd),env=env,stdin=slave,stdout=slave,stderr=slave,start_new_session=True)
             except BaseException:
                 os.close(self.master);self.master=None
                 raise
@@ -113,6 +143,7 @@ class PtySession:
         if self.closed:return
         if os.name=="nt":self.pty.write(text)
         else:os.write(self.master,text.encode("utf-8"))
+
 
     def resize(self,columns,rows):
         if self.closed:return
@@ -135,6 +166,17 @@ class PtySession:
                 except Exception:pass
                 self.pty=None
         else:
+            descendants = posix_descendants(self.pid)
+            # The foreground group can differ from the shell group with job control.
+            try:
+                foreground = os.tcgetpgrp(self.master)
+                if foreground > 0 and foreground != os.getpgrp():
+                    os.killpg(foreground, signal.SIGKILL)
+            except OSError:
+                pass
+            for pid in reversed(descendants):
+                try:os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:pass
             try:os.killpg(self.pid,signal.SIGKILL)
             except ProcessLookupError:pass
             if self.master is not None:os.close(self.master)

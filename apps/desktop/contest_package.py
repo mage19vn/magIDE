@@ -13,6 +13,7 @@ import zlib
 
 from .package_io import MAX_MGJ, convert, unpack
 from .submission_progress import problem_key
+from .problem_inspector import ProblemInspector
 
 MAGIC = b"MGC1\n"
 MAX_FILE = 128 * 1024 * 1024
@@ -48,12 +49,14 @@ def _metadata(title, description, duration):
         raise ValueError("Thời lượng phải từ 0 đến 10080 phút.")
 
 
-def read_problem(path, core):
+def read_problem(path, core, *, inspector=None):
     path = Path(path)
     if path.suffix.lower() not in (".mgj", ".json"):
         raise ValueError("Chọn gói đề .mgj hoặc .json đã xuất.")
     with path.open("rb") as file:
         data = file.read(min(MAX_MGJ, MAX_EXPANDED) + 1)
+    if inspector is not None and path.suffix.lower() == '.mgj':
+        return ContestProblem(data, inspector.inspect(data))
     return problem_from_bytes(data, core, encoded=path.suffix.lower() == ".mgj")
 
 
@@ -125,7 +128,7 @@ def decode_contest(data, core, progress=lambda message: None):
     if not separator or not hmac.compare_digest(digest, hashlib.sha256(payload).hexdigest().encode("ascii")):
         raise ValueError("Bộ đề bị hỏng: SHA-256 không khớp.")
     try:
-        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive, ProblemInspector(core) as inspector:
             members = archive.infolist()
             names = [member.filename for member in members]
             if not 2 <= len(members) <= MAX_PROBLEMS + 1 or len(set(names)) != len(names):
@@ -158,7 +161,7 @@ def decode_contest(data, core, progress=lambda message: None):
                 raw = archive.read(name)
                 if entry.get("size") != len(raw) or entry.get("sha256") != hashlib.sha256(raw).hexdigest():
                     raise ValueError("Một gói đề bị hỏng hoặc bị thay đổi.")
-                problem = problem_from_bytes(raw, core)
+                problem = ContestProblem(raw, inspector.inspect(raw))
                 if entry.get('progress_key', problem.info['progress_key']) != problem.info['progress_key']:
                     raise ValueError('Key tiến độ không khớp gói đề.')
                 if entry.get("id") != problem.info["id"]:

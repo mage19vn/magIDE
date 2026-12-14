@@ -1,4 +1,4 @@
-"""Asynchronous, opt-in installation of stable GitHub releases on Windows."""
+"""Verified GitHub releases: Windows installer handoff and manual macOS DMG updates."""
 from .ui_config import ui_caption, ui_text, ui_value
 from dataclasses import dataclass
 import hashlib
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from .version import APP_VERSION
+from PySide6.QtGui import QDesktopServices
 
 from .window_controls import AppDialog as QDialog
 
@@ -68,10 +69,11 @@ def parse_release(data, current=APP_VERSION):
     if version_tuple(tag) <= version_tuple(current):
         return None
     version = tag.removeprefix("v")
-    name = f"MagIDE-Setup-{version}-windows-x64.exe"
+    name = (f"MagIDE-{version}-macos-arm64.dmg" if sys.platform == 'darwin'
+            else f"MagIDE-Setup-{version}-windows-x64.exe")
     assets = data.get("assets")
     if not isinstance(assets, list):
-        raise ValueError("Bản phát hành chưa có bộ cài Windows.")
+        raise ValueError("Bản phát hành chưa có bộ cài cho nền tảng này.")
     matches = [asset for asset in assets if isinstance(asset, dict) and asset.get("name") == name]
     if len(matches) != 1:
         raise ValueError(f"Bản phát hành cần đúng một bộ cài {name}.")
@@ -302,6 +304,14 @@ class UpdateDialog(QDialog):
         self.progress.hide()
 
     def available(self, release):
+        if sys.platform == 'darwin':
+            self.status.setText(f'MagIDE {release.version}: tải và kiểm tra SHA-256 của DMG, '
+                                'thoát MagIDE rồi kéo app mới vào Applications để thay bản cũ.')
+            self.update_button.setText('Tải và mở DMG')
+            self.update_button.setEnabled(True)
+            self.notes.setPlainText(release.notes)
+            self.progress.hide()
+            return
         packaged = sys.platform == "win32" and getattr(sys, "frozen", False)
         self.status.setText(ui_caption(self.status, f"Đã có MagIDE {release.version} (đang dùng {APP_VERSION}).\n"
                             "Nhấn Update để tải, cài đặt và mở lại MagIDE."
@@ -330,7 +340,7 @@ class UpdateController(QObject):
         self.schedule = QTimer(self)
         self.schedule.setInterval(6 * 60 * 60 * 1000)
         self.schedule.timeout.connect(self.check_automatically)
-        if not window.test_mode and sys.platform == "win32" and getattr(sys, "frozen", False):
+        if not window.test_mode and sys.platform in ('win32', 'darwin') and getattr(sys, "frozen", False):
             QTimer.singleShot(8000, self, self.check_automatically)
             self.schedule.start()
 
@@ -371,7 +381,9 @@ class UpdateController(QObject):
         if self.dialog and self.dialog.isVisible():
             self.dialog.status.setText(ui_caption(self.dialog.status, message))
             self.dialog.progress.hide()
-            self.dialog.update_button.setEnabled(self.release is not None and sys.platform == "win32" and getattr(sys, "frozen", False))
+            self.dialog.update_button.setEnabled(self.release is not None and
+                                                (sys.platform == 'darwin' or
+                                                 (sys.platform == 'win32' and getattr(sys, 'frozen', False))))
         else:
             self.window.statusBar().showMessage(message, 10000)
 
@@ -383,7 +395,7 @@ class UpdateController(QObject):
     def install(self):
         if self.client.busy or self.release is None:
             return
-        if sys.platform != "win32" or not getattr(sys, "frozen", False):
+        if sys.platform != 'darwin' and (sys.platform != "win32" or not getattr(sys, "frozen", False)):
             self._failed("Cài bản Windows để dùng cập nhật tự động.")
             return
         if self.installer is not None and self.installer.is_file():
@@ -398,6 +410,14 @@ class UpdateController(QObject):
     def _downloaded(self, path):
         self.installer = path
         self.dialog.progress.hide()
+        if sys.platform == 'darwin':
+            if QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+                self.dialog.status.setText('Đã mở DMG. Thoát MagIDE, kéo MagIDE.app vào Applications '
+                                           'và chọn thay thế, sau đó mở lại ứng dụng. Dữ liệu cá nhân được giữ riêng.')
+            else:
+                self._failed(f'Không mở được DMG. Mở thủ công: {path}')
+            self.dialog.update_button.setEnabled(True)
+            return
         # Wait for active code generation, runs, judging or Gam tools to finish.
         gam = getattr(self.window, "gam", None)
         if self.window.core.active_job or (gam and (gam.engine.busy or gam.owned_job)):

@@ -1,5 +1,6 @@
 """Verify new release features inside the exact bundled application."""
 import traceback
+import sys
 from pathlib import Path
 from PySide6.QtCore import QTimer
 from .contest_library import read_catalog
@@ -22,7 +23,8 @@ def start(window,finish):
             assert len(problem["tests"])==135
             assert all("input" not in test and "answer" not in test for test in problem["tests"] if test["visibility"]=="private")
             report["mgj_contest"]={"id":problem["id"],"tests":len(problem["tests"]),"solutions":0}
-            window.shell_terminal.shell.setCurrentIndex(1)
+            if sys.platform == 'win32':
+                window.shell_terminal.shell.setCurrentIndex(1)
             window.workspace.set_preset("code")
             window.show_panel("terminal")
             window.terminal_tabs.setCurrentIndex(0)
@@ -32,13 +34,19 @@ def start(window,finish):
         try:
             terminal=window.shell_terminal
             if terminal.session is not None and not state["sent"]:
-                terminal.send_input('set "marker=RELEASE_"\r')
-                terminal.send_input("echo %marker%TERMINAL_OK\r")
+                if sys.platform == 'win32':
+                    terminal.send_input('set "marker=RELEASE_"\r')
+                    terminal.send_input("echo %marker%TERMINAL_OK\r")
+                else:
+                    terminal.send_input("printf 'RELEASE_%s\\n' TERMINAL_OK\r")
                 state["sent"]=True
             if "RELEASE_TERMINAL_OK" in terminal.view.toPlainText():
-                import pyte,winpty
+                import pyte
+                if sys.platform == 'win32':
+                    import winpty
                 assert Path(pyte.__file__).is_file()
-                report["terminal"]={"backend":"ConPTY","shell":"cmd","interactive":True,"pyte_source_present":True}
+                report["terminal"]={"backend":"ConPTY" if sys.platform == 'win32' else 'POSIX PTY',
+                                    "interactive":True,"pyte_source_present":True}
                 timer.stop()
                 window.shell_terminal.shutdown()
                 window.core.problem_loaded.disconnect(loaded)

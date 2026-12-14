@@ -7,9 +7,17 @@ from pathlib import Path
 import re
 import tempfile
 from string import Formatter
+from functools import lru_cache
 
 DEFAULT_PATH = Path(__file__).with_name('ui') / 'defaults.json'
 STYLESHEET_PATH = Path(__file__).with_name('theme.qss')
+
+
+@lru_cache(maxsize=2)
+def _read_defaults(path, modified_ns):
+    # Preset previews create validators repeatedly; do not reparse the large
+    # bundled configuration for every preview. Callers receive independent dicts.
+    return json.loads(Path(path).read_text(encoding='utf-8'))
 
 
 def merge_json(base, patch):
@@ -25,7 +33,7 @@ def merge_json(base, patch):
 
 class UIConfig:
     def __init__(self):
-        self.defaults = json.loads(DEFAULT_PATH.read_text(encoding='utf-8'))
+        self.defaults = deepcopy(_read_defaults(str(DEFAULT_PATH), DEFAULT_PATH.stat().st_mtime_ns))
         self.data = deepcopy(self.defaults)
         self.path = None
         self.errors = []
@@ -209,6 +217,10 @@ def ui_caption(widget, value):
 
 def ui_window_flags(flags, kind='dialog'):
     from PySide6.QtCore import Qt
+    import sys
+    if sys.platform == 'darwin':
+        # Leave title bar and traffic lights to Cocoa, including native full screen.
+        return Qt.WindowType(int(flags) & ~int(Qt.WindowType.FramelessWindowHint))
     hints={'minimize':Qt.WindowType.WindowMinimizeButtonHint,'maximize':Qt.WindowType.WindowMaximizeButtonHint,
            'close':Qt.WindowType.WindowCloseButtonHint}
     # Qt's IntFlag complement can truncate higher bits, including Customize.

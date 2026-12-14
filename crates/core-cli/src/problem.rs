@@ -60,6 +60,12 @@ fn file_name(value: &Value) -> io::Result<&str> {
 }
 impl Problem {
     pub fn load(path: &Path) -> io::Result<Self> {
+        Self::load_package(path, true)
+    }
+    pub fn inspect(path: &Path) -> io::Result<Self> {
+        Self::load_package(path, false)
+    }
+    fn load_package(path: &Path, file_hash: bool) -> io::Result<Self> {
         let mut data = Vec::new();
         File::open(path)?
             .take((crate::mgj::MAX_ENCODED + 1) as u64)
@@ -68,7 +74,9 @@ impl Problem {
         let document = serde_json::from_slice(&decoded)
             .map_err(|e| invalid(format!("Invalid problem JSON: {e}")))?;
         let mut problem = Self::validate(document)?;
-        problem.file_hash = sha256(&data);
+        if file_hash {
+            problem.file_hash = sha256(&data);
+        }
         Ok(problem)
     }
     pub fn validate(document: Value) -> io::Result<Self> {
@@ -185,6 +193,23 @@ impl Problem {
             document,
         })
     }
+    /// Small contest catalog response after the SAME full validation as problem_load.
+    /// Keep tests and solution bodies in the package, not the IPC/catalog UI.
+    pub fn summary(&self) -> Value {
+        let d = &self.document;
+        let solutions = d["solutions"].as_array().is_some_and(|items| !items.is_empty());
+        json!({
+            "id": d["id"], "title": d["title"], "kind": d["kind"],
+            "languages": d["languages"], "limits": d["limits"],
+            "difficulty_stars": d["difficulty_stars"],
+            "tests": d["tests"].as_array().map_or(0, Vec::len),
+            "solutions": solutions,
+            "audience": d.get("audience").cloned().unwrap_or_else(|| json!(if solutions { "teacher" } else { "student" })),
+            "_identity": {"id": d["id"], "title": d["title"], "statement_md": d["statement_md"],
+                          "checker": d["checker"], "io": d["io"], "progress_key": d["progress_key"]}
+        })
+    }
+
     pub fn view(&self) -> Value {
         let mut view = self.document.clone();
         view["package_hash"] = json!(self.hash);
@@ -336,5 +361,20 @@ mod tests {
         let p = Problem::validate(d).unwrap();
         assert!(p.view()["tests"][0].get("input").is_none());
         assert!(p.view()["tests"][0].get("answer").is_none());
+    }
+
+    #[test]
+    fn catalog_summary_contains_identity_but_no_test_payloads() {
+        let mut d = fixture();
+        d["tests"][0]["input"] = json!("private-input-marker");
+        d["tests"][0]["answer"] = json!("private-answer-marker");
+        d["tests"][0]["visibility"] = json!("private");
+        let summary = Problem::validate(d.clone()).unwrap().summary();
+        assert_eq!(summary["id"], d["id"]);
+        assert_eq!(summary["tests"], json!(d["tests"].as_array().unwrap().len()));
+        assert_eq!(summary["_identity"]["statement_md"], d["statement_md"]);
+        let serialized = serde_json::to_string(&summary).unwrap();
+        assert!(!serialized.contains("private-input-marker"));
+        assert!(!serialized.contains("private-answer-marker"));
     }
 }

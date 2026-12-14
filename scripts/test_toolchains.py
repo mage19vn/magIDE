@@ -17,7 +17,8 @@ class ToolchainTests(unittest.TestCase):
             suffix = ".exe" if sys.platform == "win32" else ""
             for name in ("g++", "gdb"):
                 (directory / (name + suffix)).touch()
-            with patch.dict(os.environ, {"PATH": ""}), patch.object(toolchains, "compiler_bins", return_value=iter([directory])):
+            with patch.dict(os.environ, {"PATH": ""}), patch.object(toolchains, "compiler_bins", return_value=iter([directory])), \
+                    patch.object(toolchains, 'apple_compiler', return_value='g++'):
                 tools = toolchains.resolve_tools({"cpp": "g++", "gdb": "gdb"})
             self.assertEqual(tools["cpp"], str((directory / ("g++" + suffix)).resolve()))
             self.assertEqual(tools["gdb"], str((directory / ("gdb" + suffix)).resolve()))
@@ -25,7 +26,8 @@ class ToolchainTests(unittest.TestCase):
     def test_real_cpp_run_without_compiler_on_path(self):
         from scripts.test_m1 import Peer
         compiler = toolchains.resolve_tools({})["cpp"]
-        core = Path(__file__).resolve().parents[1] / "target/debug/magide-core.exe"
+        name = 'magide-core.exe' if sys.platform == 'win32' else 'magide-core'
+        core = Path(os.environ.get('MAGIDE_TEST_CORE', str(Path(__file__).resolve().parents[1] / 'target/debug' / name)))
         if not core.is_file() or not Path(compiler).is_file():
             self.skipTest("Build the core and install g++ for the integration check")
         with patch.dict(os.environ, {"PATH": ""}):

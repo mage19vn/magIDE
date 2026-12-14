@@ -15,6 +15,7 @@ from .theme_tokens import colors, events
 from .icons import icon
 from .difficulty import add_star_options, stars_text, matches_stars
 from .submission_progress import status_label
+from .problem_inspector import ProblemInspector
 
 
 from .window_controls import AppDialog as QDialog
@@ -481,9 +482,10 @@ class ContestBuilderDialog(QDialog):
             if len(existing) + len(paths) > 500:
                 raise ValueError("Một bộ đề có tối đa 500 bài.")
             added = []
-            for index, path in enumerate(paths):
-                progress(f"Đang thêm bài {index + 1}/{len(paths)}…")
-                added.append(read_problem(path, self.core))
+            with ProblemInspector(self.core) as inspector:
+                for index, path in enumerate(paths):
+                    progress(f"Đang thêm bài {index + 1}/{len(paths)}…")
+                    added.append(read_problem(path, self.core, inspector=inspector))
             _check_problems(existing + added)
             return added
         def done(added):

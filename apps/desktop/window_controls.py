@@ -233,6 +233,7 @@ class PopupEvents(QObject):
         elif kind in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress):
             key = event.key()
             modifiers = event.modifiers()
+            # Qt's ControlModifier maps to Command on macOS; Meta maps to physical Ctrl.
             zoom = bool(modifiers & Qt.KeyboardModifier.ControlModifier) and not modifiers & (Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.MetaModifier)
             action = None
             if zoom and key in (Qt.Key.Key_Plus, Qt.Key.Key_Equal, Qt.Key.Key_Minus, Qt.Key.Key_0):

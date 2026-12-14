@@ -226,6 +226,9 @@ class WorkspaceLayout(QObject):
                     w.files_dock.hide()
                     self.run_dock.hide()
                     w.panels['debug'].hide()
+            if self.legacy:
+                # Floating tools overlay the editor; an empty dock must not reserve its width.
+                w.files_dock.hide()
             w.panel_bar.setVisible(self.legacy)
             self.view_actions["input"].setText("Input" if self.legacy else "Chạy thử · Input / Output")
             self.view_actions["output"].setVisible(self.legacy or self.preset == 'sublime')
@@ -278,7 +281,8 @@ class WorkspaceLayout(QObject):
         dock.show()
         dock.raise_()
         if not self.legacy and was_hidden and dock is self.run_dock:
-            w.resizeDocks([dock], [210], Qt.Orientation.Vertical)
+            height = max(240, min(420, round(w.height() * .35)))
+            w.resizeDocks([dock], [height], Qt.Orientation.Vertical)
         if not self.legacy and key == "statement" and not dock.isFloating():
             w.resizeDocks([dock], [370], Qt.Orientation.Horizontal)
         self.sync_actions()
@@ -377,6 +381,8 @@ class WorkspaceLayout(QObject):
             state = settings.value("workspace/legacy-v2-backup", QByteArray())
             if state:
                 self.window.restoreState(state, 2)
+        if self.legacy:
+            self.window.files_dock.hide()
 
     def save(self, settings):
         self.pages.setCurrentIndex(0)

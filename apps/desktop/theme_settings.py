@@ -3,9 +3,10 @@ from copy import deepcopy
 import json
 
 from PySide6.QtCore import QRect, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (QApplication, QComboBox, QFileDialog, QGridLayout,
-                              QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget)
+                              QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
+                              QToolButton, QVBoxLayout, QWidget)
 
 from .theme_presets import import_preset, load_presets
 from .theme_tokens import theme_name
@@ -17,7 +18,7 @@ class ThemePreview(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName('themeColorPreview')
-        self.setMinimumHeight(190)
+        self.setMinimumHeight(250)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.tokens = {}
 
@@ -31,10 +32,14 @@ class ThemePreview(QWidget):
         c = self.tokens
         if not c: return
         painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        path = QPainterPath()
+        path.addRoundedRect(self.rect().adjusted(1, 1, -1, -1), 7, 7)
+        painter.setClipPath(path)
         painter.fillRect(self.rect(), QColor(c['bg']))
         painter.fillRect(0, 0, self.width(), 34, QColor(c['surface']))
         painter.setPen(QColor(c['line']))
-        painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
+        painter.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 7, 7)
         painter.fillRect(12, 0, 86, 2, QColor(c['accent']))
         painter.setPen(QColor(c['text']))
         painter.drawText(QRect(16, 0, 100, 34), Qt.AlignmentFlag.AlignVCenter, 'main.cpp')
@@ -105,16 +110,34 @@ class ThemeSettingsPage(QWidget):
         self.window = window
         self.config = ui_config()
         self.baseline = deepcopy(self.config.data)
-        root = QVBoxLayout(self)
-        note = QLabel(ui_text('Chọn một mẫu để xem trước màu. Bấm Lưu để áp dụng vào file config; '
-                             'mẫu chỉ thay các mục nó khai báo. Bạn vẫn có thể chỉnh JSON bằng tay.'))
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setObjectName('settingsPageScroll')
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        content = QWidget()
+        content.setObjectName('settingsPageContent')
+        root = QVBoxLayout(content)
+        root.setContentsMargins(14, 14, 14, 14)
+        root.setSpacing(12)
+        scroll.setWidget(content)
+        outer.addWidget(scroll)
+        note = QLabel(ui_text('Chọn bảng màu để xem trước.'))
+        note.setObjectName('settingsDescription')
         note.setWordWrap(True)
         root.addWidget(note)
         self.choice = QComboBox()
+        self.choice.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.choice.setMinimumContentsLength(12)
         self.choice.setObjectName('themePresetChoice')
         self.choice.setAccessibleName(ui_text('Mẫu giao diện'))
         self.choice.setIconSize(QSize(64, 16))
         root.addWidget(self.choice)
+        self.choice.hide()  # Accessible buttons replace the duplicate dropdown.
+        self.preset_grid = QGridLayout()
+        self.preset_buttons = {}
+        root.addLayout(self.preset_grid)
         self.description = QLabel()
         self.description.setTextFormat(Qt.TextFormat.PlainText)
         self.description.setWordWrap(True)
@@ -122,23 +145,40 @@ class ThemeSettingsPage(QWidget):
         self.preview = ThemePreview()
         root.addWidget(self.preview, 1)
         self.swatches = {}
-        grid = QGridLayout()
-        for i, key in enumerate(('bg', 'text', 'accent', 'keyword')):
+        grid = self.swatch_grid = QGridLayout()
+        for i, (key, title) in enumerate((('bg', 'Nền'), ('text', 'Chữ'), ('accent', 'Điểm nhấn'), ('keyword', 'Từ khóa'))):
             chip = QLabel()
             label = QLabel()
             label.setTextFormat(Qt.TextFormat.PlainText)
             grid.addWidget(chip, 0, i*2)
             grid.addWidget(label, 0, i*2+1)
             self.swatches[key] = (chip, label)
+            label.setProperty('swatchTitle', title)
+            chip.hide()
+            label.hide()
         root.addLayout(grid)
         row = QHBoxLayout()
-        self.import_button = QPushButton(ui_text('Thêm mẫu JSON…'))
+        self.import_button = QPushButton(ui_text('Thêm bảng màu từ file…'))
         self.import_button.clicked.connect(self.add_sample)
-        self.copy_button = QPushButton(ui_text('Sao chép prompt cho AI'))
-        self.copy_button.clicked.connect(self.copy_guide)
         row.addWidget(self.import_button)
-        row.addWidget(self.copy_button)
+        row.addStretch()
         root.addLayout(row)
+        self.advanced_toggle = QToolButton()
+        self.advanced_toggle.setText(ui_text('Tùy chỉnh nâng cao'))
+        self.advanced_toggle.setCheckable(True)
+        self.advanced_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.advanced_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        root.addWidget(self.advanced_toggle)
+        self.advanced = QWidget()
+        advanced_layout = QVBoxLayout(self.advanced)
+        advanced_layout.setContentsMargins(0, 0, 0, 0)
+        advanced_note = QLabel(ui_text('Dành cho khi bạn muốn tự sửa file giao diện hoặc nhờ AI tạo bảng màu riêng. '
+                                      'Mở/sửa file hoặc thêm mẫu là thao tác riêng, không hoàn tác bằng nút Hủy của cửa sổ này.'))
+        advanced_note.setWordWrap(True)
+        advanced_layout.addWidget(advanced_note)
+        self.copy_button = QPushButton(ui_text('Sao chép hướng dẫn cho AI'))
+        self.copy_button.clicked.connect(self.copy_guide)
+        advanced_layout.addWidget(self.copy_button)
         row = QHBoxLayout()
         self.open_button = QPushButton(ui_text('Mở file config…'))
         self.reload_button = QPushButton(ui_text('Tải lại config'))
@@ -148,7 +188,10 @@ class ThemeSettingsPage(QWidget):
         self.reload_button.clicked.connect(self.reload_config)
         row.addWidget(self.open_button)
         row.addWidget(self.reload_button)
-        root.addLayout(row)
+        advanced_layout.addLayout(row)
+        root.addWidget(self.advanced)
+        self.advanced.hide()
+        self.advanced_toggle.toggled.connect(self.toggle_advanced)
         self.message = QLabel()
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
@@ -178,6 +221,55 @@ class ThemeSettingsPage(QWidget):
         self.choice.blockSignals(False)
         self.message.setText('\n'.join(errors))
         self.update_preview()
+        self.refresh_buttons()
+
+    def refresh_buttons(self):
+        while self.preset_grid.count():
+            item = self.preset_grid.takeAt(0)
+            item.widget().deleteLater()
+        self.preset_buttons = {}
+        options = [(None, ui_text('Đang dùng'), self.active_tokens(self.baseline))]
+        options += [(p.identifier, p.name, self.active_tokens(p.preview(self.baseline))) for p in self.presets]
+        for index, (key, name, tokens) in enumerate(options):
+            button = QPushButton(palette_icon(tokens), name)
+            button.setIconSize(QSize(64, 16))
+            button.setCheckable(True)
+            button.setProperty('settingsChoice', True)
+            button.setMinimumHeight(32)
+            button.setAccessibleName(ui_text('Bảng màu: ') + name)
+            button.clicked.connect(lambda checked=False, i=index: self.choice.setCurrentIndex(i))
+            button.clicked.connect(self.update_preview)
+            self.preset_buttons[key] = button
+            self.preset_grid.addWidget(button, index // 2, index % 2)
+        self.arrange_buttons()
+        self.sync_buttons()
+
+    def arrange_buttons(self):
+        columns = 3 if self.width() >= 740 else 2 if self.width() >= 560 else 1
+        for index, button in enumerate(self.preset_buttons.values()):
+            self.preset_grid.removeWidget(button)
+            self.preset_grid.addWidget(button, index // columns, index % columns)
+        for column in range(3):
+            self.preset_grid.setColumnStretch(column, 1 if column < columns else 0)
+        swatch_columns = 4 if self.width() >= 560 else 2
+        for index, (chip, label) in enumerate(self.swatches.values()):
+            self.swatch_grid.removeWidget(chip)
+            self.swatch_grid.removeWidget(label)
+            row, column = index // swatch_columns, (index % swatch_columns) * 2
+            self.swatch_grid.addWidget(chip, row, column)
+            self.swatch_grid.addWidget(label, row, column + 1)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.arrange_buttons()
+
+    def sync_buttons(self):
+        for index, button in enumerate(self.preset_buttons.values()):
+            button.setChecked(index == self.choice.currentIndex())
+
+    def toggle_advanced(self, expanded):
+        self.advanced.setVisible(expanded)
+        self.advanced_toggle.setArrowType(Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow)
 
     def selected_patch(self):
         index = self.choice.currentIndex()-1
@@ -198,8 +290,9 @@ class ThemeSettingsPage(QWidget):
             pixmap = QPixmap(14, 14)
             pixmap.fill(QColor(tokens[key]))
             chip.setPixmap(pixmap)
-            label.setText(f'{key}\n{tokens[key]}')
+            label.setText(ui_text(label.property('swatchTitle')))
             label.setToolTip(tokens[key])
+        self.sync_buttons()
 
     def add_sample(self):
         path, _ = QFileDialog.getOpenFileName(self, ui_text('Thêm mẫu cấu hình giao diện'), '', 'JSON (*.json)')

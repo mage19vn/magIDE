@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import time
 import zlib
+import os
+import sys
 
 MAGIC = b'MGP1\n'
 MAX_SIZE = 32 * 1024 * 1024
@@ -27,7 +29,22 @@ def problem_key(document):
 
 
 def sidecar_path(package):
-    return Path(package).parent / 'magide-progress.mgp'
+    package = Path(package).resolve()
+    if sys.platform == 'darwin':
+        from PySide6.QtCore import QStandardPaths
+        bundle = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[2])).resolve()
+        # PyInstaller places data in Resources with symlinks from Frameworks.
+        # Resolving a package follows those links, so consider the whole Contents.
+        if bundle.name in ('Frameworks', 'Resources', 'MacOS') and bundle.parent.name == 'Contents':
+            bundle = bundle.parent
+        bundled = getattr(sys, 'frozen', False) and package.is_relative_to(bundle)
+        if bundled or not os.access(package.parent, os.W_OK):
+            # Bundle-relative keys survive moving /Applications/MagIDE.app.
+            identity = str(package.parent.relative_to(bundle)) if bundled else str(package.parent)
+            key = hashlib.sha256(identity.encode('utf-8')).hexdigest()[:24]
+            root = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
+            return root / 'progress' / (key + '.mgp')
+    return package.parent / 'magide-progress.mgp'
 
 
 def status_label(status):

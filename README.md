@@ -1,5 +1,11 @@
 # MagIDE — PySide6 + Rust
 
+**Cài đặt trực quan:** bo góc nhẹ, nút chọn cỡ chữ/bảng màu, mẫu code và sơ đồ bố cục xem trước; Lưu/Hủy luôn ở chân cửa sổ. Dùng chung cho Windows và macOS. Xem [hướng dẫn và ảnh minh họa](docs/settings.md).
+
+**Ưu tiên vùng code và mở bộ đề nhanh hơn:** mở tối đa cửa sổ, khung nổi không chia cột editor, Settings gọn hơn; xử lý nhiều bài bằng một worker và cache metadata có kiểm tra nội dung. Xem [ảnh bố cục và số đo trước/sau](docs/reports/workspace-and-contest-performance.md).
+
+**macOS Apple Silicon:** đã có mã port và pipeline preview `.app`/DMG; chưa có bản Mac đã kiểm chứng để tải. Xem [thiết kế](docs/design/macos-preview.md) và [build, kiểm thử, kế hoạch release](docs/macos-release.md). Build native trên Mac bằng `python scripts/build_macos.py`, đóng gói bằng `python scripts/package_macos.py` sau khi cài dependencies trong hướng dẫn.
+
 Giao diện có thể chỉnh bằng JSON, QSS và CSS cho Blockly. Mở **Hiển thị → Giao diện → Mở file cấu hình giao diện…**, sửa rồi chọn **Tải lại cấu hình giao diện**. Xem [hướng dẫn config](docs/ui-config.md) và [mẫu cấu hình](config/ui.example.json).
 
 **[Tải bộ cài MagIDE 0.13.1 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.13.1/MagIDE-Setup-0.13.1-windows-x64.exe)**

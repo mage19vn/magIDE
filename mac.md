@@ -1,5 +1,7 @@
 # MagIDE cho macOS — yêu cầu thiết kế và kế hoạch kiểm thử
 
+> Cập nhật 12/12/2026: đã bổ sung mã port, build `.app`/DMG và workflow preview Apple Silicon. Chưa có kết quả chạy/ký trên Mac trong phiên triển khai này. Xem [thiết kế đã triển khai](docs/design/macos-preview.md) và [hướng dẫn build, gate nghiệm thu, kế hoạch release](docs/macos-release.md). Các yêu cầu QA dưới đây vẫn phải được kiểm chứng trên Mac thật.
+
 Tài liệu bàn giao cho người thiết kế, người port ứng dụng và tester. Đây là yêu cầu cho bản macOS tương lai, không phải báo cáo tính năng đã chạy trên Mac. Đợt thay đổi hiện tại chỉ sửa UI popup của bản đang phát triển; chưa triển khai hoặc xác nhận bản macOS.
 
 ## 1. Mục tiêu và phạm vi

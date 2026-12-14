@@ -1,17 +1,18 @@
 """Validated editor preferences and local code templates (no network required)."""
 import json
+import sys
 
 from PySide6.QtCore import QSettings
 
 
 DEFAULTS = {
-    "font_family": "Consolas", "font_size": 12, "tab_size": 4,
+    "font_family": "Menlo" if sys.platform == 'darwin' else "Consolas", "font_size": 12, "tab_size": 4,
     "auto_indent": True, "auto_pairs": True, "word_wrap": False,
     "show_whitespace": False, "line_ending": "LF", "auto_save": True,
 }
 
 
-def validated_preferences(values):
+def validated_preferences(values, *, use_config_overrides=True):
     result = dict(DEFAULTS)
     for key, default in DEFAULTS.items():
         value = values.get(key, default)
@@ -26,10 +27,11 @@ def validated_preferences(values):
             result[key] = value
     if result["line_ending"] not in ("LF", "CRLF"):
         result["line_ending"] = "LF"
-    from .ui_config import ui_config
-    font = ui_config().data['editor_font']
-    if font['family'] is not None: result['font_family'] = font['family']
-    if font['size'] is not None: result['font_size'] = font['size']
+    if use_config_overrides:
+        from .ui_config import ui_config
+        font = ui_config().data['editor_font']
+        if font['family'] is not None: result['font_family'] = font['family']
+        if font['size'] is not None: result['font_size'] = font['size']
     return result
 
 

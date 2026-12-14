@@ -6,6 +6,7 @@ import json
 from .package_io import MAX_MGJ, pack, unpack
 import tempfile
 import uuid
+import sys
 
 from PySide6.QtCore import QByteArray, QEvent, QIODevice, QPoint, QSaveFile, QSettings, QSize, QStandardPaths, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup, QFontDatabase, QKeySequence, QTextCursor
@@ -560,6 +561,11 @@ class MainWindow(QMainWindow):
 
     def action(self, menu, title, callback, shortcut=None):
         action = QAction(ui_text(title), ui_text(self))
+        if sys.platform == 'darwin':
+            roles = {self.show_about: QAction.MenuRole.AboutRole,
+                     self.configure_editor: QAction.MenuRole.PreferencesRole,
+                     self.close: QAction.MenuRole.QuitRole}
+            action.setMenuRole(roles.get(callback, QAction.MenuRole.NoRole))
         if shortcut is not None:
             action.setShortcut(QKeySequence(shortcut))
         action.triggered.connect(lambda _checked=False: callback())
@@ -1253,6 +1259,11 @@ class MainWindow(QMainWindow):
         self.update_run_actions()
 
     def debug_code(self):
+        if sys.platform == 'darwin' and self.editor.language != 'python':
+            QMessageBox.information(self, 'Debug C++ trên macOS',
+                                    'Bản Mac preview chưa có LLDB-DAP. Bạn vẫn có thể chạy/chấm C++ '
+                                    'và debug Python. Debug C++ sẽ có sau khi adapter LLDB được kiểm thử.')
+            return
         if self.debugging and self.core.active_job:
             if self.debug_paused:
                 self.debug_control("continue")
@@ -1638,6 +1649,11 @@ class MainWindow(QMainWindow):
 
     def position_popup(self, dock):
         if not dock.property("positioned"):
+            area = (dock.screen() or self.screen()).availableGeometry()
+            statement = dock is self.panels.get('statement')
+            width = max(680 if statement else 560, round(area.width() * (.78 if statement else .46)))
+            height = max(480 if statement else 380, round(area.height() * (.8 if statement else .52)))
+            dock.resize(QSize(width, height).boundedTo(area.size() - QSize(32, 48)))
             chip = next(buttons[1] for key, buttons in self.panel_buttons.items()
                         if self.panels[key] is dock)
             if not chip.isVisible():
@@ -1659,7 +1675,7 @@ class MainWindow(QMainWindow):
             dock.setFloating(not dock.isFloating())
             dock.show()
             if dock.isFloating():
-                dock.resize(700 if dock is self.panels["statement"] else 420, 650 if dock is self.panels["statement"] else 380)
+                dock.resize(900 if dock is self.panels["statement"] else 640, 700 if dock is self.panels["statement"] else 440)
             self.clamp_panels(include_window=False)
 
     def core_status_changed(self, text, ready):

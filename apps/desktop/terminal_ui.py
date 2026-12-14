@@ -3,9 +3,10 @@ from .ui_config import ui_caption, ui_text, ui_value
 import os
 from pathlib import Path
 import time
+import sys
 
 from PySide6.QtCore import QEvent,Qt,QTimer,Signal
-from PySide6.QtGui import QColor,QFont,QFontMetricsF,QKeyEvent,QTextCharFormat,QTextCursor
+from PySide6.QtGui import QColor,QFont,QFontDatabase,QFontMetricsF,QKeyEvent,QTextCharFormat,QTextCursor
 from PySide6.QtWidgets import QApplication,QComboBox,QHBoxLayout,QLabel,QMenu,QPlainTextEdit,QPushButton,QTabWidget,QTextEdit,QVBoxLayout,QWidget
 
 from .terminal_backend import PtySession,shell_choices
@@ -25,6 +26,10 @@ class TerminalView(QPlainTextEdit):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
         self.setFont(QFont(ui_value('terminal_ui.TerminalView.__init__.QFont.1.0'),ui_value('terminal_ui.TerminalView.__init__.QFont.1.1')))
+        if sys.platform == 'darwin' and self.font().family() == 'Consolas':
+            font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+            font.setPointSize(ui_value('terminal_ui.TerminalView.__init__.QFont.1.1'))
+            self.setFont(font)
         self.document().setDocumentMargin(2)
         self.setAccessibleName(ui_text(ui_value('terminal_ui.TerminalView.__init__.setAccessibleName.1.0')))
         self.setAttribute(Qt.WidgetAttribute.WA_InputMethodEnabled,True)
@@ -40,9 +45,14 @@ class TerminalView(QPlainTextEdit):
         key=event.key();modifiers=event.modifiers()
         control=bool(modifiers & Qt.KeyboardModifier.ControlModifier)
         shift=bool(modifiers & Qt.KeyboardModifier.ShiftModifier)
-        if control and key==Qt.Key.Key_C and (shift or self.textCursor().hasSelection()):self.copy();return
+        if control and key==Qt.Key.Key_C and (sys.platform == 'darwin' or shift or self.textCursor().hasSelection()):self.copy();return
         if control and key==Qt.Key.Key_V:
             self.paste();return
+        if sys.platform == 'darwin' and control and key == Qt.Key.Key_A:
+            self.selectAll();return
+        if sys.platform == 'darwin':
+            # Qt maps Command to ControlModifier and physical Ctrl to MetaModifier.
+            control = bool(modifiers & Qt.KeyboardModifier.MetaModifier)
         mapping={Qt.Key.Key_Return:"\r",Qt.Key.Key_Enter:"\r",Qt.Key.Key_Backspace:"\x7f",Qt.Key.Key_Tab:"\t",Qt.Key.Key_Backtab:"\x1b[Z",Qt.Key.Key_Escape:"\x1b",Qt.Key.Key_Up:"\x1b[A",Qt.Key.Key_Down:"\x1b[B",Qt.Key.Key_Right:"\x1b[C",Qt.Key.Key_Left:"\x1b[D",Qt.Key.Key_Home:"\x1b[H",Qt.Key.Key_End:"\x1b[F",Qt.Key.Key_Delete:"\x1b[3~",Qt.Key.Key_Insert:"\x1b[2~",Qt.Key.Key_PageUp:"\x1b[5~",Qt.Key.Key_PageDown:"\x1b[6~"}
         if shift and key in(Qt.Key.Key_PageUp,Qt.Key.Key_PageDown):
             bar=self.verticalScrollBar();bar.setValue(bar.value()+(-bar.pageStep() if key==Qt.Key.Key_PageUp else bar.pageStep()));return
