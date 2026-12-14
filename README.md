@@ -8,8 +8,12 @@
 
 Giao diện có thể chỉnh bằng JSON, QSS và CSS cho Blockly. Mở **Hiển thị → Giao diện → Mở file cấu hình giao diện…**, sửa rồi chọn **Tải lại cấu hình giao diện**. Xem [hướng dẫn config](docs/ui-config.md) và [mẫu cấu hình](config/ui.example.json).
 
-**[Tải bộ cài MagIDE 0.13.1 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.13.1/MagIDE-Setup-0.13.1-windows-x64.exe)**
-· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.13.1)
+**[Tải bộ cài MagIDE 0.14.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.14.0/MagIDE-Setup-0.14.0-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.14.0)
+
+**0.14.0:** Settings trực quan và gọn hơn, editor dùng trọn vùng làm việc khi mở khung nổi,
+mở bộ đề nhanh hơn nhờ worker và cache metadata; sửa Ctrl+C trong terminal Windows.
+Xem [ghi chú phát hành](docs/releases/0.14.0.md). Bản Mac sẽ phát hành sau.
 
 **0.13.1:** bố cục Sublime/Tự do, kéo tab chia vùng, trang Code/Đề riêng;
 theme có preview và prompt AI trong config; 14 nhóm màu cú pháp đậm; tiến độ nộp
