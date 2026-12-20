@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "demo-2027",
   "title": "Đề luyện tập mẫu 2027",
-  "description": "Bộ đề có sẵn để thử đọc đề và chấm bài offline. DZERO27 gồm 135 test.",
+  "description": "Vệ tinh vừa làm rơi mấy số 0 ở cuối N!. Bò đòi phóng tên lửa đi tìm, Mây bảo cho cô một bàn phím là đủ.",
   "problems": [
     {
       "id": "DZERO27",

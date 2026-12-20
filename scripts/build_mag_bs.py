@@ -42,17 +42,23 @@ def markdown(problem):
 
 
 def build(core,compiler=None):
-    source=ROOT/'examples/author/mag-bs';source.mkdir(parents=True,exist_ok=True)
+    return build_collection(core,compiler,'mag-bs','MAG_BS','Bò và Mây · 25 chuyện MAG_BS',
+        'Chặt nhị phân, nơi mỗi lần chặt đôi, bạn bỏ được nửa đống rắc rối. Mây chặt 25 bài, Bò đi tìm nửa kia.',
+        cpp_source,cases_for,solve,floating_ids=(17,18,19,20))
+
+
+def build_collection(core,compiler,folder,prefix,title,description,cpp_source,cases_for,solve,floating_ids=()):
+    source=ROOT/'examples/author'/folder
     content=json.loads((source/'statements.json').read_text(encoding='utf-8'))
     tools=resolve_tools(dict(cpp=compiler or shutil.which('g++') or 'g++',python=sys.executable))
     cpp=tools['cpp'];environment=dict(os.environ)
     environment['PATH']=str(Path(cpp).resolve().parent)+os.pathsep+environment.get('PATH','')
-    destination=ROOT/'examples/contests/mag-bs'
+    destination=ROOT/'examples/contests'/folder
     report=[];public_entries=[];documents=[];teacher_files=[];catalog=[]
-    with tempfile.TemporaryDirectory(prefix='mag-bs-verify-') as temporary:
+    with tempfile.TemporaryDirectory(prefix=folder+'-verify-') as temporary:
         work=Path(temporary)
         for problem in content:
-            identifier=problem['id'];kind=problem['source_number'];floating=kind in (17,18,19,20)
+            identifier=problem['id'];kind=problem['source_number'];floating=kind in floating_ids
             stars=1 if problem['number']<=6 else 2 if problem['number']<=18 else 3
             assert stars==problem['difficulty_stars']
             code=cpp_source(kind);cpp_file=work/(identifier+'.cpp');exe=work/(identifier+'.exe')
@@ -89,16 +95,16 @@ def build(core,compiler=None):
             item=dict(id=identifier,stars=stars,tests=len(tests),samples=3,checker=checker['type'],cpp_vs_oracle='PASS',bytes=len(encoded))
             report.append(item)
             print(f'{identifier}: {stars} stars, {len(tests)} tests, C++/oracle PASS',flush=True)
-    contest=ContestPackage('Bò và Mây · 25 chuyện MAG_BS','25 bài chặt nhị phân thông thường, từ 1 đến 3 sao; xen kẽ 5 bài toán cấp 2. Chọn bài để đọc, thử ví dụ và chấm offline.',0,public_entries)
+    contest=ContestPackage(title,description,0,public_entries)
     mgc=encode_contest(contest,core)
-    manifest=dict(format='magide.contest',schema_version=1,id='mag-bs-25',title=contest.title,description=contest.description,package='MAG_BS.mgc',problems=catalog)
+    manifest=dict(format='magide.contest',schema_version=1,id=f'{folder}-{len(content)}',title=contest.title,description=contest.description,package=prefix+'.mgc',problems=catalog)
     destination.mkdir(parents=True,exist_ok=True)
     for name,data in documents:atomic_write(destination/name,data)
     for name,data in teacher_files:atomic_write(source/name,data)
-    atomic_write(destination/'MAG_BS.mgc',mgc)
+    atomic_write(destination/(prefix+'.mgc'),mgc)
     atomic_write(destination/'contest.json',(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode())
     result=dict(problems=report,tests=sum(item['tests'] for item in report),stars={str(s):sum(item['stars']==s for item in report) for s in range(1,4)},mgc_bytes=len(mgc),mgj_bytes=sum(len(raw) for _,raw in documents),sha256=hashlib.sha256(mgc).hexdigest())
-    output=ROOT/'build/mag-bs-integration';output.mkdir(parents=True,exist_ok=True)
+    output=ROOT/'build'/(folder+'-integration');output.mkdir(parents=True,exist_ok=True)
     (output/'build-report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({key:value for key,value in result.items() if key!='problems'},indent=2),flush=True)
     return result

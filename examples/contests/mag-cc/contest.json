@@ -1,0 +1,160 @@
+{
+  "format": "magide.contest",
+  "schema_version": 1,
+  "id": "mag-cc-25",
+  "title": "Mây và đoạn băng bị cắt · Nén tọa độ",
+  "description": "Nén tọa độ, nơi cả tỷ cây số thu vừa một trang giấy. Mây nén được cả Đồi Cỏ, còn Bò vẫn chưa nén nổi một tiếng thở dài.",
+  "package": "MAG_CC.mgc",
+  "problems": [
+    {
+      "id": "MAG_CC01",
+      "title": "Giải này đặt trước được hả?",
+      "file": "MAG_CC01.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_CC02",
+      "title": "Bảng bá khí của Bờm",
+      "file": "MAG_CC02.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_CC03",
+      "title": "Một ghế cho mỗi chiếc dép",
+      "file": "MAG_CC03.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_CC04",
+      "title": "Một người, mười bảy dấu chấm",
+      "file": "MAG_CC04.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_CC05",
+      "title": "Đọc ngược cuốn sổ của Mây",
+      "file": "MAG_CC05.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_CC06",
+      "title": "Sơ đồ ghế nhìn từ trên mây",
+      "file": "MAG_CC06.mgj",
+      "difficulty_stars": 1
+    },
+    {
+      "id": "MAG_CC07",
+      "title": "Tài khoản vừa bảo mới vào",
+      "file": "MAG_CC07.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC08",
+      "title": "Một cú máy, một lần lên hình",
+      "file": "MAG_CC08.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC09",
+      "title": "Hợp đồng chỉ trả tiền cho k người",
+      "file": "MAG_CC09.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC10",
+      "title": "Mây của mười năm trước",
+      "file": "MAG_CC10.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC11",
+      "title": "Tiếng vỗ tay đi trước câu hát",
+      "file": "MAG_CC11.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC12",
+      "title": "Sao kê quỹ mua dép",
+      "file": "MAG_CC12.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC13",
+      "title": "Hai bản nhảy Boom Clap",
+      "file": "MAG_CC13.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC14",
+      "title": "Nhân chứng thẳng hàng",
+      "file": "MAG_CC14.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC15",
+      "title": "Chợ phiên xin lỗi",
+      "file": "MAG_CC15.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC16",
+      "title": "Bao nhiêu giây thật sự có tiếng?",
+      "file": "MAG_CC16.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC17",
+      "title": "Đúng k máy bắt được chiếc quạt",
+      "file": "MAG_CC17.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC18",
+      "title": "Biến động bằng không",
+      "file": "MAG_CC18.mgj",
+      "difficulty_stars": 2
+    },
+    {
+      "id": "MAG_CC19",
+      "title": "Bản dựng chạy ngược",
+      "file": "MAG_CC19.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_CC20",
+      "title": "Điểm hẹn của đoàn xe",
+      "file": "MAG_CC20.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_CC21",
+      "title": "Ai đang dẫn đầu phiên đấu giá?",
+      "file": "MAG_CC21.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_CC22",
+      "title": "Ba lần rơi mất bá khí",
+      "file": "MAG_CC22.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_CC23",
+      "title": "Đoạn nào có đủ mặt cả làng?",
+      "file": "MAG_CC23.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_CC24",
+      "title": "Bóng đen trên màn chiếu",
+      "file": "MAG_CC24.mgj",
+      "difficulty_stars": 3
+    },
+    {
+      "id": "MAG_CC25",
+      "title": "Cứ đẩy Bò lên đầu",
+      "file": "MAG_CC25.mgj",
+      "difficulty_stars": 3
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "mag-bs-25",
   "title": "Bò và Mây · 25 chuyện MAG_BS",
-  "description": "25 bài chặt nhị phân thông thường, từ 1 đến 3 sao; xen kẽ 5 bài toán cấp 2. Chọn bài để đọc, thử ví dụ và chấm offline.",
+  "description": "Chặt nhị phân, nơi mỗi lần chặt đôi, bạn bỏ được nửa đống rắc rối. Mây chặt 25 bài, Bò đi tìm nửa kia.",
   "package": "MAG_BS.mgc",
   "problems": [
     {

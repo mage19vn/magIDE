@@ -3,7 +3,7 @@
   "schema_version": 1,
   "id": "intro-0-stars",
   "title": "Khởi động · 0 sao",
-  "description": "Nhập hai số và in tổng: mốc 0 sao của thang độ khó. Làm quen Input/Output trước khi học thuật toán.",
+  "description": "Bò có hai số, Mây có một dấu cộng. Còn bạn có lần AC đầu tiên chưa?",
   "package": "intro.mgc",
   "problems": [
     {
