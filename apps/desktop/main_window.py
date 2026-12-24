@@ -701,7 +701,9 @@ class MainWindow(QMainWindow):
         if index < 0:
             return
         self.editor = self.tabs.widget(index)
-        if hasattr(self, "workspace") and not self.workspace.legacy and not self.workspace.modern:
+        # Recovery activates each tab in turn. Keep the restored dock layout
+        # intact until the user switches documents.
+        if not self._restoring_drafts and hasattr(self, "workspace") and not self.workspace.legacy and not self.workspace.modern:
             if isinstance(self.editor, ProblemEditor) and self.workspace.preset != "author":
                 self.workspace.previous_code_preset = self.workspace.preset
                 self.workspace.set_preset("author")
@@ -1750,6 +1752,12 @@ class MainWindow(QMainWindow):
         return False
 
     def start_author_job(self, owner, request):
+        config=request.get("config",{})
+        if config.get("engine")=="structured-v1" and "input_rules" not in self.core.capabilities:
+            from .generation_model import walk
+            if any(f.get("rules") for f in walk(config["fields"])) or any(g["pattern"]=="edge" for g in config["groups"]):
+                owner.handle_job_event("finished",dict(status="system_error",message="Core chưa hỗ trợ ràng buộc. Hãy build lại magide-core."))
+                return
         if request.get("config",{}).get("engine")=="blockly-v1" and "author_blockly" not in self.core.capabilities:
             owner.handle_job_event("finished",dict(status="system_error",message="Blockly cần core 0.6.0. Chạy dev.cmd build rồi mở lại ứng dụng."));return
         if (request.get("config",{}).get("engine")=="structured-v1" and "author_structured" not in self.core.capabilities) or (request.get("validator") and "input_validator" not in self.core.capabilities):

@@ -97,7 +97,7 @@ You can also install requirements.txt and run: python run.py
             if (Test-Path -LiteralPath 'target/debug/magide-core.exe') { Write-Host '[OK] Debug core found' }
             else { Write-Host '[INFO] Core not built. Run dev.cmd build when Rust is ready.' }
         }
-        'run' { Invoke-Checked $python @('run.py') }
+        'run' { Invoke-Checked $python @('-X', 'faulthandler', 'run.py') }
         'ui-test' { Test-UI '--ui-smoke' }
         'editor-test' { Invoke-Checked $python @('scripts/test_editor.py') }
         'update-test' { Invoke-Checked $python @('scripts/test_updates.py') }

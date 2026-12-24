@@ -8,6 +8,8 @@ from .ui_config import ui_config, ui_value
 
 
 PATHS = {
+    "undo": '<path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3"/>',
+    "redo": '<path d="m15 4 6 6-6 6m6-6H10a6 6 0 0 0-6 6v3"/>',
     'more': '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     'wrap': '<path d="M4 6h16M4 11h12a4 4 0 0 1 0 8h-4m3-3-3 3 3 3M4 16h3"/>',
 

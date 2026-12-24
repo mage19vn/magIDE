@@ -1,4 +1,5 @@
 //! Composable input blocks: dependent bounds, repetitions, records and simple graph families.
+mod rules;
 use crate::{
     decimal::Integer,
     digest::sha256,
@@ -86,6 +87,8 @@ impl Bound {
 }
 #[derive(Clone)]
 struct Node {
+    rules: Vec<rules::Rule>,
+    slot: usize,
     spec: Value,
     children: Vec<Node>,
     variants: Vec<Vec<Node>>,
@@ -148,7 +151,7 @@ fn compile(
         .filter(|a| !a.is_empty() && a.len() <= 64)
         .ok_or_else(|| bad("Mỗi khối cần 1..64 trường."))?;
     let mut local = HashSet::new();
-    let mut output = Vec::new();
+    let mut output: Vec<Node> = Vec::new();
     for spec in raw {
         *nodes += 1;
         if *nodes > 256 {
@@ -161,6 +164,8 @@ fn compile(
         all_names.insert(name.clone());
         let kind = spec["type"].as_str().unwrap_or("");
         let mut node = Node {
+            rules: rules::compile(spec, scope).map_err(|e| bad(format!("Trường {name}: {e}")))?,
+            slot: *nodes - 1,
             spec: spec.clone(),
             children: vec![],
             variants: vec![],
@@ -212,7 +217,13 @@ fn compile(
             "matrix" => {
                 let r = dimension(&spec["rows"], scope, sizes)?.1;
                 let c = dimension(&spec["cols"], scope, sizes)?.1;
-                if r.saturating_mul(c) > MAX_SIZE {
+                // Independent maxima overestimate a constrained product.
+                // The runtime allocation check below always enforces MAX_SIZE.
+                let linked = output.iter().any(|n| {
+                    !n.rules.is_empty()
+                        && (n.spec["name"] == spec["rows"] || n.spec["name"] == spec["cols"])
+                });
+                if !linked && r.saturating_mul(c) > MAX_SIZE {
                     return Err(bad("Ma trận vượt 100000 ô."));
                 }
                 limits(spec, scope)?;
@@ -295,6 +306,8 @@ pub struct Config {
     sizes: HashSet<String>,
     budgets: HashMap<String, u64>,
     distribution: String,
+    constrained: bool,
+    edge_patterns: Vec<&'static str>,
     pub total: usize,
 }
 impl Config {
@@ -367,7 +380,7 @@ impl Config {
                 return Err(bad("ID nhóm bị trùng."));
             }
             let p = g["pattern"].as_str().unwrap_or("");
-            if !generator::PATTERNS.contains(&p) && !STRUCTURES.contains(&p) {
+            if p != "edge" && !generator::PATTERNS.contains(&p) && !STRUCTURES.contains(&p) {
                 return Err(bad("Tình huống không hỗ trợ."));
             }
             total += g["count"]
@@ -387,7 +400,48 @@ impl Config {
         {
             return Err(bad("Tổng test không khớp hoặc vượt 500."));
         }
+        fn constrained(nodes: &[Node]) -> bool {
+            nodes.iter().any(|n| {
+                !n.rules.is_empty()
+                    || constrained(&n.children)
+                    || n.variants.iter().any(|v| constrained(v))
+            })
+        }
+        fn has(nodes: &[Node], kind: &str) -> bool {
+            nodes
+                .iter()
+                .any(|n| n.spec["type"] == kind || has(&n.children, kind))
+        }
+        let mut edge_patterns = vec!["min", "max", "near_min", "near_max"];
+        let sequence = has(&nodes, "array") || has(&nodes, "matrix") || has(&nodes, "string");
+        if sequence || has(&nodes, "permutation") {
+            edge_patterns.extend(["alternating", "ascending", "descending"]);
+        }
+        if has(&nodes, "tree") || has(&nodes, "graph") {
+            edge_patterns.extend(["tree_path", "tree_star", "tree_balanced"]);
+        }
+        if has(&nodes, "graph") {
+            edge_patterns.extend(["graph_sparse", "graph_dense"]);
+        }
+        if has(&nodes, "records") {
+            edge_patterns.extend(["queries_single", "queries_full"]);
+        }
+        if sequence {
+            edge_patterns.extend([
+                "equal",
+                "palindrome",
+                "few_distinct",
+                "runs",
+                "mountain",
+                "valley",
+                "almost_ascending",
+                "almost_descending",
+            ]);
+        }
+        edge_patterns.push("random");
         Ok(Self {
+            edge_patterns,
+            constrained: constrained(&nodes),
             nodes,
             groups,
             seed,
@@ -401,12 +455,36 @@ impl Config {
     pub fn generate(
         &self,
         limit: usize,
+        cancelled: impl FnMut() -> bool,
+    ) -> io::Result<Vec<Value>> {
+        self.generate_inner(limit, cancelled, None)
+    }
+    pub(crate) fn generate_inner(
+        &self,
+        limit: usize,
         mut cancelled: impl FnMut() -> bool,
+        mut sample: Option<&mut crate::sample::Sample>,
     ) -> io::Result<Vec<Value>> {
         let mut tests = Vec::new();
         let mut bytes = 0;
         for group in &self.groups {
-            for i in 0..group["count"].as_u64().unwrap() {
+            let count = group["count"].as_u64().unwrap();
+            // Only enumerate complete small, independent products. Otherwise start at extremes.
+            let exhaustive = if group["pattern"] == "edge" && self.budgets.is_empty() {
+                self.nodes.iter().try_fold(1u64, |product, n| {
+                    if n.spec["type"] != "int" || !n.rules.is_empty() {
+                        return None;
+                    }
+                    let lo = generator::integer(&n.spec["min"]).ok()?;
+                    let hi = generator::integer(&n.spec["max"]).ok()?;
+                    product
+                        .checked_mul(hi.sub(&lo).add_small(1).to_u64()?)
+                        .filter(|&v| v <= count)
+                })
+            } else {
+                None
+            };
+            for i in 0..count {
                 if tests.len() >= limit {
                     return Ok(tests);
                 }
@@ -416,39 +494,103 @@ impl Config {
                     16,
                 )
                 .unwrap();
-                let mut state = State {
-                    config: self,
-                    group,
-                    rng: Random(seed),
-                    used: HashMap::new(),
-                    reserved: HashMap::new(),
-                    work: 0,
-                    output: Output {
-                        lines: vec![],
-                        bytes: 0,
-                    },
-                    cancelled: &mut cancelled,
+                let edge = group["pattern"] == "edge";
+                let mut attempt = 0u64;
+                let mut spent = 0;
+                let (input, scenario) = loop {
+                    let draw_seed = seed.wrapping_add(attempt.wrapping_mul(0x9e3779b97f4a7c15));
+                    if attempt > 0 {
+                        if let Some(v) = sample.as_deref_mut() {
+                            *v = crate::sample::Sample::default();
+                        }
+                    }
+                    let mut state = State {
+                        config: self,
+                        group,
+                        rng: Random(draw_seed),
+                        edge: if edge && attempt == 0 { Some(i) } else { None },
+                        enumeration: if attempt == 0 && exhaustive.is_some_and(|width| i < width) {
+                            Some(i)
+                        } else {
+                            None
+                        },
+                        used: HashMap::new(),
+                        reserved: HashMap::new(),
+                        work: 0,
+                        output: Output {
+                            sample: sample.as_deref_mut(),
+                            lines: vec![],
+                            bytes: 0,
+                        },
+                        cancelled: &mut cancelled,
+                    };
+                    let result = state.emit(&self.nodes, &mut HashMap::new());
+                    spent += state.work;
+                    let retry = (self.constrained || edge)
+                        && attempt < 63
+                        && spent
+                            < if state.output.sample.is_some() {
+                                8192
+                            } else {
+                                MAX_WORK
+                            };
+                    if let Err(e) = result {
+                        if retry && e.kind() == io::ErrorKind::InvalidData {
+                            attempt += 1;
+                            continue;
+                        }
+                        let note = if attempt > 0 {
+                            format!(" sau {} lần thử", attempt + 1)
+                        } else {
+                            String::new()
+                        };
+                        return Err(io::Error::new(e.kind(), format!("Test {id}{note}: {e}")));
+                    }
+                    let input = state.output.lines.join("\n") + "\n";
+                    if edge
+                        && retry
+                        && attempt < 8
+                        && tests.iter().any(|t: &Value| t["input"] == input)
+                    {
+                        attempt += 1;
+                        continue;
+                    }
+                    let scenario = if state.enumeration.is_some() {
+                        "exhaustive"
+                    } else {
+                        state.pattern()
+                    }
+                    .to_string();
+                    break (input, scenario);
                 };
-                state
-                    .emit(&self.nodes, &mut HashMap::new())
-                    .map_err(|e| io::Error::new(e.kind(), format!("Test {id}: {e}")))?;
-                let input = state.output.lines.join("\n") + "\n";
                 bytes += input.len();
                 if bytes > 12 * MAX_INPUT {
                     return Err(bad("Lô Input vượt 12 MiB; giảm số test/kích thước."));
                 }
-                tests.push(json!({"id":id,"input":input,"visibility":"private","provenance":{"engine":"structured-v1","config_hash":self.hash,"seed":seed,"group":group["id"],"pattern":group["pattern"],"index":i}}));
+                let mut trace = json!({"engine":"structured-v1","config_hash":self.hash,"seed":seed,"group":group["id"],"pattern":group["pattern"],"index":i});
+                if edge {
+                    trace["scenario"] = json!(scenario);
+                }
+                if attempt > 0 {
+                    trace["attempts"] = json!(attempt + 1);
+                }
+                tests
+                    .push(json!({"id":id,"input":input,"visibility":"private","provenance":trace}));
             }
         }
         Ok(tests)
     }
 }
-struct Output {
+struct Output<'a> {
+    sample: Option<&'a mut crate::sample::Sample>,
     lines: Vec<String>,
     bytes: usize,
 }
-impl Output {
+impl Output<'_> {
     fn push(&mut self, s: String, join: bool) -> io::Result<()> {
+        if let Some(sample) = self.sample.as_deref_mut() {
+            return sample.push(&s, join);
+        }
         self.bytes = self.bytes.saturating_add(s.len() + 1);
         if self.bytes > MAX_INPUT {
             return Err(bad("Input vượt 1 MiB."));
@@ -467,10 +609,12 @@ struct State<'a, F: FnMut() -> bool> {
     config: &'a Config,
     group: &'a Value,
     rng: Random,
+    edge: Option<u64>,
+    enumeration: Option<u64>,
     used: HashMap<String, u64>,
     reserved: HashMap<String, u64>,
     work: usize,
-    output: Output,
+    output: Output<'a>,
     cancelled: &'a mut F,
 }
 impl<F: FnMut() -> bool> State<'_, F> {
@@ -482,12 +626,21 @@ impl<F: FnMut() -> bool> State<'_, F> {
             ));
         }
         self.work = self.work.saturating_add(work);
+        if self.output.sample.is_some() && self.work > 8192 {
+            return Err(crate::sample::stop());
+        }
         if self.work > MAX_WORK {
             return Err(bad("Input vượt ngân sách 1000000 thao tác/phần tử."));
         }
         Ok(())
     }
     fn pattern(&self) -> &str {
+        if self.group["pattern"] == "edge" {
+            let cases = &self.config.edge_patterns;
+            return self
+                .edge
+                .map_or("random", |i| cases[i as usize % cases.len()]);
+        }
         self.group["pattern"].as_str().unwrap()
     }
     fn numeric_pattern(&self) -> &str {
@@ -563,9 +716,54 @@ impl<F: FnMut() -> bool> State<'_, F> {
         if name == "m" && self.pattern() == "graph_sparse" {
             pattern = "min".into();
         }
-        generator::validate_values(&min, &max, &pattern, 1, false)?;
-        let value = if name == "r" && self.pattern() == "queries_single" && scope.contains_key("l")
-        {
+        if let Some(i) = self.edge {
+            // Opposite binary cuts cover the two mixed extremes of each slot pair.
+            if (4..20).contains(&i)
+                && !(name == "m" && matches!(self.pattern(), "graph_sparse" | "graph_dense"))
+            {
+                pattern = if ((node.slot >> ((i - 4) / 2)) & 1) as u64 == i % 2 {
+                    "min"
+                } else {
+                    "max"
+                }
+                .into();
+            }
+        }
+        let domain = if !node.rules.is_empty() {
+            Some(rules::Domain::build(
+                &node.rules,
+                scope,
+                &min,
+                &max,
+                &pattern,
+            )?)
+        } else {
+            None
+        };
+        let mut fixed = None;
+        if let Some(idx) = self.enumeration {
+            let width = max
+                .sub(&min)
+                .add_small(1)
+                .to_u64()
+                .ok_or_else(|| bad("Miền quá rộng."))?;
+            fixed = Some(min.add_small(idx % width));
+            self.enumeration = Some(idx / width);
+        } else if let Some(i @ 4..=6) = self.edge {
+            let candidate = i as i128 - 5;
+            let v = rules::integer(candidate);
+            if v >= min && v <= max && domain.as_ref().is_none_or(|d| d.contains(candidate)) {
+                fixed = Some(v);
+            }
+        }
+        if domain.is_none() {
+            generator::validate_values(&min, &max, &pattern, 1, false)?;
+        }
+        let mut value = if let Some(v) = fixed {
+            v
+        } else if let Some(d) = &domain {
+            d.at(rules::pick(&mut self.rng, 0, d.len() - 1, &pattern))
+        } else if name == "r" && self.pattern() == "queries_single" && scope.contains_key("l") {
             Integer::parse(&scope["l"].to_string()).unwrap()
         } else if name == "l" && self.pattern() == "queries_full" {
             min.clone()
@@ -582,6 +780,27 @@ impl<F: FnMut() -> bool> State<'_, F> {
         };
         if value < min || value > max {
             return Err(bad("Tình huống truy vấn ngoài cận đã khai báo."));
+        }
+        if let Some(d) = &domain {
+            if node.rules.iter().any(|r| r.lhs.is_some()) {
+                // Retry a row locally before resampling earlier variables.
+                for trial in 0..32 {
+                    scope.insert(name.into(), value.to_string().parse().unwrap());
+                    match rules::verify(&node.rules, scope) {
+                        Ok(()) => break,
+                        Err(e) if trial == 31 || d.len() == 1 => return Err(e),
+                        Err(_) => {
+                            self.check(1)?;
+                            let mode = match trial {
+                                0 => "min",
+                                1 => "max",
+                                _ => "random",
+                            };
+                            value = d.at(rules::pick(&mut self.rng, 0, d.len() - 1, mode));
+                        }
+                    }
+                }
+            }
         }
         if self.config.budgets.contains_key(name) {
             let used = value
@@ -603,12 +822,19 @@ impl<F: FnMut() -> bool> State<'_, F> {
                 *tail.get_mut(k).unwrap() -= v;
             }
             self.reserve(&tail, 1)?;
+            if let Some(view) = self.output.sample.as_deref_mut() {
+                view.next_field()?;
+                view.path.push(crate::sample::field_id(&node.spec));
+            }
             self.node(node, scope).map_err(|e| {
                 io::Error::new(
                     e.kind(),
                     format!("Trường {}: {e}", node.spec["name"].as_str().unwrap()),
                 )
             })?;
+            if let Some(view) = self.output.sample.as_deref_mut() {
+                view.path.pop();
+            }
             self.release(&tail, 1);
         }
         Ok(())
@@ -635,9 +861,11 @@ impl<F: FnMut() -> bool> State<'_, F> {
             }
             "records" => {
                 let count = self.size(&s["count"], scope)?;
-                for _ in 0..count {
+                for row_index in 0..count {
                     self.check(1)?;
-                    let variant = if self.pattern() == "min" {
+                    let variant = if let Some(i) = self.edge {
+                        (row_index + i as usize) % node.variants.len()
+                    } else if self.pattern() == "min" {
                         0
                     } else if self.pattern() == "max" {
                         node.variants.len() - 1
@@ -654,14 +882,27 @@ impl<F: FnMut() -> bool> State<'_, F> {
                     for col in &node.variants[variant] {
                         row.push(self.scalar(col, &mut row_scope)?.to_string());
                     }
+                    let fields = &node.variants[variant];
+                    if let Some(view) = self.output.sample.as_deref_mut() {
+                        view.path
+                            .extend(fields.iter().map(|f| crate::sample::field_id(&f.spec)));
+                    }
                     self.output.push(row.join(" "), false)?;
+                    if let Some(view) = self.output.sample.as_deref_mut() {
+                        view.path.truncate(view.path.len() - fields.len());
+                    }
                 }
             }
             "tree" | "graph" => {
-                self.graph(s, scope)?;
+                self.graph(node, scope)?;
             }
             "permutation" => {
                 let n = self.size(&s["length"], scope)?;
+                let n = self
+                    .output
+                    .sample
+                    .as_deref_mut()
+                    .map_or(n, |view| view.dimensions(n, 1).0);
                 self.check(n)?;
                 let start = generator::integer(s.get("start").unwrap_or(&json!(1)))?;
                 self.ensure_room(
@@ -697,13 +938,39 @@ impl<F: FnMut() -> bool> State<'_, F> {
                     .checked_mul(cols)
                     .filter(|n| *n <= MAX_SIZE)
                     .ok_or_else(|| bad("Số phần tử vượt 100000."))?;
-                self.check(count)?;
+
                 let (min, max) = self.range(s, scope)?;
                 self.ensure_room(count, min.decimal_len().max(max.decimal_len()))?;
-                let pattern = self.numeric_pattern().to_string();
                 let unique = s["unique"].as_bool().unwrap_or(false);
+                let mut pattern = self.numeric_pattern().to_string();
+                if self.edge.is_some()
+                    && (unique || s["order"] == "ascending" || s["order"] == "descending")
+                    && !matches!(pattern.as_str(), "min" | "max" | "near_min" | "near_max")
+                {
+                    pattern = "random".into();
+                }
                 generator::validate_values(&min, &max, &pattern, count, unique)?;
-                let mut a = if unique {
+                let original_count = count;
+                let (rows, cols) = self
+                    .output
+                    .sample
+                    .as_deref_mut()
+                    .map_or((rows, cols), |view| view.dimensions(rows, cols));
+                let count = rows * cols;
+                self.check(count)?;
+                let mut a = if !node.rules.is_empty() {
+                    let d = rules::Domain::build(&node.rules, scope, &min, &max, &pattern)?;
+                    if d.has_sum() && count < original_count {
+                        return Err(crate::sample::stop());
+                    }
+                    d.draw(
+                        &mut self.rng,
+                        count,
+                        unique,
+                        &pattern,
+                        &self.config.distribution,
+                    )?
+                } else if unique {
                     generator::unique_values(
                         &mut self.rng,
                         &min,
@@ -722,6 +989,17 @@ impl<F: FnMut() -> bool> State<'_, F> {
                         &self.config.distribution,
                     )
                 };
+                if let Some(i @ 4..=6) = self.edge {
+                    let pivot = rules::integer(i as i128 - 5);
+                    if !unique
+                        && node.rules.is_empty()
+                        && pivot >= min
+                        && pivot <= max
+                        && !a.is_empty()
+                    {
+                        a[0] = pivot;
+                    }
+                }
                 let order = s["order"].as_str().unwrap_or("any");
                 if !["any", "ascending", "descending"].contains(&order) {
                     return Err(bad("Thứ tự không hợp lệ."));
@@ -781,6 +1059,11 @@ impl<F: FnMut() -> bool> State<'_, F> {
             }
             "string" => {
                 let n = self.size(&s["length"], scope)?;
+                let n = self
+                    .output
+                    .sample
+                    .as_deref_mut()
+                    .map_or(n, |view| view.dimensions(n, 1).0);
                 self.check(n)?;
                 let alphabet = s["alphabet"].as_str().unwrap();
                 self.ensure_room(n, alphabet.chars().map(char::len_utf8).max().unwrap())?;
@@ -802,7 +1085,8 @@ impl<F: FnMut() -> bool> State<'_, F> {
         }
         Ok(())
     }
-    fn graph(&mut self, s: &Value, scope: &Values) -> io::Result<()> {
+    fn graph(&mut self, node: &Node, scope: &Values) -> io::Result<()> {
+        let s = &node.spec;
         let n = self.size(&s["vertices"], scope)?;
         if n == 0 {
             return Err(bad("Đồ thị cần n>=1."));
@@ -816,13 +1100,9 @@ impl<F: FnMut() -> bool> State<'_, F> {
         } else {
             self.size(&s["edges"], scope)?
         };
-        self.check(n + count)?;
-        let capacity = if directed && !dag {
-            n as u64 * (n - 1) as u64
-        } else {
-            n as u64 * (n - 1) as u64 / 2
-        };
-        if count as u64 > capacity || connected && count < n - 1 {
+
+        let capacity = |n: usize| n as u64 * (n - 1) as u64 / if directed && !dag { 1 } else { 2 };
+        if count as u64 > capacity(n) || connected && count < n - 1 {
             return Err(bad("Số cạnh không hợp lệ với đồ thị đơn/liên thông. Dùng m>=n-1 và m<=n*(n-1)/2 (vô hướng/DAG)."));
         }
         let weight = s.get("weight").map(|w| self.range(w, scope)).transpose()?;
@@ -835,6 +1115,14 @@ impl<F: FnMut() -> bool> State<'_, F> {
                 .map_or(0, |(a, b)| a.decimal_len().max(b.decimal_len()) + 1)
             + 1;
         self.ensure_room(count, width)?;
+        let (n, count) = self
+            .output
+            .sample
+            .as_deref_mut()
+            .map_or((n, count), |view| view.graph(n, count));
+        let count = if tree { n - 1 } else { count };
+        let capacity = capacity(n);
+        self.check(n + count)?;
         let mut labels: Vec<_> = (1..=n).collect();
         shuffle(&mut labels, &mut self.rng);
         let mut edges = Vec::with_capacity(count);
@@ -884,12 +1172,26 @@ impl<F: FnMut() -> bool> State<'_, F> {
             edges.push(edge_pair(lo, n, directed && !dag));
         }
         shuffle(&mut edges, &mut self.rng);
+        let domain = match &weight {
+            Some((a, b)) if !node.rules.is_empty() => Some(rules::Domain::build(
+                &node.rules,
+                scope,
+                a,
+                b,
+                self.numeric_pattern(),
+            )?),
+            _ => None,
+        };
         for (a, b) in edges {
             self.check(1)?;
             let mut row = format!("{} {}", labels[a], labels[b]);
             if let Some((min, max)) = &weight {
                 let p = self.numeric_pattern().to_string();
-                let w = generator::numeric(&mut self.rng, min, max, &p, &self.config.distribution);
+                let w = if let Some(d) = &domain {
+                    d.at(rules::pick(&mut self.rng, 0, d.len() - 1, &p))
+                } else {
+                    generator::numeric(&mut self.rng, min, max, &p, &self.config.distribution)
+                };
                 row.push(' ');
                 row.push_str(&w.to_string());
             }
@@ -954,6 +1256,135 @@ mod tests {
             .unwrap()
             .to_string()
     }
+    #[test]
+    fn edge_product_and_intersections() {
+        let mut c = config(
+            json!([
+                {"name":"x","type":"int","min":-2,"max":2},
+                {"name":"y","type":"int","min":1,"max":3}
+            ]),
+            "edge",
+        );
+        c["groups"][0]["count"] = json!(15);
+        let cfg = Config::parse(&c).unwrap();
+        let batch = cfg.generate(15, || false).unwrap();
+        assert_eq!(
+            batch
+                .iter()
+                .map(|t| t["input"].as_str().unwrap())
+                .collect::<HashSet<_>>()
+                .len(),
+            15
+        );
+        assert_eq!(batch[..3], cfg.generate(3, || false).unwrap());
+        c["fields"] = json!([
+            {"name":"n","type":"int","min":2,"max":20,"rules":[{"op":"even","rhs":"2"}]},
+            {"name":"m","type":"int","min":1,"max":40,"rules":[{"op":"<=","rhs":"n"},{"lhs":"m*n","op":"<=","rhs":"100"}]},
+            {"name":"a","type":"array","min":-50,"max":50,"length":5,"unique":true,"order":"ascending",
+            "rules":[{"op":"multiple","rhs":"2"},{"op":"sum=","rhs":"n"}]},
+            {"name":"b","type":"matrix","min":-20,"max":20,"rows":2,"cols":3,
+            "rules":[{"op":"odd","rhs":"2"},{"op":"!=","rhs":"3"},{"op":"multiple","rhs":"3"}]}
+        ]);
+        c["groups"][0]["count"] = json!(60);
+        let cfg = Config::parse(&c).unwrap();
+        let batch = cfg.generate(60, || false).unwrap();
+        assert_eq!(batch, cfg.generate(60, || false).unwrap());
+        for t in batch {
+            let v: Vec<i64> = t["input"]
+                .as_str()
+                .unwrap()
+                .split_whitespace()
+                .map(|s| s.parse().unwrap())
+                .collect();
+            assert_eq!(v.len(), 13);
+            assert!(v[0] % 2 == 0 && v[1] <= v[0] && v[0] * v[1] <= 100);
+            assert_eq!(v[2..7].iter().sum::<i64>(), v[0]);
+            assert!(v[2..7].windows(2).all(|p| p[0] < p[1]));
+            assert!(v[2..7].iter().all(|x| x % 2 == 0));
+            assert!(v[7..]
+                .iter()
+                .all(|&x| x % 2 != 0 && x % 3 == 0 && x != 3 && x.abs() <= 20));
+        }
+    }
+
+    #[test]
+    fn product_constraint_limits_matrix_before_allocation() {
+        let c = config(
+            json!([
+                {"type":"int","name":"n","min":500,"max":1000},
+                {"type":"int","name":"m","min":1,"max":100000,"rules":[{"lhs":"n*m","op":"<=","rhs":"2000"}]},
+                {"type":"matrix","name":"a","rows":"n","cols":"m","min":1,"max":1}
+            ]),
+            "max",
+        );
+        let data = input(&c);
+        assert_eq!(data.lines().take(2).collect::<Vec<_>>(), ["1000", "2"]);
+        assert_eq!(data.split_whitespace().count(), 2002);
+    }
+
+    #[test]
+    fn scoped_rules_and_weights() {
+        let c = config(
+            json!([
+                {"type":"int","name":"n","min":10,"max":10},
+                {"type":"tree","name":"t","vertices":"n","weight":{"min":-9,"max":9},"rules":[{"op":"multiple","rhs":4}]},
+                {"type":"records","name":"q","count":200,"variants":[{"fields":[
+                    {"type":"int","name":"l","min":1,"max":9},
+                    {"type":"int","name":"r","min":1,"max":100,"rules":[{"op":">","rhs":"l"},{"op":"<=","rhs":"n"}]}
+                ]}]}
+            ]),
+            "random",
+        );
+        let data = input(&c);
+        for (i, line) in data.lines().skip(1).enumerate() {
+            let v: Vec<i32> = line
+                .split_whitespace()
+                .map(|s| s.parse().unwrap())
+                .collect();
+            if i < 9 {
+                assert_eq!(v[2] % 4, 0);
+            } else {
+                assert!(v[0] < v[1] && v[1] <= 10);
+            }
+        }
+    }
+
+    #[test]
+    fn group_filters_apply_to_values_not_indices() {
+        let c = config(
+            json!([{"type":"array","name":"a","length":5,"min":-50,"max":60,"unique":true,"rules":[{"op":"multiple","rhs":3}]}]),
+            "negative",
+        );
+        assert!(input(&c)
+            .split_whitespace()
+            .map(|s| s.parse::<i32>().unwrap())
+            .all(|x| x < 0 && x % 3 == 0));
+    }
+
+    #[test]
+    fn contradictions_fail_closed() {
+        let mut c = config(
+            json!([{"type":"array","name":"a","length":4,"min":1,"max":9,"unique":true}]),
+            "edge",
+        );
+        for r in [
+            json!([{"op":"sum=","rhs":9}]),
+            json!([{"op":"odd","rhs":2},{"op":"even","rhs":2}]),
+            json!([{"op":"multiple","rhs":0}]),
+            json!([{"op":"multiple","rhs":5}]),
+        ] {
+            c["fields"][0]["rules"] = r;
+            let cfg = Config::parse(&c).unwrap();
+            assert!(cfg.generate(1, || false).is_err());
+            assert_eq!(
+                cfg.generate(1, || true).unwrap_err().kind(),
+                io::ErrorKind::Interrupted
+            );
+        }
+        c["fields"][0]["rules"] = json!([{"op":">","rhs":"missing"}]);
+        assert!(Config::parse(&c).is_err());
+    }
+
     #[test]
     fn dense_graph_indices_connected_trees_and_dag() {
         for directed in [false, true] {

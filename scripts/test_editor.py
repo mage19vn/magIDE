@@ -279,6 +279,45 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(dialog.values()["font_size"], 17)
         dialog.deleteLater()
 
+    def test_recovery_preserves_solve_layout_until_user_switches_tabs(self):
+        from apps.desktop.author_model import ProblemDraft
+        from apps.desktop.problem_editor import ProblemEditor
+
+        restore = MainWindow.restore_drafts
+        def restore_in_solve(window):
+            window.workspace.set_preset("solve")
+            restore(window)
+
+        record = dict(path="", disk_hash="", language="python", line_ending="LF")
+        drafts = [dict(record, source="a"), dict(record, source="b"),
+                  dict(record, kind="problem", source=json.dumps(ProblemDraft().payload))]
+        with patch.object(RecoveryStore, "recover", return_value=drafts), \
+                patch.object(MainWindow, "restore_drafts", restore_in_solve):
+            window = MainWindow(Path("missing-test-core"), test_mode=True)
+        self.addCleanup(window.deleteLater)
+        self.addCleanup(window.close)
+        self.assertEqual(window.tabs.count(), 3)
+        self.assertIsInstance(window.editor, ProblemEditor)
+        self.assertEqual(window.workspace.preset, "solve")
+        window.showMaximized()
+        APP.processEvents()
+        self.assertTrue(window.isVisible())
+        window.tabs.setCurrentIndex(0)
+        window.tabs.setCurrentIndex(2)
+        self.assertEqual(window.workspace.preset, "author")
+
+    def test_switching_to_author_defers_hidden_dock_layout(self):
+        self.window.hide()
+        self.window.workspace.set_preset("code")
+        self.assertTrue(self.window.workspace._pending_tabify)
+        editor = self.window.new_problem_editor()
+        self.assertIs(self.window.editor, editor)
+        self.assertEqual(self.window.workspace.preset, "author")
+        self.assertTrue(self.window.workspace._pending_tabify)
+        self.window.show()
+        APP.processEvents()
+        self.assertFalse(self.window.workspace._pending_tabify)
+
     def test_crlf_save_open_and_conversion(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "windows.py"

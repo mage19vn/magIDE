@@ -101,6 +101,7 @@ impl Size {
 }
 #[derive(Clone)]
 struct Field {
+    sample_id: String,
     name: String,
     kind: String,
     min: Integer,
@@ -141,6 +142,7 @@ impl Config {
         let mut sizes = HashSet::new();
         let mut estimate = 0usize;
         for raw in raw {
+            if raw.get("rules").is_some(){return Err(invalid("Ràng buộc cần engine structured-v1."));}
             let field_name = name(&raw["name"])?;
             if !seen.insert(field_name.clone()) {
                 return Err(invalid("Tên trường bị trùng."));
@@ -239,6 +241,7 @@ impl Config {
                 }
             }
             fields.push(Field {
+                sample_id: crate::sample::field_id(raw),
                 name: field_name,
                 kind,
                 min,
@@ -390,7 +393,15 @@ impl Config {
     pub fn generate_cancellable(
         &self,
         limit: usize,
+        is_cancelled: impl FnMut() -> bool,
+    ) -> io::Result<Vec<Value>> {
+        self.generate_inner(limit, is_cancelled, None)
+    }
+    pub(crate) fn generate_inner(
+        &self,
+        limit: usize,
         mut is_cancelled: impl FnMut() -> bool,
+        mut sample: Option<&mut crate::sample::Sample>,
     ) -> io::Result<Vec<Value>> {
         let mut tests = Vec::new();
         let mut bytes = 0;
@@ -419,6 +430,11 @@ impl Config {
                             "Đã hủy sinh Input; bộ test cũ được giữ nguyên.",
                         ));
                     }
+                    if let Some(view) = sample.as_deref_mut() {
+                        view.next_field()?;
+                        view.path.clear();
+                        view.path.push(field.sample_id.clone());
+                    }
                     let mut generated = Vec::new();
                     if field.kind == "int" {
                         let size_mode = group["size_mode"].as_str().unwrap_or("auto");
@@ -439,6 +455,9 @@ impl Config {
                         generated.push(value.to_string());
                     } else if field.kind == "string" {
                         let length = field.length.value(&values);
+                        let length = sample
+                            .as_deref_mut()
+                            .map_or(length, |v| v.dimensions(length, 1).0);
                         let last = field.alphabet.len() - 1;
                         let constant = rng.below(field.alphabet.len() as u64) as usize;
                         let nonzero: Vec<_> = field
@@ -517,6 +536,9 @@ impl Config {
                     } else {
                         let rows = field.length.value(&values);
                         let cols = field.cols.value(&values);
+                        let (rows, cols) = sample
+                            .as_deref_mut()
+                            .map_or((rows, cols), |v| v.dimensions(rows, cols));
                         let count = rows * cols;
                         let mut array = if field.unique {
                             unique_values(
@@ -569,7 +591,11 @@ impl Config {
                             );
                         }
                     }
-                    if field.join {
+                    if let Some(view) = sample.as_deref_mut() {
+                        for line in &generated {
+                            view.push(line, field.join)?;
+                        }
+                    } else if field.join {
                         if let Some(last) = lines.last_mut() {
                             last.push(' ');
                             last.push_str(&generated[0]);

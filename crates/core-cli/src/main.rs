@@ -9,6 +9,7 @@ mod problem;
 mod process_tree;
 mod runner;
 mod structured;
+mod sample;
 use serde_json::{json, Value};
 use std::{
     io::{self, BufRead, Read, Write},
@@ -71,7 +72,11 @@ fn serve(mut input: impl BufRead) -> io::Result<()> {
             }
         }
         match request["method"].as_str().unwrap_or("") {
-            "hello" => sink.emit("hello", json!({"name":"magide-core","version":env!("CARGO_PKG_VERSION"),"capabilities":["ping","run","cancel","debug","problem_load","problem_inspect","mgj_v1","mgj_v2","judge","author","author_structured","author_blockly","input_validator","shutdown"]})),
+            "hello" => sink.emit("hello", json!({"name":"magide-core","version":env!("CARGO_PKG_VERSION"),"capabilities":["ping","run","cancel","debug","problem_load","problem_inspect","mgj_v1","mgj_v2","judge","author","author_structured","input_rules","input_sample","author_blockly","input_validator","shutdown"]})),
+            "input_sample" => match sample::generate(&request["params"]) {
+                Ok(result) => sink.emit("finished", result),
+                Err(error) => sink.fail(&error.to_string()),
+            },
             "ping" => sink.emit("finished", json!({"pong":true})),
             "run" => {
                 if job.is_some() { sink.fail("A job is already running"); continue; }

@@ -1,7 +1,7 @@
 """Docked workbench and reversible legacy layout, sharing the same live widgets."""
 from .ui_config import ui_value, ui_text
 import json
-from PySide6.QtCore import QByteArray, QEvent, QObject, Qt
+from PySide6.QtCore import QByteArray, QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QDockWidget, QHBoxLayout, QLabel, QPlainTextEdit, QSplitter, QTabWidget, QToolButton, QVBoxLayout, QWidget
 
@@ -23,6 +23,7 @@ class WorkspaceLayout(QObject):
         self.docked_preset = "code"
         self._changing = False
         self.page_visibility = {}
+        self._pending_tabify = False
         self.pages = QTabWidget()
         self.pages.setObjectName('workspacePages')
         self.code_page = window.takeCentralWidget()
@@ -113,6 +114,7 @@ class WorkspaceLayout(QObject):
         view_menu.addAction(ui_text(self.focus_action))
         window.tabs.panelChanged.connect(self.sync_actions)
         self.set_preset("legacy")
+        window.installEventFilter(self)
 
     @property
     def legacy(self):
@@ -135,11 +137,23 @@ class WorkspaceLayout(QObject):
         self.sync_actions()
 
     def eventFilter(self, watched, event):
+        if watched is self.window and event.type() == QEvent.Type.Show and self._pending_tabify:
+            QTimer.singleShot(0, self.apply_pending_tabify)
         if watched is self.io and event.type() == QEvent.Type.Resize:
             orientation = Qt.Orientation.Vertical if self.io.width() < 440 else Qt.Orientation.Horizontal
             if self.io.orientation() != orientation:
                 self.io.setOrientation(orientation)
         return super().eventFilter(watched, event)
+
+    def apply_pending_tabify(self):
+        if not self._pending_tabify or not self.window.isVisible():
+            return
+        self._pending_tabify = False
+        files = self.window.files_dock
+        debug = self.window.panels["debug"]
+        if debug not in self.window.tabifiedDockWidgets(files):
+            self.window.tabifyDockWidget(files, debug)
+        files.raise_()
 
     def remember(self):
         if self.preset:
@@ -191,9 +205,14 @@ class WorkspaceLayout(QObject):
                 for key, area in [("statement", Qt.DockWidgetArea.RightDockWidgetArea), ("debug", Qt.DockWidgetArea.LeftDockWidgetArea)]:
                     dock = w.panels[key]
                     dock.setAllowedAreas(Qt.DockWidgetArea.LeftDockWidgetArea | Qt.DockWidgetArea.RightDockWidgetArea)
-                    dock.setFloating(False)
-                    w.addDockWidget(area, dock)
-                w.tabifyDockWidget(w.files_dock, w.panels["debug"])
+                    if dock.isFloating() or w.dockWidgetArea(dock) != area:
+                        dock.setFloating(False)
+                        w.addDockWidget(area, dock)
+                debug_dock = w.panels["debug"]
+                if not w.isVisible():
+                    self._pending_tabify = True
+                elif debug_dock not in w.tabifiedDockWidgets(w.files_dock):
+                    w.tabifyDockWidget(w.files_dock, debug_dock)
                 w.files_dock.raise_()
                 self.run_dock.setFloating(False)
                 w.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.run_dock)

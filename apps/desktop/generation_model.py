@@ -31,6 +31,7 @@ RECIPES = [
     ("custom", "Cấu trúc đã chỉnh", "Ghép trường, bảng dòng và khối lặp"),
 ]
 STRUCTURE_PATTERNS = [
+    ("edge","Phủ biên mở rộng","Cực trị, sát biên, tổ hợp min/max, cấu trúc đặc biệt và kiểm tra trùng."),
     ("tree_path", "Cây đường đi", "Dồn độ sâu vào một đường đi."),
     ("tree_star", "Cây hình sao", "Một đỉnh nối mọi đỉnh còn lại."),
     ("tree_balanced", "Cây nhị phân cân bằng", "Hạn chế độ sâu của cây."),
@@ -40,6 +41,7 @@ STRUCTURE_PATTERNS = [
     ("queries_full", "Đoạn toàn miền", "Chọn l nhỏ nhất, r lớn nhất cho mỗi truy vấn đoạn."),
 ]
 PATTERN_INFO = {key: (label, hint) for key, label, hint in PATTERNS + STRUCTURE_PATTERNS}
+PATTERN_INFO["exhaustive"]=("Liệt kê toàn miền","Tổ hợp các biến số nguyên độc lập")
 
 
 def defaults():
@@ -156,7 +158,7 @@ def structured(fields, budgets):
     if budgets:
         return True
     for field in walk(fields):
-        if field["type"] not in ("int", "array", "string", "matrix"):
+        if field.get("rules") or field["type"] not in ("int", "array", "string", "matrix"):
             return True
         for key in ("min", "max"):
             if key in field and not re.fullmatch(r"[+-]?[0-9]+", str(field[key])):
@@ -170,7 +172,7 @@ def structured(fields, budgets):
 def compatible_patterns(fields):
     nodes = list(walk(fields))
     kinds = {f["type"] for f in nodes}
-    values = ["min", "max", "near_min", "near_max"]
+    values = ["min", "max", "near_min", "near_max","edge"]
     if "tree" in kinds or any(f.get("connected") for f in nodes if f["type"] == "graph"):
         values += ["tree_path", "tree_star", "tree_balanced"]
     if "graph" in kinds:
@@ -195,13 +197,17 @@ def compatible_patterns(fields):
             values += ["positive", "negative", "nonzero", "even", "odd"]
             if not any(f.get("unique") for f in numeric):
                 values += ["zero", "sparse_zero", "single_nonzero"]
-    orders={f.get("order","any") for f in nodes if f["type"]=="array"}
+    orders={f.get("order","any") for f in nodes if f["type"] in ("array","matrix")}
     if "ascending" in orders:values=[p for p in values if p!="descending"]
     if "descending" in orders:values=[p for p in values if p!="ascending"]
+    if any(f.get("rules") for f in nodes):
+        values=[p for p in values if p not in ("sparse_zero","single_nonzero")]
     return list(dict.fromkeys(values))
 
 
 def coverage(fields, strategy, total):
+    if strategy=="edge":
+        return [dict(id="edge",pattern="edge",count=total,size_mode="auto")]
     allowed = compatible_patterns(fields)
     if strategy == "random":
         selected = []

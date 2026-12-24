@@ -1,4 +1,4 @@
-"""Recipe-first generator: a compact form beside a persistent real-input preview."""
+"""NoCode workspace, coverage plan and author job controls."""
 from .ui_config import ui_caption, ui_text, ui_value
 from copy import deepcopy
 import json
@@ -13,10 +13,12 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, Q
 from .author_dialogs import dialog_buttons, load_source
 from .editor import CodeEditor
 from .generation_model import (PATTERN_INFO, RECIPES, compatible_patterns, coverage, defaults, infer,
-                               apply_input_template, input_template, layout_text, recipe_fields, structured)
+                               apply_input_template, input_template, recipe_fields, structured, walk)
 from .math_input import HELP, MathInput, bounded_math
 from .icons import icon
-from .recipe_editor import RecipeDialog
+from .input_builder import InputBuilder, restore
+from .input_model import InputBuilderModel
+from .input_preview import InputPreview
 from .statement_view import NoticeLabel
 
 
@@ -120,11 +122,24 @@ class GenerationDialog(QDialog):
         super().__init__(parent)
         self.setObjectName("generationDialog");self.setWindowTitle(ui_text(ui_value('generation_ui.GenerationDialog.__init__.setWindowTitle.1.0')))
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
-        self.resize(ui_value('generation_ui.GenerationDialog.__init__.resize.1.0'),min(820,self.screen().availableGeometry().height()-60))
         self.setMinimumSize(ui_value('generation_ui.GenerationDialog.__init__.setMinimumSize.1.0'),ui_value('generation_ui.GenerationDialog.__init__.setMinimumSize.1.1'))
         self.settings=deepcopy(settings);self.preferences=preferences;self.busy=False;self.close_when_done=False;self.loading=True
-        self.fields=deepcopy(settings["nocode"]["fields"]);self.budgets=deepcopy(settings["nocode"].get("budgets",{}))
+        draft=settings.get("input_draft")
+        if draft:
+            settings=dict(settings,nocode=draft)
+        saved = settings["nocode"]
+        self.doc = InputBuilderModel(saved["fields"], saved.get("budgets"), saved.get("ui",{}).get("field_ids",[]))
+        self.builder = InputBuilder(self.doc)
+        self._preset_dirty = bool(draft and saved.get("ui",{}).get("pending_parameters"))
+        self._layout_base = None
+        area = self.screen().availableGeometry()
+        self.resize(min(1300,area.width()-32),min(870,area.height()-50))
         self.template_source=settings["nocode"].get("ui",{}).get("input_template")
+        if self.template_source is not None:
+            original=saved.get("ui",{}).get("automatic_template")
+            if original:
+                try:self._layout_base=apply_input_template(self.doc.fields,original)
+                except ValueError:pass
         self._automatic_template=""
         self.blockly_workbench=None;self._closing_after_flush=False
         self.custom_groups=deepcopy(settings["nocode"].get("groups",[]));self.parameters={};self.widgets={}
@@ -139,6 +154,7 @@ class GenerationDialog(QDialog):
         for label,key in [('NoCode',0),('Blockly · Ghép khối',2),('Dùng file sinh',1)]:self.mode_selector.addItem(label,key)
         self.mode_selector.setMinimumWidth(ui_value('generation_ui.GenerationDialog.__init__.setMinimumWidth.1.0'));heading.addWidget(self.mode_selector)
         self.reference_button=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.1.0')));self.reference_button.setIcon(icon("code"));self.reference_button.clicked.connect(self.reference_requested);heading.addWidget(self.reference_button);layout.addLayout(heading)
+        self.popup_toolbar_layout=heading
         self.heading_caption=QLabel(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QLabel.2.0')));self.heading_caption.setObjectName("readerCaption");self.heading_caption.setWordWrap(True);layout.addWidget(self.heading_caption)
         self.content_stack=QStackedWidget();layout.addWidget(self.content_stack,1)
         self.splitter=QSplitter();self.content_stack.addWidget(self.splitter)
@@ -146,12 +162,29 @@ class GenerationDialog(QDialog):
         self.modes=QTabWidget();left.addWidget(self.modes,1)
         page=QWidget();no=QVBoxLayout(page);no.setContentsMargins(ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.3.0'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.3.1'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.3.2'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.3.3'))
         row=QHBoxLayout();self.recipe=QComboBox()
+        self.recipe.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.recipe.setMinimumContentsLength(8)
+        row.addWidget(QLabel("Khởi tạo từ mẫu"))
         for key,label,_ in RECIPES:self.recipe.addItem(label,key)
         self.recipe.setCurrentIndex(self.recipe.findData(recipe));row.addWidget(self.recipe,1)
-        self.edit_structure=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.2.0')));self.edit_structure.clicked.connect(self.customize_structure);row.addWidget(self.edit_structure);no.addLayout(row)
+        self.preset_button=QToolButton()
+        self.preset_button.setText("Thông số mẫu")
+        self.preset_button.setCheckable(True)
+        row.addWidget(self.preset_button)
+        self.fix=QToolButton()
+        self.fix.setText("Tới lỗi")
+        self.fix.clicked.connect(self.goto_error)
+        row.addWidget(self.fix)
+        no.addLayout(row)
         self.recipe_hint=QLabel();self.recipe_hint.setObjectName("readerCaption");self.recipe_hint.setWordWrap(True);no.addWidget(self.recipe_hint)
         self.parameter_scroll=QScrollArea();self.parameter_scroll.setFrameShape(QFrame.Shape.NoFrame);self.parameter_scroll.setWidgetResizable(True)
         self.parameter_host=QWidget();self.parameter_form=QFormLayout(self.parameter_host);self.parameter_form.setContentsMargins(ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.4.0'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.4.1'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.4.2'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.4.3'));self.parameter_form.setVerticalSpacing(ui_value('generation_ui.GenerationDialog.__init__.setVerticalSpacing.1.0'));self.parameter_scroll.setWidget(self.parameter_host);no.addWidget(self.parameter_scroll,1)
+        self.preset_button.toggled.connect(self.parameter_scroll.setVisible)
+        self.preset_button.toggled.connect(self.recipe_hint.setVisible)
+        self.parameter_scroll.hide()
+        self.recipe_hint.hide()
+        self.parameter_scroll.setMaximumHeight(180)
+        no.addWidget(self.builder,3)
         self.modes.addTab(ui_text(page),ui_text(ui_value('generation_ui.GenerationDialog.__init__.addTab.1.1')))
         file_page=QWidget();file_layout=QVBoxLayout(file_page)
         self.file_label=QLabel();self.file_label.setTextFormat(Qt.TextFormat.PlainText);self.file_label.setWordWrap(True);file_layout.addWidget(self.file_label)
@@ -167,12 +200,13 @@ class GenerationDialog(QDialog):
         numbers.addWidget(QLabel(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QLabel.14.0'))));self.seed=QLineEdit(self._no_seed);self.seed.setToolTip(ui_text(HELP));numbers.addWidget(self.seed,1)
         self.count_label=QLabel(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QLabel.6.0')));plan.addRow(ui_text(self.count_label),ui_text(row))
         self.strategy=QComboBox()
-        for label,key in [("Cân bằng · biên + cấu trúc + random","balanced"),("Ngẫu nhiên","random"),("Tải lớn · kích thước tối đa","stress"),("Tự chọn nhóm…","custom")]:self.strategy.addItem(label,key)
+        for label,key in [("Cân bằng · biên + cấu trúc + random","balanced"),("Phủ biên mở rộng","edge"),("Ngẫu nhiên","random"),("Tải lớn · kích thước tối đa","stress"),("Tự chọn nhóm…","custom")]:self.strategy.addItem(label,key)
+        self.strategy.setToolTip("Phủ biên mở rộng thử cực trị, sát biên, tổ hợp min/max, dạng đặc biệt và hạn chế trùng. Tăng số test để phủ thêm.")
         self.strategy.setCurrentIndex(self.strategy.findData(settings["nocode"].get("ui",{}).get("strategy","custom")))
         self.strategy_label=QLabel(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QLabel.7.0')));plan.addRow(ui_text(self.strategy_label),ui_text(self.strategy));left.addLayout(plan)
-        self.plan_summary=QLabel();self.plan_summary.setObjectName("generationPlan");self.plan_summary.setWordWrap(True);left.addWidget(self.plan_summary)
-        self.edit_groups=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.5.0')));self.edit_groups.clicked.connect(self.customize_groups);left.addWidget(self.edit_groups,alignment=Qt.AlignmentFlag.AlignLeft)
-        self.more=QToolButton();self.more.setText(ui_caption(self.more, ui_value('generation_ui.GenerationDialog.__init__.setText.1.0')));self.more.setCheckable(True);self.more.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon);self.more.setArrowType(Qt.ArrowType.RightArrow);left.addWidget(self.more,alignment=Qt.AlignmentFlag.AlignLeft)
+        self.plan_summary=QLabel();self.plan_summary.setObjectName("generationPlan");self.plan_summary.setWordWrap(True);self.plan_summary.hide()
+        self.edit_groups=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.5.0')));self.edit_groups.clicked.connect(self.customize_groups);extras=QHBoxLayout();extras.addWidget(self.edit_groups)
+        self.more=QToolButton();self.more.setText(ui_caption(self.more, ui_value('generation_ui.GenerationDialog.__init__.setText.1.0')));self.more.setCheckable(True);self.more.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon);self.more.setArrowType(Qt.ArrowType.RightArrow);extras.addWidget(self.more)
         self.advanced=QWidget();advanced=QFormLayout(self.advanced);advanced.setContentsMargins(ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.6.0'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.6.1'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.6.2'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.6.3'))
         self.distribution=QComboBox()
         for label,key in [("Đều","uniform"),("Thiên biên","boundary"),("Gần 0","near_zero"),("Theo cụm","clustered")]:self.distribution.addItem(label,key)
@@ -182,7 +216,7 @@ class GenerationDialog(QDialog):
         self.validator_enabled=QCheckBox(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QCheckBox.1.0')));self.validator_enabled.setChecked(self.validator.get("enabled",False));validator_layout.addWidget(self.validator_enabled)
         edit_validator=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.6.0')));edit_validator.clicked.connect(self.edit_validator);validator_layout.addWidget(edit_validator);advanced.addRow(ui_text(validator_row))
         self.validator_caption=QLabel();self.validator_caption.setObjectName("readerCaption");self.validator_caption.setWordWrap(True);advanced.addRow(ui_text(self.validator_caption))
-        self.advanced.hide();left.addWidget(self.advanced)
+        self.advanced.hide();left.addWidget(self.advanced);advanced.addRow(self.plan_summary)
         self.more.toggled.connect(self.toggle_advanced)
         self.splitter.addWidget(self.controls)
         right_host=QWidget();right=QVBoxLayout(right_host);right.setContentsMargins(ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.8.0'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.8.1'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.8.2'),ui_value('generation_ui.GenerationDialog.__init__.setContentsMargins.8.3'))
@@ -195,11 +229,35 @@ class GenerationDialog(QDialog):
         self.template_hint=QLabel(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QLabel.12.0')));self.template_hint.setWordWrap(True);right.addWidget(self.template_hint)
         self.reset_template=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.8.0')));self.reset_template.clicked.connect(self.use_automatic_template);right.addWidget(self.reset_template,alignment=Qt.AlignmentFlag.AlignLeft)
         self.splitter.addWidget(right_host);self.splitter.setSizes(ui_value('generation_ui.GenerationDialog.__init__.setSizes.1.0'));self.splitter.setStretchFactor(0,1);self.splitter.setStretchFactor(1,1)
+        self.preview_tabs.setMinimumWidth(265)
+        restore(self.splitter,"workspace",[855,360])
+        self.heading_caption.hide()
+        layout.setSpacing(6)
+        left.setSpacing(5)
+        self.preview_caption.hide()
+        self.preview_tabs.setTabText(0,"Khuôn Input")
+        self.preview_button.setText("Xem trước lô")
+        self.return_live=QToolButton()
+        self.return_live.setText("Mẫu trực tiếp")
+        self.return_live.hide()
+        self.return_live.clicked.connect(self.show_live)
+        row.insertWidget(1,self.return_live)
+        self.template_hint.setText("Mỗi dòng ghi tên các biến cách nhau bằng dấu cách.")
+        self.template_hint.hide()
+        self.reset_template.setText("Khôi phục khuôn tự động")
+        self.reset_template.hide()
+        from .main import default_core_path
+        core = getattr(parent.window(),"core_path",None) if parent else None
+        self.live=InputPreview(self.doc,core or default_core_path(),self.layout_view.font())
+        self.finished.connect(self.live.stop)
+        self.preview_tabs.currentChanged.connect(self.tab_changed)
         self.message=NoticeLabel();layout.addWidget(self.message)
+        self.doc.warning.connect(self.message.setText)
+        self.doc.changed.connect(self.edited)
         self.log=QPlainTextEdit();self.log.setReadOnly(True);self.log.setMaximumHeight(ui_value('generation_ui.GenerationDialog.__init__.setMaximumHeight.1.0'));self.log.hide();layout.addWidget(self.log)
         self.progress=QProgressBar();self.progress.hide();layout.addWidget(self.progress)
         footer=QHBoxLayout();self.create_button=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.9.0')));self.create_button.setObjectName("primaryButton");self.create_button.clicked.connect(self.request_create);footer.addWidget(self.create_button)
-        self.stop_button=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.10.0')));self.stop_button.clicked.connect(self.cancel_requested);self.stop_button.setEnabled(False);footer.addWidget(self.stop_button);footer.addStretch()
+        self.stop_button=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.10.0')));self.stop_button.clicked.connect(self.cancel_requested);self.stop_button.setEnabled(False);footer.addWidget(self.stop_button);footer.addStretch();footer.addLayout(extras);footer.addStretch()
         close=QPushButton(ui_text(ui_value('generation_ui.GenerationDialog.__init__.QPushButton.11.0')));close.clicked.connect(self.reject);footer.addWidget(close);layout.addLayout(footer)
         self.modes.addTab(ui_text(QWidget()),ui_text(ui_value('generation_ui.GenerationDialog.__init__.addTab.4.1')));self.modes.tabBar().hide()
         self.mode_selector.currentIndexChanged.connect(lambda:self.modes.setCurrentIndex(self.mode_selector.currentData()))
@@ -210,12 +268,16 @@ class GenerationDialog(QDialog):
         self.file_mode.currentIndexChanged.connect(self.mode_changed);self.modes.currentChanged.connect(self.mode_changed)
         self.layout_view.textChanged.connect(self.template_changed)
         self.build_parameters();self.loading=False;self.refresh();self.update_source_labels()
+
+        if draft:
+            self.total_count.setText(str(draft.get("count_text",self._no_count)))
+            self.preset_button.setChecked(self._preset_dirty)
         self.create_button.setEnabled(self.remaining>0)
         for button in self.findChildren(QPushButton):button.setAutoDefault(False)
         if settings.get('active_mode')in('blockly','file'):self.modes.setCurrentIndex(2 if settings['active_mode']=='blockly'else 1)
 
     def toggle_advanced(self,shown):
-        self.advanced.setVisible(shown);self.more.setArrowType(Qt.ArrowType.DownArrow if shown else Qt.ArrowType.RightArrow)
+        self.plan_summary.setVisible(shown);self.advanced.setVisible(shown);self.more.setArrowType(Qt.ArrowType.DownArrow if shown else Qt.ArrowType.RightArrow)
 
     def add_range(self,name,label,minimum=0,maximum=100000):
         host=QWidget();row=QHBoxLayout(host);row.setContentsMargins(ui_value('generation_ui.GenerationDialog.add_range.setContentsMargins.1.0'),ui_value('generation_ui.GenerationDialog.add_range.setContentsMargins.1.1'),ui_value('generation_ui.GenerationDialog.add_range.setContentsMargins.1.2'),ui_value('generation_ui.GenerationDialog.add_range.setContentsMargins.1.3'))
@@ -247,6 +309,8 @@ class GenerationDialog(QDialog):
     def build_parameters(self):
         while self.parameter_form.rowCount():self.parameter_form.removeRow(0)
         self.widgets={};kind=self.recipe.currentData()
+        self.preset_button.setVisible(kind!="custom")
+        if kind=="custom": self.preset_button.setChecked(False)
         self.recipe_hint.setText(ui_caption(self.recipe_hint, next(h for k,_,h in RECIPES if k==kind)))
         if kind=="custom":
             label=QLabel(ui_text(ui_value('generation_ui.GenerationDialog.build_parameters.QLabel.1.0')));label.setWordWrap(True);self.parameter_form.addRow(ui_text(label));return
@@ -274,20 +338,92 @@ class GenerationDialog(QDialog):
 
     def choose_recipe(self):
         if self.loading:return
-        kind=self.recipe.currentData();self.parameters=defaults();self.template_source=None
+        kind=self.recipe.currentData()
+        self.parameters=defaults()
         if kind in ("tree","graph","dag","tree_queries"):self.parameters.update(n_max=100,q_max=300)
         if kind=="scalar":self.parameters.update(value_min="-10^100",value_max="10^100")
-        self.loading=True;self.build_parameters();self.strategy.setCurrentIndex(self.strategy.findData("balanced"));self.loading=False;self.refresh()
+        self.loading=True
+        self.build_parameters()
+        self.loading=False
+        if kind!="custom":
+            self.apply_preset()
+        self.refresh()
+
+    def apply_preset(self):
+        fields,budgets=recipe_fields(self.recipe.currentData(),self.read_parameters())
+        self.loading=True
+        self.template_source=None
+        self._layout_base=None
+        # Parameter edits keep identities for matching fields in the same preset.
+        if self._preset_dirty:
+            for new,old in zip(walk(fields),self.doc.rows):
+                if (new["type"],new["name"])==(old["type"],old["name"]):
+                    new["_id"]=old["_id"]
+        self.doc.replace(fields,budgets)
+        self.loading=False
+        self._preset_dirty=False
+
+    def edited(self):
+        if self.loading:return
+        self.loading=True
+        self.template_source=None
+        self._layout_base=None
+        self._preset_dirty=False
+        if self.recipe.currentData()!="custom":
+            self.recipe.setCurrentIndex(self.recipe.findData("custom"))
+            self.build_parameters()
+        self.loading=False
+        self.refresh()
 
     def current_fields(self):
-        if self.recipe.currentData()=="custom":return deepcopy(self.fields),deepcopy(self.budgets)
-        return recipe_fields(self.recipe.currentData(),self.read_parameters())
+        if self._preset_dirty:
+            self.apply_preset()
+        return self.doc.export()
+
+    def goto_error(self):
+        uid=next(iter(self.doc.errors),None)
+        if uid:
+            self.doc.select(uid)
+            self.builder.highlight()
+            self.builder.details.setFocus()
+
+    def tab_changed(self,index):
+        template=index==0 and self.modes.currentIndex()==0
+        self.template_hint.setVisible(template)
+        self.reset_template.setVisible(template)
+
+    def live_sample(self,config):
+        fields = deepcopy(config["fields"])
+        for field,row in zip(walk(fields),self.doc.rows):
+            field["_id"]=row["_id"]
+        if self.live.schedule(dict(config,fields=fields)):
+            self.show_live()
+
+    def show_live(self):
+        self.preview_caption.hide()
+        self.clear_previews()
+        self.preview_tabs.addTab(self.live,"Mẫu trực tiếp")
+        if not self.layout_view.hasFocus():
+            self.preview_tabs.setCurrentWidget(self.live)
+
+    def clear_previews(self):
+        self.return_live.hide()
+        while self.preview_tabs.count()>1:
+            page=self.preview_tabs.widget(1)
+            self.preview_tabs.removeTab(1)
+            if page is not self.live:page.deleteLater()
 
     def config(self):
         fields,budgets=self.current_fields();total=self.total_count.value() if self.modes.currentIndex()==0 else self._no_count
         seed_text=self.seed.text() if self.modes.currentIndex()==0 else self._no_seed
         seed=bounded_math(seed_text,0,2**64-1)
-        if self.template_source is not None:fields=apply_input_template(fields,self.template_source)
+        if self.template_source is not None:
+            base=self._layout_base or self.doc.fields
+            ordered=apply_input_template(base,self.template_source)
+            if ordered!=self.doc.fields:
+                self.doc.replace(ordered,budgets,remember=False)
+                self.builder.rebuild()
+                fields,budgets=self.doc.export()
         strategy=self.strategy.currentData()
         if strategy=="custom":
             groups=[deepcopy(g) for g in self.custom_groups if g["pattern"]!="random"];fixed=sum(g["count"] for g in groups)
@@ -297,8 +433,14 @@ class GenerationDialog(QDialog):
         else:groups=coverage(fields,strategy,total)
         config=dict(seed=seed,fields=fields,groups=groups,total_count=total,distribution=self.distribution.currentData(),
                     ui=dict(preset=self.recipe.currentData(),parameters=self.read_parameters(),strategy=strategy,seed_expression=seed_text))
-        if self.template_source is not None:config["ui"]["input_template"]=self.template_source
-        if structured(fields,budgets):config["engine"]="structured-v1"
+        config["ui"]["field_ids"]=[f["_id"] for f in self.doc.rows]
+        if self.template_source is not None:
+            config["ui"]["input_template"]=self.template_source
+            if self._layout_base:config["ui"]["automatic_template"]=input_template(self._layout_base)
+        if (any(g["pattern"]=="edge" for g in groups) or structured(fields,budgets) or len(fields)>32 or
+                any(f["type"]=="matrix" and (f.get("unique") or f.get("order","any")!="any") for f in fields)
+                or self.settings["nocode"].get("engine")=="structured-v1"):
+            config["engine"]="structured-v1"
         if budgets:config["budgets"]=budgets
         return config
 
@@ -309,6 +451,8 @@ class GenerationDialog(QDialog):
             return
         try:
             if self.widgets:
+                if self.sender() in self.widgets.values():
+                    self._preset_dirty=True
                 repeated=self.widgets["repeat"].isChecked()
                 for key in ("t_min","t_max"):
                     self.parameter_form.setRowVisible(self.widgets[key].parentWidget(),repeated)
@@ -325,22 +469,36 @@ class GenerationDialog(QDialog):
                     self._automatic_template=input_template(config["fields"])
                     self.layout_view.blockSignals(True);self.layout_view.setPlainText(self._automatic_template);self.layout_view.blockSignals(False)
                 self.message.clear()
+                self.fix.hide()
+                self.edit_groups.setToolTip(self.plan_summary.text())
+                self.live_sample(config)
                 if self.preview_key and self.preview_key!=self.signature(config):self.preview_caption.setText(ui_caption(self.preview_caption, ui_value('generation_ui.GenerationDialog.refresh.setText.4.0')))
             else:
                 self.plan_summary.setText(ui_caption(self.plan_summary, ("Tạo tối đa " if self.file_mode.currentData()=="folder" else "Tạo ")+str(self.total_count.value())+" Input từ file sinh."))
-        except (ValueError,KeyError,TypeError) as error:self.message.setText(ui_caption(self.message, str(error)))
+        except (ValueError,KeyError,TypeError) as error:
+            self.message.setText(ui_caption(self.message, str(error)))
+            self.fix.setVisible(bool(self.doc.errors))
+            self.live.invalid(str(error))
+            if self.template_source is None:
+                self.layout_view.blockSignals(True)
+                self.layout_view.setPlainText(input_template(self.doc.fields))
+                self.layout_view.blockSignals(False)
+            if self.modes.currentIndex()==0 and self.preview_tabs.indexOf(self.live)<0:
+                self.show_live()
         self.update_source_labels()
 
     def mode_changed(self):
         index=self.modes.currentIndex()
-        blockly=index==2;self.heading_caption.setVisible(not blockly)
+        blockly=index==2;self.heading_caption.setVisible(index==1)
         self.heading_title.setText(ui_caption(self.heading_title, 'Sinh test · Blockly'if blockly else'Sinh bộ test'))
         self.heading_title.setStyleSheet('font-size:14pt;padding:0;'if blockly else'')
         # AppDialog wraps the form in a scroll area after first show. Change the
         # form padding, not the outer chrome, to avoid applying both margins.
         body_layout = self.popup_controls.content.layout() if self.popup_controls else self.layout()
         body_layout.setContentsMargins(12 if blockly else 18,10 if blockly else 16,12 if blockly else 18,10 if blockly else 16)
-        body_layout.setSpacing(6 if blockly else 12)
+        body_layout.setSpacing(6)
+        self.more.setVisible(not blockly)
+        self.edit_groups.setVisible(index==0)
         self.mode_selector.setCurrentIndex(self.mode_selector.findData(index))
         if index==2:
             if self._last_mode in (0,1):
@@ -359,13 +517,14 @@ class GenerationDialog(QDialog):
             if self._last_mode==0:self._no_count,self._no_seed=count,self.seed.text()
             elif self._last_mode==1:self._file_count,self._file_seed=count,self.seed.text()
             self.loading=True;self.total_count.setValue(self._no_count if nocode else self._file_count);self.seed.setText(ui_caption(self.seed, self._no_seed if nocode else self._file_seed));self.loading=False;self._last_mode=self.modes.currentIndex()
-            while self.preview_tabs.count()>1:self.preview_tabs.widget(1).deleteLater();self.preview_tabs.removeTab(1)
+            self.live.stop()
+            self.clear_previews()
             self.preview_key=None
             self.preview_caption.setText(ui_caption(self.preview_caption, "Khuôn Input được hiển thị trước khi sinh." if nocode else "Input theo mã sinh đã chọn; kiểm tra ràng buộc trước khi lưu."))
         for widget in (self.strategy,self.strategy_label,self.edit_groups,self.preview_button):widget.setVisible(nocode)
         self.count_label.setText(ui_caption(self.count_label, "Test mới" if nocode or self.file_mode.currentData()=="stdout" else "Trần số Input"))
         self.advanced.layout().setRowVisible(self.distribution,nocode)
-        self.layout_view.setReadOnly(not nocode);self.template_hint.setVisible(nocode);self.reset_template.setVisible(nocode)
+        self.layout_view.setReadOnly(not nocode);self.tab_changed(self.preview_tabs.currentIndex())
         self.layout_view.blockSignals(True)
         self.layout_view.setPlainText((self.template_source if self.template_source is not None else self._automatic_template) if nocode else "File sinh tạo Input theo source đã chọn.\nThiếu Output sẽ chạy lời giải mẫu.\nValidator được áp dụng trước khi lưu cả lô.")
         self.layout_view.blockSignals(False)
@@ -398,17 +557,16 @@ class GenerationDialog(QDialog):
 
     def template_changed(self):
         if self.loading or self.modes.currentIndex()!=0:return
+        if self._layout_base is None:self._layout_base=deepcopy(self.doc.fields)
         self.template_source=self.layout_view.toPlainText();self.refresh()
 
     def use_automatic_template(self):
-        self.template_source=None;self.refresh()
-
-    def customize_structure(self):
-        try:fields,budgets=self.current_fields()
-        except ValueError as error:self.message.setText(ui_caption(self.message, str(error)));return
-        dialog=RecipeDialog(fields,budgets,self)
-        if dialog.exec()==QDialog.DialogCode.Accepted:
-            self.fields,self.budgets=dialog.fields,dialog.budgets;self.template_source=None;self.loading=True;self.recipe.setCurrentIndex(self.recipe.findData("custom"));self.build_parameters();self.loading=False;self.refresh()
+        if self._layout_base is not None:
+            self.doc.replace(self._layout_base,self.doc.budgets,remember=False)
+            self.builder.rebuild()
+        self._layout_base=None
+        self.template_source=None
+        self.refresh()
 
     def customize_groups(self):
         try:fields,_=self.current_fields()
@@ -434,11 +592,27 @@ class GenerationDialog(QDialog):
         self.file_source.setEnabled(bool(self.file.get("source")))
         self.validator_caption.setText((ui_caption(self.validator_caption, "Có validator "+("C++17" if self.validator.get("language")=="cpp" else "Python") if self.validator.get("source","").strip() else "Chưa có validator. Dùng cho ràng buộc riêng ngoài khuôn NoCode.")))
 
-    def settings_snapshot(self):
+    def incomplete_input(self):
+        # Preserve unfinished text separately. Legacy readers can still use the
+        # last valid NoCode plan and file / Blockly jobs remain independent.
+        editing=self.modes.currentIndex()==0
+        return dict(fields=deepcopy(self.doc.fields),budgets=deepcopy(self.doc.budgets),
+                    groups=deepcopy(self.custom_groups),total_count=self._no_count,
+                    count_text=self.total_count.text() if editing else str(self._no_count),
+                    distribution=self.distribution.currentData(),
+                    ui=dict(preset=self.recipe.currentData(),parameters=self.read_parameters(),
+                            pending_parameters=self._preset_dirty,strategy=self.strategy.currentData(),
+                            seed_expression=self.seed.text() if editing else self._no_seed,
+                            input_template=self.template_source))
+
+    def settings_snapshot(self,closing=False):
         value=deepcopy(self.settings)
-        try:value["nocode"]=self.config()
+        try:
+            value["nocode"]=self.config()
+            value.pop("input_draft",None)
         except ValueError:
-            if self.modes.currentIndex()==0:raise
+            if self.modes.currentIndex()==0 and not closing:raise
+            value["input_draft"]=self.incomplete_input()
         value["wall_ms"]=self.timeout.value()*1000;value["validator"]=dict(self.validator,enabled=self.validator_enabled.isChecked())
         seed_text=self.seed.text() if self.modes.currentIndex()==1 else self._file_seed
         value["file"]=dict(self.file,file_mode=self.file_mode.currentData(),count=self.total_count.value() if self.modes.currentIndex()==1 else self._file_count,seed=bounded_math(seed_text,0,2**64-1),seed_expression=seed_text)
@@ -500,6 +674,10 @@ class GenerationDialog(QDialog):
         self.busy=busy;self.controls.setEnabled(not busy);self.reference_button.setEnabled(not busy);self.preview_button.setEnabled(not busy);self.create_button.setEnabled(not busy and self.remaining>0);self.stop_button.setEnabled(busy)
         self.progress.setVisible(busy)
         self.mode_selector.setEnabled(not busy)
+        self.edit_groups.setEnabled(not busy)
+        self.more.setEnabled(not busy)
+        self.layout_view.setEnabled(not busy)
+        self.reset_template.setEnabled(not busy)
         if self.blockly_workbench:self.blockly_workbench.set_busy(busy)
         if busy:self.progress.setRange(0,0);self.message.setText(ui_caption(self.message, ui_value('generation_ui.GenerationDialog.set_busy.setText.1.0')))
 
@@ -517,15 +695,16 @@ class GenerationDialog(QDialog):
                     if self._auto_request:self._auto_request=None;QTimer.singleShot(0,self,lambda:self.request_create()if self.isVisible()and not self.close_when_done else None)
                     if self.close_when_done:self.reject()
                     return
-                while self.preview_tabs.count()>1:self.preview_tabs.widget(1).deleteLater();self.preview_tabs.removeTab(1)
+                self.clear_previews()
                 for index,preview in enumerate(result["previews"]):
                     view=QPlainTextEdit();view.setReadOnly(True);view.setFont(QFont(ui_value('generation_ui.GenerationDialog.job_event.QFont.1.0'),ui_value('generation_ui.GenerationDialog.job_event.QFont.1.1')));view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
                     view.setPlainText(preview["input"]+(f"\n[Thu gọn từ {preview['bytes']} byte]" if preview["bytes"]>4096 else ""))
                     self.preview_tabs.addTab(ui_text(view),ui_text(f"Input {index+1}"))
-                    pattern=(preview.get("provenance") or {}).get("pattern", "random")
+                    trace=preview.get("provenance") or {}
+                    pattern=trace.get("scenario",trace.get("pattern","random"))
                     self.preview_tabs.setTabToolTip(self.preview_tabs.count()-1, f"{PATTERN_INFO.get(pattern,(pattern,''))[0]} · {preview['bytes']:,} byte · {preview['id']}")
                 self.preview_key=self.pending_key
-                self.preview_tabs.setCurrentIndex(1 if result["previews"] else 0)
+                self.preview_tabs.setCurrentIndex(1 if result["previews"] else 0);self.preview_caption.show();self.return_live.show()
                 shown=result.get("preview_count",len(result["previews"]))
                 self.preview_caption.setText(ui_caption(self.preview_caption, f"Xem thử {shown} Input / lô {result['count']} test. Bấm Tạo để sinh đủ Input và Output."))
                 duplicates=result.get("duplicate_inputs",0)
@@ -543,6 +722,8 @@ class GenerationDialog(QDialog):
         if self.busy:self.close_when_done=True;self.cancel_requested.emit();return
         if self.modes.currentIndex()==2 and self.blockly_workbench and not self._closing_after_flush:
             self._closing_after_flush=True;self.blockly_workbench.flush(self.reject);return
-        try:self.settings_saved.emit(self.settings_snapshot())
-        except ValueError:pass
+        try:self.settings_saved.emit(self.settings_snapshot(closing=True))
+        except ValueError as exc:
+            self.message.setText(str(exc))
+            return
         super().reject()

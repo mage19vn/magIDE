@@ -1,22 +1,53 @@
-# Sinh test theo cấu trúc — từ core 0.5.0
+# Sinh test NoCode trong MagIDE
 
-Mở **Sinh test…** trong tab soạn đề. Màn hình chính có form bên trái và Input bên phải;
-không còn bảng 24 hàng hoặc phải chuyển ba trang mới tạo được test.
+Trong tab soạn đề, mở **Sinh test…** rồi chọn **NoCode**. Bảng biến và Sơ đồ liên kết dùng chung cấu trúc, lựa chọn và lịch sử. Chuyển chế độ giữ nguyên seed và nhóm test. MagIDE ghi nhớ chế độ gần nhất và kích thước từng vùng.
 
-1. **Chọn dạng Input**: dãy, số/BigNum, chuỗi, ma trận, hoán vị, cây, đồ thị, DAG,
-   danh sách đoạn, dãy kèm truy vấn hoặc cây kèm truy vấn đường đi.
-2. **Điền ràng buộc chính**: miền n/q, dữ liệu, số cạnh, trọng số, unique/thứ tự tùy dạng.
-   Sơ đồ Input cập nhật ngay để đối chiếu với đề. Miền dữ liệu nhận BigNum như `-10^100`.
-3. **Chọn tổng test và cách phủ**: Cân bằng, Ngẫu nhiên hoặc Tải lớn.
-   App chọn nhóm phù hợp kiểu dữ liệu, phần còn lại random. Tổng này không gồm 3 mẫu nhập tay.
-4. **Tạo và lưu test**: một lần bấm tự kiểm tra preview, validator nếu có, sinh toàn bộ Input,
-   chạy lời giải tạo Output và thêm nguyên lô. **Xem trước** là lựa chọn riêng khi muốn kiểm tra trước.
+## Tạo Input từ đầu
 
-Input thực ở các tab bên phải dùng cùng engine/seed khi tạo thật. Tối đa 4096 byte hiển thị
-mỗi preview; dữ liệu đầy đủ vẫn ở artifact/test. Thông số đổi sẽ báo preview cũ.
-Test đã có không bị sửa nếu lô mới lỗi hoặc bị Dừng.
+Mở menu **•••** và chọn **Tạo từ đầu**. Bấm **+ Thêm** bốn lần, chọn kiểu tương ứng và điền các dòng sau.
+
+| Tên | Kiểu | Kích thước | Cận hoặc cột |
+| --- | --- | --- | --- |
+| n | Số nguyên | 1 | 1 đến 10^5 |
+| A | Dãy số | n | -10^9 đến 10^9 |
+| q | Số nguyên | 1 | 1 đến 10^5 |
+| queries | Truy vấn | q | l từ 1 đến n, r từ l đến n |
+
+Chọn từng cột dưới queries để sửa cận. Muốn sinh nhiều dạng, đặt tiền tố cho dạng đầu và bấm **+ Dạng truy vấn**. Dùng **+ Cột** để khai báo thêm số nguyên. Chẳng hạn, đặt các tiền tố 1, 2, 3 và các cột tương ứng là `i x`, `l r`, `l r k`. Mỗi dạng có phạm vi riêng. Để thử nhanh, giảm n và q xuống 10 trước khi tạo lô. Input thật vẫn chịu giới hạn 1 MiB mỗi test.
+
+## Ràng buộc Input
+
+Trong Bảng biến hoặc Sơ đồ liên kết, chọn **Ràng buộc**. Mỗi dòng là một điều kiện bắt buộc. Thêm nhiều dòng để kết hợp các điều kiện. Nhấn **×** để bỏ một dòng, sau đó lưu. Ctrl+Z hoàn tác toàn bộ lần sửa.
+
+| Biến | Vế trái | Điều kiện | Vế phải | Kết quả |
+| --- | --- | --- | --- | --- |
+| m | n * m | ≤ | 100000 | Giới hạn số ô, với n ≥ 1 |
+| A | A | Chẵn | | Mỗi phần tử chẵn |
+| A | A | Tổng = | 2 * n | Tổng dãy bằng 2n |
+| r | r | > | l | Loại đoạn có hai đầu bằng nhau |
+| edges | edges | Chia hết cho | 5 | Mỗi trọng số chia hết cho 5 |
+
+Với ma trận, Tổng áp dụng cho tất cả ô. Với cây và đồ thị, bật trọng số trước. Biến trong biểu thức phải có trong phạm vi hiện tại. Đặt điều kiện giữa hai số nguyên ở số khai báo sau. Ví dụ, với n rồi m, chọn m để đặt n * m ≤ 100000. Tên trong biểu thức được cập nhật khi đổi tên biến.
+
+[Ảnh trình ràng buộc](screenshots/input-builder-rules.png)
+
+## Phủ biên mở rộng
+
+Chọn **Phủ test** rồi **Phủ biên mở rộng**. Khi tất cả biến là số nguyên độc lập có cận hằng, không có bộ lọc hoặc ngân sách, engine liệt kê toàn bộ tích các miền nếu đủ số test. Ví dụ x từ −2 đến 2, y từ 1 đến 3 cần 15 test.
+
+Với cấu trúc khác, engine ưu tiên cực trị, sát biên, −1, 0, 1 và kết hợp cận giữa biến. Tùy kiểu, engine thử dãy tăng giảm, lặp, đối xứng, cây đường đi, sao, cây cân bằng, đồ thị thưa/dày và các dạng truy vấn. Tăng số test để thử thêm tình huống. Mỗi test có tối đa 8 lần thử lại để giảm trùng. Miền nhỏ vẫn có thể sinh trùng.
+
+Ràng buộc miền nâng cao dùng giá trị 64 bit có dấu. Biểu thức được tính bằng số nguyên 128 bit có kiểm tra tràn. BigNum vẫn dùng cận thông thường. Một số tổ hợp cần thử lại, ví dụ tổng cố định kèm nhiều giá trị bị loại. Engine dừng theo ngân sách hoặc sau 64 lần thử mỗi Input. Khi đó, hãy thu hẹp miền hoặc biểu diễn điều kiện bằng cận trực tiếp. Thử hết ngân sách không chứng minh bài toán vô nghiệm. Dùng validator để kiểm tra các luật riêng như quan hệ giữa nhiều dòng hoặc trạng thái sau truy vấn.
+
+## Xem và sinh test
+
+**Mẫu trực tiếp** dùng Rust để sinh mẫu đầu tiên của nhóm đầu, tối đa 80 dòng và 4096 byte. Mẫu lớn có thể giảm kích thước trước khi sinh. Dòng thông tin cho biết khi mẫu đã rút gọn hoặc đã cũ. Bấm một dòng để chọn biến. Bấm tiếp để chuyển qua các biến cùng dòng. **Đổi mẫu** dùng seed tạm và nhóm ngẫu nhiên, giữ seed tạo lô. **Sao chép Input** chỉ chép phần hiển thị.
+
+**Xem trước lô** chạy bước kiểm tra của trình sinh, gồm validator nếu bật. Chọn lời giải mẫu rồi bấm **Tạo và lưu test** để sinh đủ Input và Output. Nếu lô lỗi hoặc bị dừng, các test cũ được giữ nguyên.
 
 ## Chọn đúng khuôn
+
+**Khởi tạo từ mẫu** nạp cấu trúc có sẵn. Mở **Thông số mẫu** để sửa nhanh các giới hạn chung. Khi sửa trực tiếp từng biến, MagIDE chuyển sang cấu trúc tùy chỉnh.
 
 | Dạng | Khuôn có sẵn |
 | --- | --- |
@@ -35,9 +66,6 @@ Test đã có không bị sửa nếu lô mới lỗi hoặc bị Dừng.
 không chu trình nhờ thứ tự topo. “Liên thông” với đồ thị có hướng là **liên thông yếu**.
 Trần cạnh được ghép với sức chứa của n; bật liên thông cần trần ≥ n lớn nhất−1.
 
-Nếu đề dùng thứ tự dòng khác hoặc mã truy vấn khác, chọn **Chỉnh cấu trúc…** để sửa khuôn;
-không đổi code lời giải chỉ để khớp preset.
-
 ## Phủ test gọn
 
 - **Cân bằng**: min/max, cấu trúc cần thử và random. Cây có đường đi/sao/nhị phân cân bằng;
@@ -53,12 +81,11 @@ giá trị: đều, thiên biên, gần 0, theo cụm. Chúng không có nghĩa 
 
 ## Nhiều case và ngân sách
 
-Bật **Nhiều case trong một Input (T)** để bọc bất kỳ preset bằng T và khối lặp.
+Trong **Thông số mẫu**, bật **Nhiều case trong một Input (T)** để bọc bất kỳ preset bằng T và khối lặp.
 Đặt khoảng T, tổng n và tổng q nếu có. Ví dụ T=1..3, n=1..40, q=1..60,
 sum(n)≤80 và sum(q)≤100. App giữ phần ngân sách tối thiểu cho các case chưa sinh.
 
-**Biến & bố cục Input…** có danh sách biến bên trái và khuôn Input chỉnh trực tiếp bên phải.
-Mỗi khai báo trả lời: biến tên gì, có ý nghĩa gì, sinh kiểu nào, theo quy tắc nào và nằm đâu.
+Để tạo thủ công, thêm số nguyên T, sau đó thêm **Khối lặp** với số lần lặp T. Chọn **+ Biến con** để thêm trường hoặc khối lặp lồng nhau. Đặt **Tổng tối đa** cho biến cần giới hạn trong cả Input.
 
 Ví dụ muốn Input có `n m` ở dòng đầu, dãy `a` ở dòng thứ hai:
 
@@ -70,17 +97,11 @@ Ví dụ muốn Input có `n m` ở dòng đầu, dãy `a` ở dòng thứ hai:
 
 `n` là một giá trị được sinh trước; nhập `n` vào độ dài của `a` nghĩa là dùng đúng
 giá trị n của test đó. Vai trò kích thước không tự tạo dãy: vẫn khai báo a riêng.
-Trường **Ý nghĩa** chỉ giúp giáo viên đọc cấu hình, không được in vào Input.
-Form có danh sách biến được phép dùng và gợi ý tên khi nhập độ dài / cận.
+**Mô tả** chỉ dùng khi chỉnh sửa. Bấm biểu tượng bên phải ô cận hoặc kích thước để chọn biến nguồn.
 
-- Chọn một biến rồi **Thêm biến sau…** để chèn ngay sau nó. **Thêm cuối Input…**
-  thêm ở cấp ngoài cùng, kể cả khi đang chọn một biến trong khối lặp.
-- Chọn số nguyên và đổi **Bắt đầu dòng mới / Cùng dòng trước** ở bên phải;
-  khuôn cập nhật ngay. Dùng ↑/↓ để đổi thứ tự sinh, nhấp đúp để sửa khai báo.
-- Chọn khối lặp rồi **Thêm vào khối…**; chọn loại dòng rồi **Thêm cột…**.
-  Cột trong bảng luôn cùng dòng. Mỗi lần lặp / mỗi dòng sinh lại các giá trị con.
-- Khung chặn lưu nếu độ dài/cận dùng biến chưa có hoặc biến ngoài phạm vi.
-  Core tiếp tục kiểm tra cú pháp biểu thức, miền giá trị và quota khi sinh thử.
+- **Bảng biến** cho phép nhấp đúp ô để sửa. Dùng chuột phải để chèn, nhân bản hay xóa. Kéo thả trong cùng khối hoặc dùng Alt+↑ và Alt+↓. Insert chèn số nguyên sau dòng chọn, Delete xóa biến.
+- **Sơ đồ liên kết** hiển thị mũi tên từ nguồn tới nơi sử dụng. Chọn số nguyên, bấm **Nối biến**, chọn đích rồi chọn thuộc tính cần thay. Kéo node chỉ đổi vị trí hiển thị. Dùng ↑ và ↓ trên thanh công cụ để đổi thứ tự xuất. Kéo nền để di chuyển và Ctrl + cuộn để thu phóng.
+- Ctrl+Z hoàn tác, Ctrl+Y làm lại. Nếu biến còn được dùng, đổi nguồn trước khi xóa. Bấm **Tới lỗi** để chọn dòng sai.
 
 ### Giới hạn là biểu thức toán
 
@@ -100,7 +121,7 @@ gốc khi giá trị hằng được chuẩn hóa sang thập phân trong config
 
 ### Tự viết khuôn Input
 
-Tab **Khuôn Input · tự viết** ở popup sinh test cho gõ trực tiếp:
+Trong tab **Khuôn Input**, bạn có thể nhập trực tiếp như sau.
 
 ```text
 n m
@@ -124,22 +145,17 @@ cases:
     queries
 ```
 
-Main popup áp dụng trực tiếp khuôn khi xem trước/tạo và lưu vào cấu hình.
-Trong **Biến & bố cục Input…**, bấm **Áp dụng khuôn vừa viết** hoặc **Lưu** để áp dụng.
-Khuôn thiếu/trùng/tên chưa có hoặc sai thụt lề báo lỗi, giữ nguyên phần đang gõ để sửa.
-**Khôi phục khuôn tự động** trở về bố cục từ khai báo. Sửa thông số giữ nguyên khuôn tự viết;
-chọn preset khác hoặc xác nhận thay cấu trúc sẽ tạo khuôn tự động cho cấu trúc mới.
+Tab **Khuôn Input** áp dụng bố cục hợp lệ vào bảng và sơ đồ. **Khôi phục khuôn tự động** trả lại thứ tự và cách xuống dòng ban đầu. Khi sửa từng biến, bố cục hợp lệ hiện hành trở thành khuôn tự động.
 
 Các cấu trúc nâng cao:
 
 - Chọn khối lặp để thêm trường con; mỗi lần lặp có phạm vi biến riêng.
 - Chọn bảng truy vấn để thêm loại dòng; chọn loại dòng để thêm cột số nguyên.
-- Cận có thể tham chiếu biến trước: `min=l`, `max=n` cho cột r; độ dài `n-1`;
+- Cận có thể tham chiếu biến trước. Ví dụ, `min=l`, `max=n` cho cột r; độ dài `n-1`;
   số cạnh `min(300,n*(n-1)/2)`. Hỗ trợ `+ - * /`, ngoặc, `min/max`; không chạy eval.
-- Ngân sách theo tên biến: `sum(n)`, `sum(q)`… qua toàn Input, kể cả trong khối lặp.
+- Ngân sách áp dụng cho từng tên biến như `sum(n)`, `sum(q)`… qua toàn Input, kể cả trong khối lặp.
 
-Ảnh giao diện: [bố cục Input](screenshots/m33-input-layout.png),
-[khai báo biến](screenshots/m33-variable.png).
+Xem [Bảng biến](screenshots/input-builder-table.png) và [Sơ đồ liên kết](screenshots/input-builder-graph.png).
 
 Biểu thức có số học checked, lỗi chia 0/biến chưa có/tràn được báo kèm trường và nhóm test.
 Ngân sách dùng min đã biết để dự trữ; đây không phải bộ giải mọi hệ ràng buộc. Các quan hệ
@@ -174,10 +190,6 @@ Giới hạn: 500 test/gói, Input/Output 1 MiB/test, JSON 16 MiB; mỗi kích t
 ma trận tối đa 100000 ô. Structured có 64 trường/khối, 256 trường tổng, sâu tối đa 6;
 ngân sách công việc tối đa 1000000 phần tử/thao tác/Input. Không có trần giá trị 10^18.
 Giữ các giới hạn runner/MLE/sandbox đã công bố ở M3.1; không đổi thành hệ thống thi cách ly.
-
-Ảnh: [form đơn giản](screenshots/m32-generator-simple.png),
-[cây và nhiều case](screenshots/m32-generator-tree.png),
-[preview thật](screenshots/m32-generator-preview.png), [ghép cấu trúc](screenshots/m32-composer.png).
 
 ## Hiểu kết quả xem thử
 
