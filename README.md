@@ -8,8 +8,10 @@
 
 Giao diện có thể chỉnh bằng JSON, QSS và CSS cho Blockly. Mở **Hiển thị → Giao diện → Mở file cấu hình giao diện…**, sửa rồi chọn **Tải lại cấu hình giao diện**. Xem [hướng dẫn config](docs/ui-config.md) và [mẫu cấu hình](config/ui.example.json).
 
-**[Tải bộ cài MagIDE 0.14.1 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.14.1/MagIDE-Setup-0.14.1-windows-x64.exe)**
-· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.14.1)
+**[Tải bộ cài MagIDE 0.15.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.15.0/MagIDE-Setup-0.15.0-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.15.0)
+
+**0.15.0** bổ sung Bảng biến, Sơ đồ liên kết, ràng buộc và nhóm test biên trong [NoCode](docs/test-generation.md). Bản này cũng sửa lỗi tự tắt khi khôi phục bản nháp. Xem [ghi chú phát hành](docs/releases/0.15.0.md).
 
 **0.14.1:** thêm 25 bài Nén tọa độ trong contest Mây và đoạn băng bị cắt, 625 test offline và bản giáo viên kèm lời giải. Làm mới mô tả contest. Xem [ghi chú phát hành](docs/releases/0.14.1.md).
 
