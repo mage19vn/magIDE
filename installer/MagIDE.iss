@@ -1,4 +1,4 @@
-; Compile through scripts/build_installer.py. AppId must stay fixed across releases.
+﻿; Compile through scripts/build_installer.py. AppId must stay fixed across releases.
 #ifndef AppVersion
   #error AppVersion is required
 #endif
@@ -56,6 +56,8 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 
 [Icons]
 Name: "{group}\MagIDE"; Filename: "{app}\MagIDE.exe"; WorkingDir: "{app}"
+Name: "{group}\Thi LAN - Hướng dẫn giáo viên"; Filename: "{app}\_internal\docs\thi-lan-giao-vien.pdf"
+Name: "{group}\Thi LAN - Hướng dẫn học sinh"; Filename: "{app}\_internal\docs\thi-lan-hoc-sinh.pdf"
 Name: "{autodesktop}\MagIDE"; Filename: "{app}\MagIDE.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]

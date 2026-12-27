@@ -68,6 +68,10 @@ def main(argv=None):
     selected_theme = ui_config().data['appearance']['theme']
     apply_theme(app, selected_theme or (QSettings("Mage", "MagIDE-PySide6").value("appearance/theme", "dark") if not testing else "dark"))
     core_path = (args.core or default_core_path()).resolve()
+    if not testing:
+        from .exam_entry import resume_exam
+        if resume_exam(app, core_path):
+            return app.exec()
     if testing:
         from .main_window import MainWindow
         window = MainWindow(core_path, test_mode=True)

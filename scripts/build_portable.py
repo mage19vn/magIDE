@@ -20,6 +20,9 @@ DATA += [('docs/submission-progress.md','docs'),('config/ui.theme.example.json',
          ('config/ui.sublime.example.json','config')]
 DATA += [('docs/mgj.md','docs'),('docs/terminal.md','docs'),('docs/bundled-contests.md','docs'),('docs/contests.md','docs')]
 DATA += [('docs/settings.md', 'docs'), ('docs/reports/workspace-and-contest-performance.md', 'docs/reports')]
+DATA += [('scripts/authorize_teacher.ps1', 'scripts'), ('docs/exam-lan.md', 'docs')]
+DATA += [('docs/thi-lan.pdf', 'docs'), ('docs/thi-lan-hoc-sinh.pdf', 'docs'),
+         ('docs/thi-lan-giao-vien.pdf', 'docs')]
 DATA += [('docs/gam.md', 'docs'), ('docs/reports/M4.7.md', 'docs/reports'),
          ('docs/reports/M4.8.md', 'docs/reports'),
          ('docs/reports/M4.8.1.md', 'docs/reports'),
@@ -43,7 +46,7 @@ if __name__=='__main__':
                     '--name', 'MagIDEUpdater', '--distpath', str(ROOT/'build/updater'),
                     '--workpath', str(ROOT/'build/updater-work'), '--specpath', str(ROOT/'build'),
                     str(ROOT/'scripts/update_helper.py')], cwd=ROOT, check=True)
-    for package in('PySide6-Essentials','PySide6-Addons','PySide6-WebEngine','shiboken6','pywinpty','pyte','wcwidth'):
+    for package in('PySide6-Essentials','PySide6-Addons','PySide6-WebEngine','shiboken6','pywinpty','pyte','wcwidth','cryptography','cffi','pycparser'):
         distribution=importlib.metadata.distribution(package)
         for item in distribution.files or[]:
             if '/licenses/'in str(item).replace('\\','/') or Path(item).name.upper().startswith(('LICENSE','COPYING','NOTICE')):

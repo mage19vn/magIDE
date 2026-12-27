@@ -208,6 +208,13 @@ class MainWindow(QMainWindow):
         self.solution_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.33.1'), self.show_solution)
         self.copy_problem_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.34.1'), self.save_problem_copy)
         self.export_problem_action = self.action(problem_menu, ui_value('main_window.MainWindow.__init__.action.35.1'), lambda: self.save_problem_copy(export_public=True))
+        from .exam_entry import join_exam, open_teacher, open_guide
+        exam_menu = self.menuBar().addMenu("Thi LAN")
+        self.action(exam_menu, "Học sinh · Vào phòng thi…", lambda: join_exam(self))
+        self.action(exam_menu, "Giáo viên · Tổ chức và chấm thi…", lambda: open_teacher(self))
+        exam_menu.addSeparator()
+        self.action(exam_menu, "Hướng dẫn giáo viên (PDF)", lambda: open_guide(self, "giao-vien"))
+        self.action(exam_menu, "Hướng dẫn học sinh (PDF)", lambda: open_guide(self, "hoc-sinh"))
         contest_menu = self.menuBar().addMenu(ui_text(ui_value('main_window.MainWindow.__init__.addMenu.6.0')))
         contest_menu.addAction(ui_text(self.new_contest_action))
         contest_menu.addAction(ui_text(self.open_contest_action))
