@@ -8,8 +8,10 @@
 
 Giao diện có thể chỉnh bằng JSON, QSS và CSS cho Blockly. Mở **Hiển thị → Giao diện → Mở file cấu hình giao diện…**, sửa rồi chọn **Tải lại cấu hình giao diện**. Xem [hướng dẫn config](docs/ui-config.md) và [mẫu cấu hình](config/ui.example.json).
 
-**[Tải bộ cài MagIDE 0.15.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.15.0/MagIDE-Setup-0.15.0-windows-x64.exe)**
-· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.15.0)
+**[Tải bộ cài MagIDE 0.16.0 cho Windows x64](https://github.com/mage19vn/magIDE/releases/download/v0.16.0/MagIDE-Setup-0.16.0-windows-x64.exe)**
+· [Trang phát hành và checksum](https://github.com/mage19vn/magIDE/releases/tag/v0.16.0)
+
+**0.16.0 · Thi LAN** cho phép giáo viên tổ chức ca thi, nhận bài và chấm hàng loạt. Học sinh có thể lưu nháp, gửi lại bài khi có mạng và xem điểm từng bài. [Hướng dẫn giáo viên](docs/thi-lan-giao-vien.pdf) · [Hướng dẫn học sinh](docs/thi-lan-hoc-sinh.pdf) · [Ghi chú phát hành](docs/releases/0.16.0.md)
 
 **0.15.0** bổ sung Bảng biến, Sơ đồ liên kết, ràng buộc và nhóm test biên trong [NoCode](docs/test-generation.md). Bản này cũng sửa lỗi tự tắt khi khôi phục bản nháp. Xem [ghi chú phát hành](docs/releases/0.15.0.md).
 
